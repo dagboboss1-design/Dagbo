@@ -65,6 +65,27 @@ body{background:#050b14!important;color:#edf4ff!important}
 .news-ai-banner{background:linear-gradient(110deg,#210c5a,#100b32)!important;border-color:#6b32d9!important}
 @media(max-width:390px){.news-session b{font-size:10px}.news-session time{font-size:10px}.news-scan-row{font-size:12px}.news-countdown-layout{grid-template-columns:1fr}.news-impact{border-left:0;border-top:1px solid #647084;padding:8px 0 0}}
 
+
+/* News Intelligence terminal — isolated presentation layer */
+.news-intel{background:#0b0c0f!important;border:1px solid #34363b!important;color:#f4f4f5!important}
+.news-intel__eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:#aaaeb6}
+.news-intel__intro{color:#a7aab2;font-size:12px;line-height:1.5;margin:7px 0 14px}
+.news-intel__pair{padding:13px 0;border-top:1px solid #292b30}
+.news-intel__pair:first-child{border-top:0}
+.news-intel__pair-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.news-intel__pair-name{font-size:15px;font-weight:850;letter-spacing:.02em}
+.news-intel__grade{font-size:10px;font-weight:850;letter-spacing:.06em;border:1px solid #595b62;border-radius:999px;padding:5px 8px;color:#e6e6e8;white-space:nowrap}
+.news-intel__metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+.news-intel__metric{background:#15171b;border:1px solid #292b30;border-radius:11px;padding:10px}
+.news-intel__metric small{display:block;color:#a4a7af;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.news-intel__metric b{display:block;color:#f4f4f5;font-size:14px;margin-top:4px}
+.news-intel__modules{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.news-intel__module{font-size:10px;color:#c4c6cc;background:#17191d;border:1px solid #34363c;border-radius:7px;padding:5px 7px}
+.news-intel__module.is-unavailable{color:#a2a4aa;border-style:dashed}
+.news-intel__note{font-size:11px;line-height:1.5;color:#9da0a8;margin:12px 0 0}
+.news-intel__refresh{background:#f0f0f0!important;color:#111!important;border:0!important;padding:9px 12px!important;border-radius:9px!important;font-size:12px;font-weight:800}
+@media(max-width:390px){.news-intel__metrics{gap:6px}.news-intel__metric{padding:8px}.news-intel__metric b{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -85,6 +106,18 @@ body{background:#050b14!important;color:#edf4ff!important}
     <p id="newsCountdownInfo" class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:10px">Event time is loaded automatically from the economic calendar and shown in Nigeria time (WAT). A countdown is not a directional trade signal.</p>
     <div id="newsEventMeta" class="dg-muted" style="font-size:12px;margin-top:10px">Calendar source: Forex Factory feed · Checking…</div>
     <button id="refreshCalendar" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh calendar</button>
+  </section>
+  <section class="dg-card news-intel" id="newsIntelligence" style="margin:18px 0;padding:16px">
+    <div class="news-intel__eyebrow">DAGBO · BOSS1 INTELLIGENCE</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px">
+      <div class="dg-section" style="margin:0;color:#f4f4f5">News Spike Intelligence</div>
+      <button id="refreshNewsIntelligence" class="news-intel__refresh" type="button">↻ Refresh</button>
+    </div>
+    <p class="news-intel__intro">Independent analysis modules for high-impact events. Spike confirmation and market direction are scored separately. Missing inputs stay unavailable.</p>
+    <div id="newsIntelligencePairs" aria-live="polite">
+      <div class="news-intel__pair"><span class="news-intel__intro">Connecting to verified analysis…</span></div>
+    </div>
+    <p class="news-intel__note">A HIGH confirmation grade is not a percentage probability or a trade instruction. Direction remains WAIT until independently supported. Live results appear after the scheduled pre-news scan.</p>
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -354,6 +387,67 @@ body{background:#050b14!important;color:#edf4ff!important}
       });
   }
 
+
+
+  function renderNewsIntelligence(data) {
+    var target = document.getElementById('newsIntelligencePairs');
+    target.replaceChildren();
+    var pairs = data && data.pairs ? data.pairs : {};
+    ['XAUUSD','GBPUSD','GBPJPY','EURUSD'].forEach(function(pair) {
+      var item = pairs[pair] || {status:'WAITING',reason:'No verified analysis stored yet.'};
+      var card = document.createElement('div');
+      card.className = 'news-intel__pair';
+      var head = document.createElement('div');
+      head.className = 'news-intel__pair-head';
+      var name = document.createElement('span');
+      name.className = 'news-intel__pair-name';
+      name.textContent = pair;
+      var grade = document.createElement('span');
+      grade.className = 'news-intel__grade';
+      grade.textContent = item.spike ? item.spike.grade + ' · ' + item.spike.confirmations + '/' + item.spike.availableChecks : (item.status || 'WAITING');
+      head.appendChild(name); head.appendChild(grade); card.appendChild(head);
+      var metrics = document.createElement('div');
+      metrics.className = 'news-intel__metrics';
+      function metric(label,value) {
+        var wrap=document.createElement('div');wrap.className='news-intel__metric';
+        var small=document.createElement('small');small.textContent=label;
+        var strong=document.createElement('b');strong.textContent=value;
+        wrap.appendChild(small);wrap.appendChild(strong);metrics.appendChild(wrap);
+      }
+      metric('Direction',item.direction && item.direction.bias || 'WAIT');
+      metric('Event',item.event && item.event.name || 'No active event');
+      card.appendChild(metrics);
+      var modules=document.createElement('div');modules.className='news-intel__modules';
+      ['fundamental','volume','sentiment','volatility','liquidity','technical','crossMarket'].forEach(function(key) {
+        var module=item.modules && item.modules[key];
+        var chip=document.createElement('span');
+        chip.className='news-intel__module'+(!module || module.status!=='AVAILABLE'?' is-unavailable':'');
+        var label=key==='crossMarket'?'Cross-market':key.charAt(0).toUpperCase()+key.slice(1);
+        chip.textContent=label+': '+(module && module.status==='AVAILABLE'?'READY':'UNAVAILABLE');
+        modules.appendChild(chip);
+      });
+      card.appendChild(modules);
+      if(item.reason) {
+        var note=document.createElement('p');note.className='news-intel__note';note.textContent=item.reason;card.appendChild(note);
+      }
+      target.appendChild(card);
+    });
+  }
+
+  function loadNewsIntelligence() {
+    var target=document.getElementById('newsIntelligencePairs');
+    fetch('/api/news-intelligence',{cache:'no-store'})
+      .then(function(response){if(!response.ok)throw new Error('Intelligence service unavailable ('+response.status+')');return response.json();})
+      .then(function(data){if(!data.success)throw new Error(data.error||'No verified intelligence available');renderNewsIntelligence(data);})
+      .catch(function(error){
+        target.replaceChildren();
+        var note=document.createElement('p');note.className='news-intel__intro';note.textContent=error.message+'. Existing news calendar and headlines remain available.';target.appendChild(note);
+      });
+  }
+
+  document.getElementById('refreshNewsIntelligence').addEventListener('click', loadNewsIntelligence);
+  loadNewsIntelligence();
+  setInterval(loadNewsIntelligence, 60000);
 
   document.getElementById('refreshCalendar').addEventListener('click', loadCalendar);
   document.getElementById('openNewsAI').addEventListener('click', function(){ localStorage.setItem('dagbo_news_prefill','Explain the latest market-moving news and identify potentially affected forex pairs, metals, indices and crypto markets. Separate confirmed facts from possible market reactions.'); localStorage.setItem('dagbo_ai_task','news'); window.location.href='ai.html'; });
