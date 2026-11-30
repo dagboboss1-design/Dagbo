@@ -114,11 +114,11 @@ body{background:#050b14!important;color:#edf4ff!important}
       <div class="dg-section" style="margin-top:0">News Spike Intelligence</div>
       <span class="news-scan-status" id="newsIntelStatus">WAITING FOR SCAN</span>
     </div>
-    <p class="dg-muted" id="newsIntelSummary" style="font-size:12px;line-height:1.5">This panel only displays a stored analysis after the scheduled news monitor has completed a valid scan. No data means no bias.</p>
+    <p class="dg-muted" id="newsIntelSummary" style="font-size:12px;line-height:1.5">This panel displays completed 30-minute market context during the 15-minute pre-news alert window. No data means no bias.</p>
     <div id="newsIntelGrid" class="news-intel-grid" aria-live="polite">
-      <div class="news-intel-item"><b>15M Analysis</b><small>Waiting for the next scheduled high-impact event scan.</small></div>
+      <div class="news-intel-item"><b>30M Market Context</b><small>Waiting for the next scheduled high-impact event scan.</small></div>
     </div>
-    <div class="news-intel-meta" id="newsIntelMeta">Fundamental event context · 15M market structure · volume availability · cross-market confirmation</div>
+    <div class="news-intel-meta" id="newsIntelMeta">Fundamental event context · 30M market structure · volume availability · cross-market confirmation</div>
     <div class="news-intel-meta">5M and 1M confirmation are not yet active. Sentiment/positioning is excluded until a verified data feed is connected.</div>
     <button id="refreshIntel" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh intelligence</button>
   </section>
@@ -331,7 +331,7 @@ body{background:#050b14!important;color:#edf4ff!important}
           return;
         }
         var report = data.report;
-        status.textContent = '15M SCAN READY';
+        status.textContent = '30M SCAN READY';
         summary.textContent = report.event + ' · ' + report.currency + ' · Event: ' +
           new Date(report.eventTime).toLocaleString('en-NG', { dateStyle:'medium', timeStyle:'short', timeZone:'Africa/Lagos' }) + ' WAT';
         report.snapshots.forEach(function(item) {
@@ -340,7 +340,7 @@ body{background:#050b14!important;color:#edf4ff!important}
           var direction = item.available ? (item.direction || 'WAIT') : 'DATA UNAVAILABLE';
           var dirClass = direction === 'BUY' ? 'news-intel-pill news-intel-buy' :
             direction === 'SELL' ? 'news-intel-pill news-intel-sell' : 'news-intel-pill';
-          card.appendChild(intelNode('span', dirClass, '15M BIAS · ' + direction));
+          card.appendChild(intelNode('span', dirClass, '30M BIAS · ' + direction));
           card.appendChild(intelNode('div', 'news-intel-value', item.spikeLikelihood || 'INSUFFICIENT DATA'));
           card.appendChild(intelNode('small', '', 'Spike checks: ' + item.spikeConfirmations + '/' + item.spikeAvailableChecks +
             ' · Directional confirmations: ' + item.directionalConfirmations + '/5'));
@@ -362,7 +362,7 @@ body{background:#050b14!important;color:#edf4ff!important}
           grid.appendChild(card);
         });
         meta.textContent = 'Updated ' + new Date(report.updatedAt).toLocaleString('en-NG') +
-          ' · Source: DAGBO verified pre-news scan · Timeframe: 15M';
+          ' · Source: DAGBO verified pre-news scan · Market context: 30M';
       })
       .catch(function(error) {
         status.textContent = 'SERVICE UNAVAILABLE';
