@@ -36,10 +36,22 @@
   var current=location.pathname.split('/').pop()||'index.html';
   var links=items.map(function(item){return '<a class="dm-link '+(current===item[2]?'dm-current':'')+'" href="'+item[2]+'"><span class="dm-icon">'+item[0]+'</span><span>'+item[1]+'</span></a>'}).join('');
   panel.innerHTML='<div class="dm-head"><div class="dm-brand"><span class="dm-mark"><img src="icons/dagbo-orbit.svg" alt=""></span><span>DAGBO SIGNAL</span></div><button class="dm-close" type="button" aria-label="Close navigation">×</button></div><nav class="dm-list">'+links+'</nav><div class="dm-separator"></div><div class="dm-foot">SIGNAL WEY NO DEY LIE</div>';
-  function open(){document.body.classList.add('dagbo-menu-open');button.setAttribute('aria-expanded','true')}
-  function close(){document.body.classList.remove('dagbo-menu-open');button.setAttribute('aria-expanded','false')}
-  button.addEventListener('click',open);shade.addEventListener('click',close);panel.querySelector('.dm-close').addEventListener('click',close);
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+  var closeButton=panel.querySelector('.dm-close');
+  function open(){document.body.classList.add('dagbo-menu-open');button.setAttribute('aria-expanded','true');closeButton.focus()}
+  function close(){var wasOpen=document.body.classList.contains('dagbo-menu-open');document.body.classList.remove('dagbo-menu-open');button.setAttribute('aria-expanded','false');if(wasOpen)button.focus()}
+  button.setAttribute('aria-controls','dagboSideMenu');button.setAttribute('aria-expanded','false');
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+  button.addEventListener('click',open);shade.addEventListener('click',close);closeButton.addEventListener('click',close);
+  panel.querySelectorAll('.dm-link').forEach(function(link){link.addEventListener('click',close)});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&document.body.classList.contains('dagbo-menu-open'))close();
+    if(e.key==='Tab'&&document.body.classList.contains('dagbo-menu-open')){
+      var focusable=panel.querySelectorAll('button:not([disabled]),a[href]');
+      var first=focusable[0],last=focusable[focusable.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+    }
+  });
   document.body.appendChild(button);document.body.appendChild(shade);document.body.appendChild(panel);
   document.querySelectorAll(".dg-brand").forEach(function(el){if(!el.querySelector(".dagbo-inline-mark")){var img=document.createElement("img");img.className="dagbo-inline-mark";img.src="icons/dagbo-orbit.svg";img.alt="";img.style.cssText="width:24px;height:24px;vertical-align:middle;margin-right:8px;border-radius:50%";el.prepend(img)}});
   /* DAGBO orbit loading mark: shown only while the page is loading. */
