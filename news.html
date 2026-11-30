@@ -63,6 +63,16 @@ body{background:#050b14!important;color:#edf4ff!important}
 .news-scan-row:last-child{border-bottom:0}
 .news-scan-status{font-size:10px;font-weight:900;color:#ffd34c;background:#392d0c;border:1px solid #80641c;border-radius:20px;padding:5px 8px;white-space:nowrap}
 .news-ai-banner{background:linear-gradient(110deg,#210c5a,#100b32)!important;border-color:#6b32d9!important}
+.news-intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.news-intel-item{background:#081421;border:1px solid #29415b;border-radius:12px;padding:11px;min-width:0}
+.news-intel-item b{display:block;color:#f4f8ff;font-size:13px}
+.news-intel-item small{display:block;color:#9eb2cc;font-size:11px;line-height:1.45;margin-top:5px}
+.news-intel-value{font-size:18px;font-weight:900;margin-top:7px;color:#f4f8ff}
+.news-intel-meta{font-size:11px;color:#9eb2cc;line-height:1.5;margin-top:8px}
+.news-intel-pill{display:inline-block;border:1px solid #49627e;border-radius:20px;padding:4px 7px;font-size:10px;font-weight:900;margin-top:7px;color:#cbd9ea}
+.news-intel-buy{color:#27e889!important;border-color:#176b3c!important}
+.news-intel-sell{color:#ff7589!important;border-color:#87364a!important}
+@media(max-width:390px){.news-intel-grid{grid-template-columns:1fr}}
 @media(max-width:390px){.news-session b{font-size:10px}.news-session time{font-size:10px}.news-scan-row{font-size:12px}.news-countdown-layout{grid-template-columns:1fr}.news-impact{border-left:0;border-top:1px solid #647084;padding:8px 0 0}}
 
 </style>
@@ -101,6 +111,20 @@ body{background:#050b14!important;color:#edf4ff!important}
     </div>
     <p class="dg-muted" style="font-size:11px;line-height:1.5;margin-bottom:0">Market directions are not fabricated. Live per-market bias requires connected price data, an event feed and an analysis engine.</p>
   </section>
+  <section class="dg-card" style="margin:18px 0;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div class="dg-section" style="margin-top:0">News Spike Intelligence</div>
+      <span class="news-scan-status" id="newsIntelStatus">WAITING FOR SCAN</span>
+    </div>
+    <p class="dg-muted" id="newsIntelSummary" style="font-size:12px;line-height:1.5">This panel only displays a stored analysis after the scheduled news monitor has completed a valid scan. No data means no bias.</p>
+    <div id="newsIntelGrid" class="news-intel-grid" aria-live="polite">
+      <div class="news-intel-item"><b>15M Analysis</b><small>Waiting for the next scheduled high-impact event scan.</small></div>
+    </div>
+    <div class="news-intel-meta" id="newsIntelMeta">Fundamental event context · 15M market structure · volume availability · cross-market confirmation</div>
+    <div class="news-intel-meta">5M and 1M confirmation are not yet active. Sentiment/positioning is excluded until a verified data feed is connected.</div>
+    <button id="refreshIntel" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh intelligence</button>
+  </section>
+
   <section class="dg-card" style="margin:18px 0;padding:16px;border-color:#176b3c!important">
     <div class="dg-section" style="margin-top:0">News-Based Trade Signals</div>
     <p class="dg-muted" style="font-size:13px;line-height:1.5">When economic-news analysis produces a directional market bias, the candidate is sent to the Signals page. It becomes a NEWS CONFIRMED trade only when the independent technical scan agrees. If the scans disagree, wait — no trade is issued.</p>
@@ -281,6 +305,74 @@ body{background:#050b14!important;color:#edf4ff!important}
       });
   }
 
+  function intelNode(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = text || '';
+    return node;
+  }
+
+  function loadIntelligence() {
+    var status = document.getElementById('newsIntelStatus');
+    var summary = document.getElementById('newsIntelSummary');
+    var grid = document.getElementById('newsIntelGrid');
+    var meta = document.getElementById('newsIntelMeta');
+    if (!status || !grid) return;
+    fetch('/api/news-intelligence', { cache: 'no-store' })
+      .then(function(res) {
+        if (!res.ok) throw new Error('Intelligence service unavailable (' + res.status + ')');
+        return res.json();
+      })
+      .then(function(data) {
+        grid.replaceChildren();
+        if (!data.success || !data.available || !data.report) {
+          status.textContent = 'NO VERIFIED SCAN';
+          summary.textContent = 'No current pre-news analysis is stored. The monitor may be waiting for an event window, or the market data feed may be unavailable.';
+          grid.appendChild(intelNode('div', 'news-intel-item', 'No signal. WAIT until valid data is available.'));
+          meta.textContent = 'No current analysis · No fabricated direction';
+          return;
+        }
+        var report = data.report;
+        status.textContent = '15M SCAN READY';
+        summary.textContent = report.event + ' · ' + report.currency + ' · Event: ' +
+          new Date(report.eventTime).toLocaleString('en-NG', { dateStyle:'medium', timeStyle:'short', timeZone:'Africa/Lagos' }) + ' WAT';
+        report.snapshots.forEach(function(item) {
+          var card = intelNode('div', 'news-intel-item');
+          card.appendChild(intelNode('b', '', item.pair));
+          var direction = item.available ? (item.direction || 'WAIT') : 'DATA UNAVAILABLE';
+          var dirClass = direction === 'BUY' ? 'news-intel-pill news-intel-buy' :
+            direction === 'SELL' ? 'news-intel-pill news-intel-sell' : 'news-intel-pill';
+          card.appendChild(intelNode('span', dirClass, '15M BIAS · ' + direction));
+          card.appendChild(intelNode('div', 'news-intel-value', item.spikeLikelihood || 'INSUFFICIENT DATA'));
+          card.appendChild(intelNode('small', '', 'Spike checks: ' + item.spikeConfirmations + '/' + item.spikeAvailableChecks +
+            ' · Directional confirmations: ' + item.directionalConfirmations + '/5'));
+          if (item.metrics) {
+            card.appendChild(intelNode('small', '', 'Trend: ' + item.metrics.trend +
+              ' · Momentum: ' + item.metrics.momentum +
+              ' · Liquidity: ' + item.metrics.liquiditySweep));
+            card.appendChild(intelNode('small', '', 'Volume: ' +
+              (item.metrics.volumeAvailable ? (item.metrics.volumeExpansion ? 'EXPANSION' : 'NORMAL') : 'UNAVAILABLE') +
+              ' · Compression: ' + (item.metrics.compression ? 'YES' : 'NO') +
+              ' · Cross-market: ' + (item.metrics.crossMarketAvailable ? item.metrics.crossMarketDirection : 'UNAVAILABLE')));
+          } else {
+            card.appendChild(intelNode('small', '', 'No valid market candles were returned for this pair.'));
+          }
+          card.appendChild(intelNode('small', '', 'Fundamental: ' + item.fundamentals.event +
+            ' · Actual: ' + (item.fundamentals.actual || 'pending') +
+            ' · Forecast: ' + (item.fundamentals.forecast || 'not supplied')));
+          card.appendChild(intelNode('small', '', '5M: pending · 1M: pending · Sentiment: not connected'));
+          grid.appendChild(card);
+        });
+        meta.textContent = 'Updated ' + new Date(report.updatedAt).toLocaleString('en-NG') +
+          ' · Source: DAGBO verified pre-news scan · Timeframe: 15M';
+      })
+      .catch(function(error) {
+        status.textContent = 'SERVICE UNAVAILABLE';
+        summary.textContent = error.message + '. No market bias will be shown until the service recovers.';
+        grid.replaceChildren(intelNode('div', 'news-intel-item', 'WAIT · Intelligence data unavailable.'));
+      });
+  }
+
   function showMessage(message) {
     var wrap = document.createElement('div');
     wrap.className = 'dg-card';
@@ -355,6 +447,9 @@ body{background:#050b14!important;color:#edf4ff!important}
   }
 
 
+  document.getElementById('refreshIntel').addEventListener('click', loadIntelligence);
+  loadIntelligence();
+  setInterval(loadIntelligence, 60000);
   document.getElementById('refreshCalendar').addEventListener('click', loadCalendar);
   document.getElementById('openNewsAI').addEventListener('click', function(){ localStorage.setItem('dagbo_news_prefill','Explain the latest market-moving news and identify potentially affected forex pairs, metals, indices and crypto markets. Separate confirmed facts from possible market reactions.'); localStorage.setItem('dagbo_ai_task','news'); window.location.href='ai.html'; });
   loadCalendar();
