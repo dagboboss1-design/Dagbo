@@ -93,23 +93,21 @@ body{background:#050b14!important;color:#edf4ff!important}
     <div id="newsCountdown" style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0">--:--:--</div>
     <div id="newsCountdownStatus" class="dg-pill dg-pill--wait">Connecting to calendar</div>
     <p id="newsCountdownInfo" class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:10px">Event time is loaded automatically from the economic calendar and shown in Nigeria time (WAT). A countdown is not a directional trade signal.</p>
-    <div id="newsEventMeta" class="dg-muted" style="font-size:12px;margin-top:10px">Calendar source: Forex Factory feed · Checking…</div>
+    <div id="newsEventMeta" class="dg-muted" style="font-size:12px;margin-top:10px">Calendar source: FCS calendar · FMP backup · Checking…</div>
     <button id="refreshCalendar" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh calendar</button>
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <div class="dg-section" style="margin-top:0">Multi-Market Impact Scanner</div>
-      <span class="news-scan-status">DATA CHECK</span>
+      <div class="dg-section" style="margin-top:0">Monitored News Spike Pairs</div>
+      <span class="news-scan-status">4 PAIRS</span>
     </div>
     <div class="news-scanner">
-      <div class="news-scan-row"><b>🪙 GOLD · XAUUSD</b><span class="news-scan-status">Awaiting analysis</span></div>
-      <div class="news-scan-row"><b>💱 EURUSD · GBPUSD · USDJPY · GBPJPY</b><span class="news-scan-status">Awaiting analysis</span></div>
-      <div class="news-scan-row"><b>🌍 AUDUSD · USDCAD</b><span class="news-scan-status">Awaiting analysis</span></div>
-      <div class="news-scan-row"><b>🥈 XAGUSD · WTI Oil</b><span class="news-scan-status">Awaiting analysis</span></div>
-      <div class="news-scan-row"><b>📊 US30 · US100 · NAS100 · US500</b><span class="news-scan-status">Awaiting analysis</span></div>
-      <div class="news-scan-row"><b>₿ BTCUSD · ETHUSD</b><span class="news-scan-status">Awaiting analysis</span></div>
+      <div class="news-scan-row"><b>🪙 XAUUSD · Gold</b><span class="news-scan-status">News events only</span></div>
+      <div class="news-scan-row"><b>💱 GBPUSD</b><span class="news-scan-status">News events only</span></div>
+      <div class="news-scan-row"><b>💱 GBPJPY</b><span class="news-scan-status">News events only</span></div>
+      <div class="news-scan-row"><b>💱 EURUSD</b><span class="news-scan-status">News events only</span></div>
     </div>
-    <p class="dg-muted" style="font-size:11px;line-height:1.5;margin-bottom:0">Market directions are not fabricated. Live per-market bias requires connected price data, an event feed and an analysis engine.</p>
+    <p class="dg-muted" style="font-size:11px;line-height:1.5;margin-bottom:0">This department monitors high-impact news reactions for these four instruments. It is not a full technical scanner.</p>
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -270,7 +268,7 @@ body{background:#050b14!important;color:#edf4ff!important}
         info.textContent = 'Scheduled: ' + new Date(nextCalendarEvent.date).toLocaleString('en-NG', {dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}) + ' WAT. Confirm the time with the official calendar.';
       }
     }
-    meta.textContent = 'Calendar source: Forex Factory feed · Updated ' +
+    meta.textContent = 'Calendar source: FCS calendar · FMP backup · Updated ' +
       (calendarFetchedAt ? new Date(calendarFetchedAt).toLocaleTimeString('en-NG') : 'just now') +
       ' · Forecast: ' + (nextCalendarEvent.forecast || '—') +
       ' · Previous: ' + (nextCalendarEvent.previous || '—');
