@@ -1,0 +1,30 @@
+name: News Spike Engine Tests
+
+on:
+  push:
+    branches:
+      - feature/news-spike-modular-engine
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  news-spike-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test independent analysis engine
+        run: node scripts/test-news-spike.cjs
+      - name: Check server-side JavaScript syntax
+        run: |
+          node --check lib/news-monitor.js
+          node --check lib/news-spike/engine.js
+          node --check api/news-intelligence.js
+          node --check api/news-monitor.js
+      - name: Check News page inline JavaScript
+        run: node scripts/test-news-page.cjs
