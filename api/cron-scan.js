@@ -744,6 +744,7 @@ async function runPairIntelligence(pairs, apiKey) {
   }
   combos.sort((x,y)=>Math.abs(y.correlation)-Math.abs(x.correlation));
   const snapshot={updatedAt:new Date().toISOString(),source:"Twelve Data candles",timeframes:["Monthly","Weekly","Daily","4H"],dxyDirections,htfSignals,combos:combos.slice(0,10),errors};
+  await redis.set("dagbo:scan:pair-intelligence:latest",JSON.stringify(snapshot),{ex:60*60*24*3});
   await redis.set("dagbo:pair-intelligence:last",JSON.stringify(snapshot),{ex:60*60*24*3});
 
   // Notify only when a new direction/correlation combination is first detected.
