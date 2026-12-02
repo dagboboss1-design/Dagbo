@@ -91,7 +91,7 @@ body{background:#080d15;color:#eef4ff}.intel-page{max-width:760px;margin:auto;pa
  async function loadPairIntelligence(){
   var hedge=document.getElementById('hedgeList'),htf=document.getElementById('htfList'),updated=document.getElementById('htfUpdated');
   try{
-   var response=await fetch('/api/cron-scan?view=pair-intelligence',{cache:'no-store'});
+   var response=await fetch('/api/pair-intelligence',{cache:'no-store'});
    var data=await response.json(),snap=data&&data.snapshot;
    hedge.textContent='';htf.textContent='';
    if(!response.ok||!snap){hedge.textContent='No pair scan saved yet. The scheduled market scanner must complete first.';htf.textContent='No HTF scan saved yet.';return;}
