@@ -53,7 +53,7 @@ function authorized(req) {
   const headers = req.headers || {};
   const authHeader = headers.authorization || headers.Authorization || "";
   const auth = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const match = String(auth).trim().match(/^Bearer\\s+(.+)$/i);
+  const match = String(auth).trim().match(/^Bearer\s+(.+)$/i);
   const candidates = [
     match ? match[1].trim() : "",
     headers["x-dagbo-cron-secret"], headers["x-cron-secret"]
