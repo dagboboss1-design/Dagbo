@@ -495,7 +495,7 @@
         if (spikeEngine && spikeTf) {
           var spikeCandles = candles.map(function(c) {
             var rawTime = String(c.datetime || c.time || '');
-            var parsedTime = Date.parse(rawTime.replace(' ', 'T') + (/(Z|[+-]\\d\\d:\\d\\d)$/.test(rawTime) ? '' : 'Z'));
+            var parsedTime = Date.parse(rawTime.replace(' ', 'T') + (/(Z|[+-]\d\d:\d\d)$/.test(rawTime) ? '' : 'Z'));
             return {
               time: Number.isFinite(parsedTime) ? parsedTime : null,
               open: c.open, high: c.high, low: c.low, close: c.close,
