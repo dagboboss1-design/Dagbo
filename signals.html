@@ -510,11 +510,15 @@
           // Only accept a pre-news candidate written by the server-side
           // high-impact calendar monitor. This is a directional watch, not
           // a claim that the headline itself predicts the market reaction.
+          var spikeCanonicalPair = function(value) {
+            var key = String(value || '').toUpperCase();
+            return key === 'GOLD' ? 'XAUUSD' : key === 'NAS100' ? 'US100' : key;
+          };
           var spikeNewsCandidate = latestNewsCandidates.find(function(candidate) {
             var created = Date.parse(candidate && candidate.createdAt || '');
             var expires = Date.parse(candidate && candidate.expiresAt || '');
             var eventAt = Date.parse(candidate && candidate.eventTime || '');
-            return canonicalPair(candidate && candidate.pair) === canonicalPair(pair) &&
+            return spikeCanonicalPair(candidate && candidate.pair) === spikeCanonicalPair(pair) &&
               String(candidate && candidate.impact || '').toLowerCase() === 'high' &&
               String(candidate && candidate.source || '').indexOf('DAGBO verified high-impact pre-news analysis') === 0 &&
               ['BUY','SELL'].includes(String(candidate && candidate.direction || '').toUpperCase()) &&
