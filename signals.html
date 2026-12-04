@@ -133,6 +133,7 @@
 <script src="pwa.js" defer></script>
 <script src="strategy-profiles.js"></script>
 <script src="dagbo-confluence.js"></script>
+<script src="spike-signal-engine.js"></script>
 <script>
 (function(){
   'use strict';
@@ -483,6 +484,61 @@
 
       var analysis=analyseAllMethods(candles, activeTradingProfile);
       if (!analysis) return { pair: pair, error: 'Analysis engine could not evaluate the returned candles.', errorStage: 'analysis' };
+
+      // Independent spike department. It supplements the existing eight-method
+      // confluence engine; it never fabricates data or creates a trade by itself.
+      var spikeAnalysis = null;
+      try {
+        var spikeEngine = window.DagboSpikeEngine;
+        var spikeTfMap = {'1':'1m','3':'3m','5':'5m','15':'15m','30':'30m','60':'1h','240':'4h','1day':'1d'};
+        var spikeTf = spikeTfMap[String(tf)];
+        if (spikeEngine && spikeTf) {
+          var spikeCandles = candles.map(function(c) {
+            var rawTime = String(c.datetime || c.time || '');
+            var parsedTime = Date.parse(rawTime.replace(' ', 'T') + (/(Z|[+-]\\d\\d:\\d\\d)$/.test(rawTime) ? '' : 'Z'));
+            return {
+              time: Number.isFinite(parsedTime) ? parsedTime : null,
+              open: c.open, high: c.high, low: c.low, close: c.close,
+              volume: c.volume != null ? c.volume : (c.tick_volume != null ? c.tick_volume : null),
+              complete: true
+            };
+          });
+          var decimals = /JPY$/.test(pair) ? 3 :
+            /^(XAUUSD|GOLD)$/.test(pair) ? 2 :
+            /^(BTC|BTCUSD|BTCUSDT|ETH|ETHUSD|ETHUSDT)$/.test(pair) ? 1 :
+            /^(US30|US100|NAS100|US500)$/.test(pair) ? 1 : 5;
+          spikeAnalysis = spikeEngine.analyze({
+            symbol: pair,
+            timeframe: spikeTf,
+            candles: spikeCandles,
+            marketStatus: 'OPEN',
+            dataStatus: 'LIVE',
+            candleDurationMs: barMs,
+            // The current market-data endpoint does not expose a verified spread.
+            // The engine records this as unavailable; no synthetic spread is supplied.
+            spread: null,
+            instrument: { decimals: decimals }
+          });
+        } else {
+          spikeAnalysis = { status: 'UNAVAILABLE', direction: 'NONE', reasons: [spikeEngine ? 'TIMEFRAME_NOT_SUPPORTED_BY_SPIKE_ENGINE' : 'SPIKE_ENGINE_SCRIPT_NOT_LOADED'] };
+        }
+      } catch (spikeError) {
+        console.warn('DAGBO spike analysis unavailable for ' + pair + ':', spikeError);
+        spikeAnalysis = { status: 'ERROR', direction: 'NONE', reasons: [String(spikeError && spikeError.message || spikeError)] };
+      }
+      analysis.spikeAnalysis = spikeAnalysis;
+      analysis.methodReports = Array.isArray(analysis.methodReports) ? analysis.methodReports : [];
+      analysis.methodReports = analysis.methodReports.filter(function(m) { return m.name !== 'Spike Detection'; });
+      var spikeIsDirectional = !!(spikeAnalysis && ['CONFIRMED_SPIKE','POTENTIAL_SPIKE'].includes(spikeAnalysis.status));
+      analysis.methodReports.push({
+        name: 'Spike Detection',
+        direction: spikeIsDirectional ? spikeAnalysis.direction : 'WAIT',
+        status: spikeIsDirectional ? spikeAnalysis.status : (spikeAnalysis && spikeAnalysis.status === 'ERROR' ? 'ERROR' : spikeAnalysis && spikeAnalysis.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'NEUTRAL'),
+        detail: spikeIsDirectional
+          ? spikeAnalysis.status + ' · ' + spikeAnalysis.score + '/100 · ' + (spikeAnalysis.reasons || []).join(', ')
+          : 'No independent spike confirmation: ' + ((spikeAnalysis && (spikeAnalysis.reasons || [spikeAnalysis.reason])) || ['No result']).filter(Boolean).join(', '),
+        source: 'DAGBO Spike Engine v' + (spikeEngine && spikeEngine.version || 'unavailable')
+      });
       // Add a third-department market-intelligence context only when the
       // server supplied a fresh, unexpired, pair-matched news candidate.
       // This is context, not a standalone trade vote; Event mode keeps its
