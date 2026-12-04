@@ -1038,8 +1038,8 @@
       var methodAuditHtml = '<div style="margin-top:12px;padding:11px;border:1px solid var(--dg-line);border-radius:11px"><b style="font-size:12px">BOSS1 · METHOD AUDIT</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px">' +
         (Array.isArray(s.methodReports)?s.methodReports.map(function(m){
           var status=String(m.status||'UNAVAILABLE');
-          var label=status==='ACTIVE'?'ACTIVE':status==='NEUTRAL'?'NEUTRAL':status==='CONFLICT'?'CONFLICT':status==='CONTEXT ONLY'?'CONTEXT ONLY':status==='RESEARCH'?'RESEARCH ONLY':status==='NOT RUN'?'NOT RUN':'UNAVAILABLE';
-          var color=status==='ACTIVE'?'var(--dg-green)':status==='NEUTRAL'?'var(--dg-text-2)':'#b7791f';
+          var label=status==='ACTIVE'?'ACTIVE':status==='CONFIRMED_SPIKE'?'CONFIRMED SPIKE':status==='POTENTIAL_SPIKE'?'POTENTIAL SPIKE':status==='NEUTRAL'?'NEUTRAL':status==='CONFLICT'?'CONFLICT':status==='CONTEXT ONLY'?'CONTEXT ONLY':status==='RESEARCH'?'RESEARCH ONLY':status==='NOT RUN'?'NOT RUN':status==='ERROR'?'ERROR':status==='UNAVAILABLE'?'UNAVAILABLE':'UNAVAILABLE';
+          var color=(status==='ACTIVE'||status==='CONFIRMED_SPIKE')?'var(--dg-green)':status==='POTENTIAL_SPIKE'?'#b7791f':status==='NEUTRAL'?'var(--dg-text-2)':'#b7791f';
           return '<div style="padding:7px 8px;border-radius:8px;background:var(--dg-fill);min-width:0"><div style="font-size:11px;font-weight:800">'+escapeNewsText(m.name)+'</div><div style="font-size:10px;font-weight:800;color:'+color+';margin-top:3px">'+label+' · '+escapeNewsText(m.direction||'WAIT')+'</div><div style="font-size:10px;color:var(--dg-text-2);line-height:1.4;margin-top:3px">'+escapeNewsText(m.detail||'No detail available')+'</div></div>';
         }).join(''):'<div class="dg-muted" style="font-size:11px">Method audit unavailable for this result.</div>') +
         '</div><div class="dg-help" style="margin-top:8px">Unavailable methods do not count as confirmation. Quantitative diagnostics are research-only and do not independently trigger trades.</div></div>';
