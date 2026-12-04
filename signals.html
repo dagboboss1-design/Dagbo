@@ -507,6 +507,34 @@
             /^(XAUUSD|GOLD)$/.test(pair) ? 2 :
             /^(BTC|BTCUSD|BTCUSDT|ETH|ETHUSD|ETHUSDT)$/.test(pair) ? 1 :
             /^(US30|US100|NAS100|US500)$/.test(pair) ? 1 : 5;
+          // Only accept a pre-news candidate written by the server-side
+          // high-impact calendar monitor. This is a directional watch, not
+          // a claim that the headline itself predicts the market reaction.
+          var spikeNewsCandidate = latestNewsCandidates.find(function(candidate) {
+            var created = Date.parse(candidate && candidate.createdAt || '');
+            var expires = Date.parse(candidate && candidate.expiresAt || '');
+            var eventAt = Date.parse(candidate && candidate.eventTime || '');
+            return canonicalPair(candidate && candidate.pair) === canonicalPair(pair) &&
+              String(candidate && candidate.impact || '').toLowerCase() === 'high' &&
+              String(candidate && candidate.source || '').indexOf('DAGBO verified high-impact pre-news analysis') === 0 &&
+              ['BUY','SELL'].includes(String(candidate && candidate.direction || '').toUpperCase()) &&
+              Number.isFinite(created) && created <= Date.now() && Date.now() - created <= 30 * 60 * 1000 &&
+              Number.isFinite(expires) && Date.now() < expires &&
+              Number.isFinite(eventAt) && eventAt > Date.now();
+          }) || null;
+          var spikeNews = spikeNewsCandidate ? [{
+            verified: true,
+            symbols: [pair],
+            time: spikeNewsCandidate.createdAt,
+            impactScore: 75,
+            direction: String(spikeNewsCandidate.direction).toUpperCase(),
+            title: spikeNewsCandidate.event,
+            source: spikeNewsCandidate.source
+          }] : [];
+          var newsEventWatch = spikeEngine.analyzeNewsEvent({
+            symbol: pair,
+            news: spikeNews
+          });
           spikeAnalysis = spikeEngine.analyze({
             symbol: pair,
             timeframe: spikeTf,
@@ -514,11 +542,17 @@
             marketStatus: 'OPEN',
             dataStatus: 'LIVE',
             candleDurationMs: barMs,
-            // The current market-data endpoint does not expose a verified spread.
-            // The engine records this as unavailable; no synthetic spread is supplied.
+            // No spread is fabricated. Missing spread remains visible as a warning.
             spread: null,
+            news: spikeNews,
             instrument: { decimals: decimals }
           });
+          // Preserve the early warning even when technical expansion has not
+          // happened yet. The engine's trade decision remains independently gated.
+          spikeAnalysis.newsEventWatch = newsEventWatch;
+          spikeAnalysis.preSpikeWatch = !!(spikeNewsCandidate && newsEventWatch &&
+            newsEventWatch.status === 'NEWS_EVENT_CONFIRMED' &&
+            !['CONFIRMED_SPIKE','POTENTIAL_SPIKE'].includes(spikeAnalysis.status));
         } else {
           spikeAnalysis = { status: 'UNAVAILABLE', direction: 'NONE', reasons: [spikeEngine ? 'TIMEFRAME_NOT_SUPPORTED_BY_SPIKE_ENGINE' : 'SPIKE_ENGINE_SCRIPT_NOT_LOADED'] };
         }
@@ -539,6 +573,17 @@
           : 'No independent spike confirmation: ' + ((spikeAnalysis && (spikeAnalysis.reasons || [spikeAnalysis.reason])) || ['No result']).filter(Boolean).join(', '),
         source: 'DAGBO Spike Engine v' + (spikeEngine && spikeEngine.version || 'unavailable')
       });
+      if (spikeAnalysis && spikeAnalysis.preSpikeWatch) {
+        analysis.methodReports.push({
+          name: 'News Pre-Spike Watch',
+          direction: spikeAnalysis.newsEventWatch.direction,
+          status: 'PRE-SPIKE WATCH',
+          detail: 'Upcoming high-impact ' + (spikeNewsCandidate.currency || 'market') + ' event: ' +
+            spikeNewsCandidate.event + ' · ' + spikeAnalysis.newsEventWatch.direction +
+            ' bias · ' + spikeNewsCandidate.spikeLikelihood + ' spike context. Waiting for live technical confirmation; no trade is issued by news alone.',
+          source: spikeNewsCandidate.source
+        });
+      }
       // Add a third-department market-intelligence context only when the
       // server supplied a fresh, unexpired, pair-matched news candidate.
       // This is context, not a standalone trade vote; Event mode keeps its
