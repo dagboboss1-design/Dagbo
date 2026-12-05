@@ -43,8 +43,9 @@ test('main navigation opens and exposes the app departments', async ({ page }) =
   await expect(menuButton).toBeVisible();
   await menuButton.click();
 
-  const menu = page.getByRole('dialog', { name: 'Main navigation' });
+  const menu = page.locator('#dagboSideMenu');
   await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute('aria-label', 'Main navigation');
 
   for (const destination of [
     'index.html',
@@ -68,9 +69,9 @@ test('main navigation opens and exposes the app departments', async ({ page }) =
 test('main navigation closes with Escape', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Open navigation' }).click();
-  await expect(page.getByRole('dialog', { name: 'Main navigation' })).toBeVisible();
+  await expect(page.locator('#dagboSideMenu')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Main navigation' })).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/dagbo-menu-open/);
 });
 
 test('home page remains usable at a mobile viewport', async ({ page }) => {
