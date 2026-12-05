@@ -26,7 +26,7 @@ async function checkAiRateLimit(req) {
       if (!Number.isFinite(count) || count < 1) throw new Error("AI rate-limit reservation returned an invalid count");
       return { allowed: count <= AI_RATE_LIMIT, remaining: Math.max(0, AI_RATE_LIMIT - count) };
     } catch (error) {
-      console.error("AI Commander rate-limit Redis error:", error.message);
+      console.error("DUM rate-limit Redis error:", error.message);
     }
   }
 
@@ -339,7 +339,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ success: true, total: ids.length, sent, failed, removed });
     }
 
-    // 5. AI Commander — task routing with one automatic fallback provider.
+    // 5. DUM — task routing with one automatic fallback provider.
     if (req.method === "POST" && action === "ask-ai") {
       const { question, name, subscription, marketContext, history, task } = req.body || {};
       if (typeof question !== "string" || !question.trim() || question.length > 2000) {
@@ -349,7 +349,7 @@ module.exports = async function handler(req, res) {
       const rate = await checkAiRateLimit(req);
       if (!rate.allowed) {
         res.setHeader("Retry-After", String(AI_RATE_WINDOW_SECONDS));
-        return res.status(429).json({ error: "AI Commander is receiving too many requests. Please wait a few minutes and try again." });
+        return res.status(429).json({ error: "DUM is receiving too many requests. Please wait a few minutes and try again." });
       }
 
       const safeMarketContext = typeof marketContext === "string" ? marketContext.slice(0, 2500) : "";
@@ -475,7 +475,7 @@ module.exports = async function handler(req, res) {
         } catch (candleError) {
           liveCandleContext = "Live candle request failed for " + quotePair +
             ". Return WAIT and do not invent entry, SL or TP.";
-          console.warn("AI Commander candle context unavailable:", candleError.message);
+          console.warn("DUM candle context unavailable:", candleError.message);
         }
       } else if (asksAnalysis && !quotePair) {
         liveCandleContext = "No instrument was identified. Ask the user which pair or market and timeframe to analyse.";
@@ -516,7 +516,7 @@ module.exports = async function handler(req, res) {
       const isSimpleQuestion = question.trim().split(/\s+/).length <= 12 &&
         !/\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias|compare|difference|explain|teach|steps|how to|how do i|why|calculate|review|journal|news|strategy|plan)\b/i.test(question);
       const answerTokenLimit = isSimpleQuestion ? 100 : 500;
-      const systemPrompt = (taskInstructions[selectedTask] || "You are DAGBO's AI Market Commander.") + " You are assisting " + (safeName || "Oga") +
+      const systemPrompt = "Your name is DUM. You are DAGBO SIGNAL’s AI assistant. " + (taskInstructions[selectedTask] || "Help the user with clear, accurate trading education and analysis.") + " You are assisting " + (safeName || "Oga") +
         ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
       const userContent = question.trim() +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
@@ -550,7 +550,7 @@ module.exports = async function handler(req, res) {
         } catch (error) {
           lastError = error;
           attempts.push({ provider: providerName, ok: false, latencyMs: Date.now() - startedAt });
-          console.warn("AI Commander provider unavailable:", providerName, error.message);
+          console.warn("DUM provider unavailable:", providerName, error.message);
         }
       }
       if (!result) {
@@ -573,7 +573,7 @@ module.exports = async function handler(req, res) {
         try {
           configureVapid();
           await webpush.sendNotification(subscription, JSON.stringify({
-            title: "🤖 AI Commander Answer",
+            title: "🤖 DUM Answer",
             body: result.answer.replace(/\s+/g, " ").slice(0, 190) + (result.answer.length > 190 ? "…" : ""),
             url: "/ai.html",
             tag: "dagbo-ai-" + Date.now()
@@ -586,10 +586,10 @@ module.exports = async function handler(req, res) {
               await redis.del("dagbo:push:sub:" + id);
               await redis.srem(SUBSCRIPTIONS, id);
             } catch (cleanupError) {
-              console.error("AI Commander subscription cleanup error:", cleanupError.message);
+              console.error("DUM subscription cleanup error:", cleanupError.message);
             }
           } else {
-            console.error("AI Commander push delivery error:", error.message);
+            console.error("DUM push delivery error:", error.message);
           }
         }
       }
