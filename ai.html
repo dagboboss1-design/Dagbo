@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F5F7" id="themeColor">
-<title>AI Commander · DAGBO SIGNAL</title>
+<title>DUM · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="dagbo.css">
@@ -45,14 +45,14 @@
   <div class="ai-header-card" style="margin-top:16px">
     <div class="ai-avatar" aria-hidden="true">◈</div>
     <div style="flex:1">
-      <div style="font-size:18px;font-weight:700;display:flex;align-items:center">AI Commander <span class="ai-status">AI assistant</span></div>
-      <div class="dg-muted" style="font-size:13px;margin-top:2px">AI Market Commander · Trading teacher · Signal explainer</div>
+      <div style="font-size:18px;font-weight:700;display:flex;align-items:center">DUM <span class="ai-status">AI assistant</span></div>
+      <div class="dg-muted" style="font-size:13px;margin-top:2px">DUM · AI Trading Assistant · Trading teacher · Signal explainer</div>
     </div>
   </div>
 
   <section class="dg-card" style="margin-bottom:18px">
-    <div class="dg-card__head"><h2 class="dg-card__title">🧠 AI Market Commander</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
-    <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask AI Commander to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
+    <div class="dg-card__head"><h2 class="dg-card__title">🧠 DUM · AI Trading Assistant</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
+    <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask DUM to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
     <div class="quick-chips" style="margin-top:0">
       <button class="quick-chip" onclick="askQuestion('Explain my latest DAGBO signal scan. Which markets show confluence and what confirmation is still needed?')">📊 Explain my signals</button>
       <button class="quick-chip" onclick="askQuestion('Explain how I can choose between scalping and intraday trading in the current market conditions. Do not invent live data.')">⚡ Scalping or intraday?</button>
@@ -81,7 +81,7 @@
     <label class="dg-switch"><input type="checkbox" id="tgAutoRead" onchange="toggleAutoRead(this)"><span class="dg-switch__track"></span></label>
   </div>
   
-  <p class="dg-note">For chart analysis, name the pair and timeframe (for example, XAUUSD 15m). AI Commander uses available live candles and never invents prices or trade levels. It does not execute trades.</p>
+  <p class="dg-note">For chart analysis, name the pair and timeframe (for example, XAUUSD 15m). DUM uses available live candles and never invents prices or trade levels. It does not execute trades.</p>
 </main>
 
 
@@ -399,7 +399,7 @@ function askAI(userQ){
     }).then(function(res){
       return res.json().then(function(data){
         if (!res.ok || !data.success || typeof data.answer !== 'string') {
-          throw new Error(data.error || 'AI Commander could not answer right now');
+          throw new Error(data.error || 'DUM could not answer right now');
         }
         resolve({
           answer: data.answer,
@@ -427,7 +427,7 @@ function saveChatHistory() {
     _hist = _hist.slice(-200);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(_hist));
   } catch(e) {
-    console.warn('Could not save AI Commander history:', e);
+    console.warn('Could not save DUM history:', e);
   }
 }
 
@@ -475,7 +475,7 @@ function loadChatHistory() {
 
     return true;
   } catch(e) {
-    console.warn('Could not load AI Commander history:', e);
+    console.warn('Could not load DUM history:', e);
     _hist = [];
     return false;
   }
@@ -550,7 +550,7 @@ function sendMessage() {
     } else if (reply && reply.type === 'ai') {
       askAI(reply.query).then(function(result) {
         var ans = result.answer;
-        // Keep the provider invisible in the chat. Users see one consistent AI Commander assistant.
+        // Keep the provider invisible in the chat. Users see one consistent DUM assistant.
         addMessage('ai', ans);
         if (getAutoRead()) speak(ans);
       }).catch(function(err) {
@@ -602,7 +602,7 @@ function toggleAutoRead(el) {
 
   if (!restored) {
     var name = getName();
-    addMessage('ai', "Hello " + name + "! I'm AI Commander. How can I help you today?\n\n- Explain any signal\n- Teach trading concepts\n- Analyse a named market\n- Answer your trading questions");
+    addMessage('ai', "Hello " + name + "! I'm DUM. How can I help you today?\n\n- Explain any signal\n- Teach trading concepts\n- Analyse a named market\n- Answer your trading questions");
   }
 
   // Accept a headline passed from the Market News page.
@@ -614,7 +614,7 @@ function toggleAutoRead(el) {
       sendMessage();
     }
   } catch(e) {
-    console.warn('Could not load news headline for AI Commander:', e);
+    console.warn('Could not load news headline for DUM:', e);
   }
 })();
 </script>
