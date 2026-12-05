@@ -1,18 +1,28 @@
 const { test, expect } = require('@playwright/test');
 
+// Every standalone HTML page present in the production repository.
 const routes = [
   '/',
-  '/signals.html',
-  '/chart.html',
-  '/news.html',
   '/ai.html',
+  '/alerts.html',
   '/boss1.html',
+  '/chart.html',
+  '/higher-timeframe-hedging.html',
   '/journal.html',
+  '/learn.html',
+  '/market-heatmap.html',
+  '/news.html',
+  '/replay.html',
   '/settings.html',
+  '/signal-insights.html',
+  '/signals.html',
+  '/strategy-lab.html',
+  '/strategy-profiles.html',
+  '/trader-score.html',
 ];
 
 for (const route of routes) {
-  test(`production page loads: ${route}`, async ({ page, baseURL }) => {
+  test(`production page loads without browser errors: ${route}`, async ({ page, baseURL }) => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
 
@@ -26,6 +36,42 @@ for (const route of routes) {
     expect(pageErrors, `Uncaught JavaScript errors on ${route}`).toEqual([]);
   });
 }
+
+test('main navigation opens and exposes the app departments', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const menuButton = page.getByRole('button', { name: 'Open navigation' });
+  await expect(menuButton).toBeVisible();
+  await menuButton.click();
+
+  const menu = page.getByRole('dialog', { name: 'Main navigation' });
+  await expect(menu).toBeVisible();
+
+  for (const destination of [
+    'index.html',
+    'signals.html',
+    'chart.html',
+    'news.html',
+    'boss1.html',
+    'ai.html',
+    'journal.html',
+    'settings.html',
+    'trader-score.html',
+    'strategy-lab.html',
+    'strategy-profiles.html',
+    'learn.html',
+    'signal-insights.html',
+  ]) {
+    await expect(menu.locator(`a[href="${destination}"]`)).toHaveCount(1);
+  }
+});
+
+test('main navigation closes with Escape', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(page.getByRole('dialog', { name: 'Main navigation' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Main navigation' })).toBeHidden();
+});
 
 test('home page remains usable at a mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
