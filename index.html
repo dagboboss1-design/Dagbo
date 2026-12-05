@@ -13,6 +13,17 @@
       sendDefaultPii: false
     });
   }
+
+  // One-time Sentry verification: open the app with ?sentry_test=1
+  // The deliberate error is caught and reported, so it will not interrupt app startup.
+  if (window.Sentry && new URLSearchParams(window.location.search).get("sentry_test") === "1") {
+    try {
+      myUndefinedFunction();
+    } catch (error) {
+      window.Sentry.captureException(error);
+      console.info("DAGBO SIGNAL: Sentry test error submitted.");
+    }
+  }
 </script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/dagbo-orbit.svg"><link rel="stylesheet" href="dagbo.css">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='dark'?'dark':'light')}catch(e){}})();</script>
