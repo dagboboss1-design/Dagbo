@@ -2,7 +2,8 @@ name: DAGBO Market Scanner
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Offset from quarter-hour boundaries to avoid GitHub Actions peak-minute congestion.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches:
@@ -41,7 +42,7 @@ jobs:
             --data '{}' \
             "$DAGBO_BASE_URL/api/cron-scan")
           echo "$response" | jq .
-          echo "$response" | jq -e '.success == true and (.scanned | length > 0) and (.errors | length == 0)' >/dev/null || {
+          echo "$response" | jq -e '.success == true and (.scanned | length > 0) and (.errors | length == 0) and ((.scannedAt | fromdateiso8601) >= (now - 300))' >/dev/null || {
             echo "::error::Scanner returned no complete market scan. Check Twelve Data and Vercel runtime logs."
             exit 1
           }
