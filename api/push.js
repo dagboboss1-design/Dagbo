@@ -2,6 +2,7 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
+const { buildDumSystemPrompt } = require("../lib/dum-brain");
 const { getForexMarketStatus, isForexWeekendQuestion, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus, formatForexSundayGuidance } = require("../lib/market-hours.js");
 
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
@@ -96,7 +97,7 @@ function chooseAIProvider(task) {
   if (section === "signals") return "claude";
   if (section === "journal") return "openai";
   if (section === "news") return "gemini";
-  if (section === "assistant" || section === "boss1" || section === "fast") return "groq";
+  if (section === "assistant" || section === "boss1" || section === "fast") return "openai";
   return "openai";
 }
 
@@ -598,8 +599,7 @@ module.exports = async function handler(req, res) {
       const imageInstructions = image
         ? " The user attached a chart image. Inspect only what is visible: identify instrument and timeframe only if legible; describe visible trend, candle structure, zones and indicators with uncertainty. Separate visual observations from live verified market data. A screenshot is not a live quote. Never invent exact prices or claim an order has been placed. Only provide Entry/SL/TP if verified fresh candle data and the supplied DAGBO EDGE ENGINE result support it; otherwise say NO TRADE and explain what is missing."
         : "";
-      const systemPrompt = "Your name is DUM. You are DAGBO SIGNAL’s AI assistant. " + (taskInstructions[selectedTask] || "Help the user with clear, accurate trading education and analysis.") + " You are assisting " + (safeName || "Oga") +
-        ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
+      const systemPrompt = buildDumSystemPrompt(safeName, selectedTask) + "\\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
       const userContent = question.trim() +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
