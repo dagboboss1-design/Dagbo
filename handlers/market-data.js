@@ -143,6 +143,102 @@ async function fetchFcsFallback(pair, tf) {
   if (values.length < 30) throw new Error("FCS returned fewer than 30 valid candles.");
   return { pair, timeframe:tf, provider:"FCS", providerExchange:"FCS", values };
 }
+const INDEX_PAIRS = new Set(["US30", "US100", "NAS100", "US500"]);
+const INDEX_DIRECTORY_KEY = "dagbo:market:fcs:index-cfd-directory:v1";
+
+function fcsIndexMatches(pair, item) {
+  const profile = item && (item.profile || item.meta) || {};
+  const type = String(profile.type || item.type || "index").toLowerCase();
+  const subtype = String(profile.sub_type || item.sub_type || "").toLowerCase();
+  if (type !== "index" || subtype !== "cfd") return false;
+  const symbol = String(profile.symbol || item.symbol || "");
+  const name = String(profile.name || item.name || item.full_name || "");
+  const ticker = String(item.ticker || "");
+  const haystack = (symbol + " " + name + " " + ticker).toUpperCase().replace(/[_-]+/g, " ");
+  if (pair === "US30") return /\\bUS\\s*30\\b/.test(haystack) || /\\bDOW(?: JONES)? (?:30|INDUSTRIAL(?: AVERAGE)?)\\b/.test(haystack);
+  if (pair === "US100" || pair === "NAS100") return /\\b(?:US|NAS)\\s*100\\b/.test(haystack) || /\\bNASDAQ 100\\b/.test(haystack) || /\\bUS TECH 100\\b/.test(haystack);
+  if (pair === "US500") return /\\bUS\\s*500\\b/.test(haystack) || /\\bS ?& ?P 500\\b/.test(haystack) || /\\bS AND P 500\\b/.test(haystack);
+  return false;
+}
+
+async function resolveFcsIndexSymbol(pair) {
+  const key = process.env.FCS_API_KEY || process.env.FCS_ACCESS_KEY || process.env.FCS_API_ACCESS_KEY || process.env.FCSAPI_ACCESS_KEY;
+  if (!key) throw new Error("FCS_API_KEY is not configured for direct index CFD data.");
+  let directory = await readCache(INDEX_DIRECTORY_KEY);
+  if (!directory || !directory.symbols) {
+    const url = "https://api-v4.fcsapi.com/stock/list?country=united-states&type=index&sub_type=cfd&per_page=500&page=1&access_key=" + encodeURIComponent(key);
+    const result = await fetchJsonWithTimeout(url, { headers: { "Accept": "application/json" } }, 7000);
+    if (!result.response.ok || result.data.status === false || result.data.status === "error" ||
+        (result.data.code !== undefined && Number(result.data.code) !== 200)) {
+      throw new Error("FCS Stock API could not list US index CFDs: " + String(result.data.msg || result.response.status));
+    }
+    const rows = Array.isArray(result.data.response) ? result.data.response :
+      (result.data.response && typeof result.data.response === "object" ? Object.values(result.data.response) : []);
+    const symbols = {};
+    for (const candidate of rows) {
+      for (const pairName of ["US30", "US100", "US500"]) {
+        if (symbols[pairName] || !fcsIndexMatches(pairName, candidate)) continue;
+        const profile = candidate.profile || candidate.meta || {};
+        const ticker = String(candidate.ticker || "");
+        const symbol = String(profile.symbol || candidate.symbol || "");
+        const exchange = String(profile.exchange || candidate.exchange || "");
+        const providerSymbol = ticker || (exchange && symbol ? exchange + ":" + symbol : symbol);
+        if (providerSymbol) symbols[pairName] = {
+          symbol: providerSymbol,
+          name: String(profile.name || candidate.name || pairName),
+          subtype: "cfd"
+        };
+      }
+    }
+    directory = { symbols, checkedAt: new Date().toISOString() };
+    await writeCache(INDEX_DIRECTORY_KEY, directory);
+  }
+  const canonical = pair === "NAS100" ? "US100" : pair;
+  const match = directory.symbols && directory.symbols[canonical];
+  if (!match || match.subtype !== "cfd") {
+    throw new Error("FCS returned no verified " + canonical + " index CFD symbol. Spot index values are not substituted.");
+  }
+  return match;
+}
+
+async function fetchFcsIndexCandles(pair, tf) {
+  const key = process.env.FCS_API_KEY || process.env.FCS_ACCESS_KEY || process.env.FCS_API_ACCESS_KEY || process.env.FCSAPI_ACCESS_KEY;
+  const period = fcsPeriod(tf);
+  if (!key || !period) throw new Error("FCS index CFD credentials or timeframe are unavailable.");
+  const match = await resolveFcsIndexSymbol(pair);
+  const url = "https://api-v4.fcsapi.com/stock/history?symbol=" + encodeURIComponent(match.symbol) +
+    "&period=" + encodeURIComponent(period) + "&length=100&is_chart=0&access_key=" + encodeURIComponent(key);
+  const result = await fetchJsonWithTimeout(url, { headers: { "Accept": "application/json" } }, 8000);
+  if (!result.response.ok || result.data.status === false || result.data.status === "error" ||
+      (result.data.code !== undefined && Number(result.data.code) !== 200)) {
+    throw new Error("FCS rejected " + match.symbol + " index CFD candles: " + String(result.data.msg || result.response.status));
+  }
+  const values = normalizeFcsCandles(result.data);
+  if (values.length < 30) throw new Error("FCS returned fewer than 30 candles for " + match.symbol + ".");
+  return { pair, timeframe: tf, provider: "FCS Stock API · Direct Index CFD", providerExchange: match.symbol, assetType: "INDEX_CFD", values };
+}
+
+async function fetchFcsIndexQuote(pair) {
+  const key = process.env.FCS_API_KEY || process.env.FCS_ACCESS_KEY || process.env.FCS_API_ACCESS_KEY || process.env.FCSAPI_ACCESS_KEY;
+  if (!key) throw new Error("FCS_API_KEY is not configured for direct index CFD quotes.");
+  const match = await resolveFcsIndexSymbol(pair);
+  const url = "https://api-v4.fcsapi.com/stock/latest?symbol=" + encodeURIComponent(match.symbol) + "&access_key=" + encodeURIComponent(key);
+  const result = await fetchJsonWithTimeout(url, { headers: { "Accept": "application/json" } }, 7000);
+  if (!result.response.ok || result.data.status === false || result.data.status === "error" ||
+      (result.data.code !== undefined && Number(result.data.code) !== 200)) {
+    throw new Error("FCS rejected " + match.symbol + " live index quote: " + String(result.data.msg || result.response.status));
+  }
+  const rows = Array.isArray(result.data.response) ? result.data.response : [];
+  const row = rows.find(item => String(item.ticker || "") === match.symbol) || rows[0];
+  const price = Number(row && row.active && row.active.c);
+  const updateMs = Number(row && row.update) > 1000000000 ? Number(row.update) * 1000 :
+    Date.parse(String(row && row.updateTime || ""));
+  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(updateMs) || Date.now() - updateMs > 3 * 60 * 1000 || updateMs > Date.now() + 60000) {
+    throw new Error("FCS index CFD quote is missing or older than three minutes.");
+  }
+  return { pair, symbol: match.symbol, price, provider: "FCS Stock API · Direct Index CFD", quoteTime: new Date(updateMs).toISOString(), marketDataType: "DIRECT_CFD" };
+}
+
 async function fetchBackupCandles(pair, tf) {
   const failures = [];
   const authBlock = await readCache("dagbo:market:fcs-auth-blocked");
@@ -184,12 +280,14 @@ module.exports = async function handler(req, res) {
   const interval = intervals[tf];
   if (!interval) return res.status(400).json({ error: "Unsupported timeframe. Use 1, 5, 15, 30, 60, 240, 1day or 1week." });
 
-  // Exact index CFD quotes are not currently connected. Never substitute ETF prices.
-  if (["US30","US100","NAS100","US500"].includes(pair)) {
-    return res.status(503).json({
-      error: "DIRECT INDEX DATA UNAVAILABLE · ETF proxy prices are not valid substitutes for this index. No signal price can be issued.",
-      pair, marketDataType: "UNAVAILABLE"
-    });
+  // Index contracts are accepted only when FCS explicitly returns a CFD subtype.
+  // Main/spot index values and ETF prices are never substituted for broker CFDs.
+  if (INDEX_PAIRS.has(pair) && String(req.query && req.query.quote || "") === "1") {
+    try {
+      return res.status(200).json(await fetchFcsIndexQuote(pair));
+    } catch (error) {
+      return res.status(503).json({ error: "DIRECT INDEX CFD QUOTE UNAVAILABLE · " + String(error.message || error), pair, marketDataType: "UNAVAILABLE" });
+    }
   }
 
   // A live quote is requested only for a confirmed setup, keeping quote calls
@@ -257,6 +355,28 @@ module.exports = async function handler(req, res) {
       console.error("DAGBO Binance market data error:", error.message);
       const timedOut = error && error.name === "AbortError";
       return res.status(timedOut ? 504 : 502).json({ error: timedOut ? "Binance market-data request timed out. Retry shortly." : "Could not retrieve Binance market candles. Please retry shortly.", provider: "Binance", errorCode: timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_ERROR" });
+    }
+  }
+
+  if (INDEX_PAIRS.has(pair)) {
+    const cacheKey = "dagbo:market:candles:v2:" + pair + ":" + tf;
+    const cached = await readCache(cacheKey);
+    const cacheAge = cached ? Date.now() - Number(cached.savedAt || 0) : Infinity;
+    if (cached && cacheAge <= CACHE_SECONDS * 1000) {
+      res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
+      return res.status(200).json({ ...cached.payload, cache: "hit", cachedAt: new Date(cached.savedAt).toISOString() });
+    }
+    try {
+      const payload = await fetchFcsIndexCandles(pair, tf);
+      await writeCache(cacheKey, { savedAt: Date.now(), payload });
+      res.setHeader("Cache-Control", "s-maxage=10, stale-while-revalidate=20");
+      return res.status(200).json({ ...payload, cache: "miss" });
+    } catch (error) {
+      console.error("DAGBO FCS index CFD data error for " + pair + " (" + tf + "):", error.message);
+      return res.status(503).json({
+        error: "DIRECT INDEX CFD DATA UNAVAILABLE · " + String(error.message || error),
+        pair, marketDataType: "UNAVAILABLE", provider: "FCS Stock API"
+      });
     }
   }
 
