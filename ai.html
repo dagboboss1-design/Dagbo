@@ -24,6 +24,8 @@
   .input-row input { flex: 1; border: none; background: transparent; color: var(--dg-text); font-size: 15px; padding: 0 12px; min-height: 44px; outline: none; }
   .input-row .send-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--dg-green); color: #fff; border: none; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; transition: transform 0.15s; }
   .input-row .send-btn:active { transform: scale(0.92); }
+  .dum-image-preview { display:none; max-width:100%; max-height:220px; object-fit:contain; border-radius:12px; margin:10px 0 0; border:1px solid var(--dg-line); }
+  .chat-image { display:block; max-width:100%; max-height:260px; object-fit:contain; border-radius:10px; margin-top:8px; }
   .quick-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; margin-top: 16px; }
   .quick-chips::-webkit-scrollbar { display: none; }
   .quick-chip { flex: none; background: var(--dg-card); border: 0.5px solid var(--dg-line); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--dg-text); cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: var(--dg-shadow); }
@@ -71,10 +73,14 @@
   </div>
 
   <div class="input-row" style="margin-top:12px">
-    <button class="dg-btn" style="min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--dg-fill);font-size:18px" onclick="startVoice()">🎤</button>
-    <input type="text" id="chatInput" placeholder="Type your message..." onkeypress="handleEnter(event)">
+    <button class="dg-btn" style="min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--dg-fill);font-size:18px" onclick="startVoice()" aria-label="Voice input">🎤</button>
+    <button class="dg-btn" style="min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--dg-fill);font-size:18px" onclick="document.getElementById('dumImageInput').click()" aria-label="Attach chart image">📷</button>
+    <input type="file" id="dumImageInput" accept="image/png,image/jpeg,image/webp" hidden onchange="handleDumImage(this.files && this.files[0])">
+    <input type="text" id="chatInput" placeholder="Type or attach a chart..." onkeypress="handleEnter(event)">
     <button class="send-btn" onclick="sendMessage()">➤</button>
   </div>
+  <img id="dumImagePreview" class="dum-image-preview" alt="Selected chart preview">
+  <div id="dumImageHint" class="dg-muted" style="font-size:11px;margin:6px 10px 0"></div>
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:0 8px">
     <span class="dg-muted" style="font-size:13px;font-weight:600">🔊 Read replies aloud</span>
@@ -360,7 +366,34 @@ function compose(userQ){
   return { type: 'ai', query: raw };
 }
 
-function askAI(userQ){
+var pendingDumImage = null;
+function handleDumImage(file){
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert('Please choose a PNG, JPG or WEBP image.'); return; }
+  if (file.size > 12 * 1024 * 1024) { alert('Image is too large. Maximum upload is 12 MB.'); return; }
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      pendingDumImage = { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] };
+      var preview = document.getElementById('dumImagePreview');
+      preview.src = dataUrl; preview.style.display = 'block';
+      document.getElementById('dumImageHint').textContent = 'Chart attached. Add a question or press send to analyse it.';
+    };
+    img.onerror = function(){ alert('DUM could not read that image. Try another screenshot.'); };
+    img.src = reader.result;
+  };
+  reader.onerror = function(){ alert('Could not read the selected image.'); };
+  reader.readAsDataURL(file);
+}
+
+function askAI(userQ, imageData){
   return new Promise(function(resolve, reject){
     var name = getName();
 
@@ -380,6 +413,7 @@ function askAI(userQ){
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: String(userQ),
+          image: imageData || null,
           task: (function(){ try { return localStorage.getItem('dagbo_ai_task') || 'assistant'; } catch(e) { return 'assistant'; } })(),
           name: name,
           history: _hist.slice(-11, -1).map(function(item){ return { role: item.role === 'me' ? 'user' : 'assistant', content: item.text }; }),
@@ -432,12 +466,19 @@ function saveChatHistory() {
   }
 }
 
-function addMessage(role, text) {
+function addMessage(role, text, imageUrl) {
   var d = document.createElement('div');
   d.className = 'chat-bubble ' + role;
   var time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
   d.style.whiteSpace = 'pre-wrap';
   d.textContent = String(text);
+  if (imageUrl) {
+    var picture = document.createElement('img');
+    picture.className = 'chat-image';
+    picture.src = imageUrl;
+    picture.alt = 'Image shared with DUM';
+    d.appendChild(picture);
+  }
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = time;
@@ -532,9 +573,16 @@ function addLessonMessage(lesson) {
 
 function sendMessage() {
   var text = chatInput.value.trim();
-  if (!text) return;
+  var imageData = pendingDumImage;
+  if (!text && !imageData) return;
+  if (!text && imageData) text = 'Please analyse this chart image. Identify the visible market and timeframe if possible, explain the trend and important structure, and only give a trade setup if the image and verified live data support it. Otherwise say NO TRADE.';
   chatInput.value = '';
-  addMessage('me', text);
+  pendingDumImage = null;
+  var preview = document.getElementById('dumImagePreview');
+  preview.style.display = 'none'; preview.removeAttribute('src');
+  document.getElementById('dumImageHint').textContent = '';
+  var imageUrl = imageData ? 'data:' + imageData.mimeType + ';base64,' + imageData.data : null;
+  addMessage('me', text, imageUrl);
   
   var typing = document.createElement('div');
   typing.className = 'chat-bubble ai';
@@ -549,7 +597,7 @@ function sendMessage() {
       addLessonMessage(reply);
       if (getAutoRead()) speak(reply.text);
     } else if (reply && reply.type === 'ai') {
-      askAI(reply.query).then(function(result) {
+      askAI(reply.query, imageData).then(function(result) {
         var ans = result.answer;
         // Keep the provider invisible in the chat. Users see one consistent DUM assistant.
         addMessage('ai', ans);
