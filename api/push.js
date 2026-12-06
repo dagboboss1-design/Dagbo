@@ -594,7 +594,7 @@ module.exports = async function handler(req, res) {
         fast: "You are DAGBO's fast assistant. Be concise and use only supplied facts."
       };
       const isSimpleQuestion = question.trim().split(/\s+/).length <= 12 &&
-        !/\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias|compare|difference|explain|teach|steps|how to|how do i|why|calculate|review|journal|news|strategy|plan)\b/i.test(question);
+        !/\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias|compare|difference|explain|teach|steps|how to|how do i|why|calculate|review|journal|news|strategy|plan|what.*(need|want|like).*(added|add|improve)|what should .* add|make .* app look better|features should)\b/i.test(question);
       const answerTokenLimit = isSimpleQuestion ? 100 : 500;
       const imageInstructions = image
         ? " The user attached a chart image. Inspect only what is visible: identify instrument and timeframe only if legible; describe visible trend, candle structure, zones and indicators with uncertainty. Separate visual observations from live verified market data. A screenshot is not a live quote. Never invent exact prices or claim an order has been placed. Only provide Entry/SL/TP if verified fresh candle data and the supplied DAGBO EDGE ENGINE result support it; otherwise say NO TRADE and explain what is missing."
