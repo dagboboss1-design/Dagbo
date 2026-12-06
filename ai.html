@@ -345,8 +345,21 @@ function matchKB(q){
 function compose(userQ){
   var raw = String(userQ).trim(), low = raw.toLowerCase();
   
-  if (/\b(are you dum|who are you|what is your name|what's your name|your name)\b/i.test(low)) return "I’m DUM, the DAGBO SIGNAL AI assistant.";
   if (/\bhow are you\b/i.test(low)) return "I dey fine, thank you. Wetin you wan make we work on?";
+  if (/\b(are you dum|who are you|what is your name|what's your name|your name)\b/i.test(low)) return "I’m DUM, the DAGBO SIGNAL AI assistant.";
+  var chartPairMatch=raw.toUpperCase().match(/\b(XAUUSD|GOLD|EURUSD|GBPUSD|USDJPY|GBPJPY|AUDUSD|USDCHF|USDCAD|NZDUSD|EURJPY|EURGBP|BTCUSD|ETHUSD|US30|US100|NAS100|US500)\b/);
+  var chartTfMatch=low.match(/\b(5m|15m|30m|1h|4h|1d|1w)\b/);
+  if (/\b(open|show|switch|change|set|go to|take me to)\b/i.test(raw) && /\b(chart|timeframe|market|pair)\b/i.test(raw)) {
+    var targetPair=chartPairMatch?chartPairMatch[1]:'';
+    var targetTf=chartTfMatch?({'5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D','1w':'W'}[chartTfMatch[1]]):'';
+    try {
+      var existing=JSON.parse(localStorage.getItem('dagbo_chart_state')||'{}');
+      var command={id:'dum-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),pair:targetPair||existing.pair||'XAUUSD',interval:targetTf||String(existing.interval||'15'),requestedAt:new Date().toISOString(),source:'DUM'};
+      localStorage.setItem('dagbo_chart_command',JSON.stringify(command));
+      localStorage.setItem('dagbo_chart_command_result',JSON.stringify({id:command.id,status:'queued'}));
+      return {type:'chart-command',text:'Opening the TradingView chart on '+command.pair+' · '+({'5':'5m','15':'15m','30':'30m','60':'1h','240':'4h','D':'1D','W':'1W'}[command.interval]||command.interval)+'.'};
+    } catch(e) { return 'I could not send the chart command on this device. Open the Chart page and try again.'; }
+  }
   if (/\b(hi|hello|hey|good morning|good afternoon|good evening)\b[!.? ]*$/i.test(low)) return "Hi! Which pair are we checking?";
   if (/\b(current|live|price|quote)\b/i.test(low)) return { type: "ai", query: raw };
   if (/\b(should|can|make)\b i (buy|sell)\b/i.test(low)) return "I no dey give trade calls, I only teach. Check the Chart page.";
@@ -384,7 +397,16 @@ function askAI(userQ){
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          question: String(userQ),
+          question: (function(){
+            var q=String(userQ),low=q.toLowerCase();
+            if (/\b(this chart|my chart|selected pair|current pair|analyse this|analyze this)\b/.test(low)) {
+              try {
+                var chart=JSON.parse(localStorage.getItem('dagbo_chart_state')||'{}');
+                if(chart.pair) q += ' [Selected TradingView chart: '+chart.pair+' timeframe '+({'5':'5m','15':'15m','30':'30m','60':'1h','240':'4h','D':'1D','W':'1W'}[String(chart.interval)]||chart.interval||'15m')+']';
+              } catch(e){}
+            }
+            return q;
+          })(),
           task: (function(){ try { return localStorage.getItem('dagbo_ai_task') || 'assistant'; } catch(e) { return 'assistant'; } })(),
           name: name,
           history: _hist.slice(-11, -1).map(function(item){ return { role: item.role === 'me' ? 'user' : 'assistant', content: item.text }; }),
@@ -397,7 +419,8 @@ function askAI(userQ){
                 return JSON.stringify({ savedAt: new Date().toISOString(), journal: journal.slice(-30) }).slice(0, 2500);
               }
               var saved = JSON.parse(localStorage.getItem('dagbo_signal_tf_snapshots')) || {};
-              return JSON.stringify({ savedAt: new Date().toISOString(), timeframes: saved }).slice(0, 2500);
+              var chart = JSON.parse(localStorage.getItem('dagbo_chart_state') || '{}');
+              return JSON.stringify({ savedAt: new Date().toISOString(), chart: chart, timeframes: saved }).slice(0, 2500);
             } catch(e) { return ''; }
           })()
         })
@@ -559,6 +582,9 @@ function sendMessage() {
     if (reply && reply.type === 'lesson') {
       addLessonMessage(reply);
       if (getAutoRead()) speak(reply.text);
+    } else if (reply && reply.type === 'chart-command') {
+      addMessage('ai', reply.text + ' The embedded TradingView feed stays unchanged.');
+      window.setTimeout(function(){ window.location.href='chart.html'; }, 350);
     } else if (reply && reply.type === 'ai') {
       askAI(reply.query).then(function(result) {
         var ans = result.answer;
