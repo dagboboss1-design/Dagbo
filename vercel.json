@@ -3,5 +3,67 @@
     "deploymentEnabled": {
       "*": false
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/calendar",
+      "destination": "/api/index?route=calendar"
+    },
+    {
+      "source": "/api/chart",
+      "destination": "/api/index?route=chart"
+    },
+    {
+      "source": "/api/cron-scan",
+      "destination": "/api/index?route=cron-scan"
+    },
+    {
+      "source": "/api/cron-signal",
+      "destination": "/api/index?route=cron-signal"
+    },
+    {
+      "source": "/api/cron-signals",
+      "destination": "/api/index?route=cron-signals"
+    },
+    {
+      "source": "/api/exchange-rate",
+      "destination": "/api/index?route=exchange-rate"
+    },
+    {
+      "source": "/api/market-data",
+      "destination": "/api/index?route=market-data"
+    },
+    {
+      "source": "/api/news-intelligence",
+      "destination": "/api/index?route=news-intelligence"
+    },
+    {
+      "source": "/api/news-monitor",
+      "destination": "/api/index?route=news-monitor"
+    },
+    {
+      "source": "/api/news-signal",
+      "destination": "/api/index?route=news-signal"
+    },
+    {
+      "source": "/api/news-spikes",
+      "destination": "/api/index?route=news-spikes"
+    },
+    {
+      "source": "/api/pair-intelligence",
+      "destination": "/api/index?route=pair-intelligence"
+    },
+    {
+      "source": "/api/push",
+      "destination": "/api/index?route=push"
+    },
+    {
+      "source": "/api/replay",
+      "destination": "/api/index?route=replay"
+    },
+    {
+      "source": "/api/trades",
+      "destination": "/api/index?route=trades"
+    }
+  ]
 }
