@@ -25,3 +25,5 @@ jobs:
           node-version: 20
       - name: Check JavaScript and inline page scripts
         run: node scripts/check-js-syntax.cjs
+      - name: Test deterministic market hours
+        run: node tests/market-hours.test.js
