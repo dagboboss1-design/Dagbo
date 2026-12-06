@@ -707,7 +707,7 @@ function handleDumChartCommand(text) {
   var chartIntent = /\b(chart|timeframe|candles?|technical|setup|trade setup|support|resistance|trendline|trend line|order block|smc|ict|vwap|rsi|macd|scan|analyse|analyze|analysis|draw|mark|plot|switch|change|open|compare|find)\b/i.test(raw);
   if (!chartIntent || !pair) return false;
 
-  var tfPattern = /\b(1|2|3|5|10|15|30|45|60|120|240)\s*(MIN(?:UTE)?S?|MINS?|M|H(?:R|OUR)?S?|D(?:AY)?S?|W(?:EEK)?S?)\b|\b(1D|1W|1M|D1|W1|MN1)\b/gi;
+  var tfPattern = /\b(1|2|3|5|10|15|30|45|60|120|240)[\s-]*(MIN(?:UTE)?S?|MINS?|M|H(?:R|OUR)?S?|D(?:AY)?S?|W(?:EEK)?S?)\b|\b(1D|1W|1M|D1|W1|MN1)\b/gi;
   var timeframes = [], match;
   while ((match = tfPattern.exec(upper)) !== null) {
     var token = (match[0] || '').replace(/\s+/g,'').toUpperCase();
