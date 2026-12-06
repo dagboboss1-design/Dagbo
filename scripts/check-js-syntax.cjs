@@ -51,7 +51,8 @@ walk(ROOT);
 console.log('Checked ' + checkedFiles + ' source files and ' + checkedBlocks + ' JavaScript blocks.');
 if (failures.length) {
   for (const failure of failures) {
-    console.error('Syntax error in ' + failure.file + ': ' + failure.error);\n    console.error('::error file=' + failure.file + '::' + failure.error);
+    console.error('Syntax error in ' + failure.file + ': ' + failure.error);
+    console.error('::error file=' + failure.file + '::' + failure.error);
   }
   process.exitCode = 1;
 } else {
