@@ -129,3 +129,29 @@ test("independent News Spike scanner skips forex requests while the market is cl
   expect(result.status).toBe("MARKET_CLOSED");
   expect(fetchCount).toBe(0);
 });
+
+test("independent News Spike scanner passes only closed candles and real market-status checks to the engine", async () => {
+  const redis = fakeRedis();
+  const now = new Date("2026-12-07T17:00:00.000Z");
+  const candles = Array.from({ length: 100 }, (_, index) => {
+    const time = new Date(now.getTime() - (100 - index) * 5 * 60000).toISOString();
+    return { datetime: time, open: "100", high: "100.1", low: "99.9", close: "100", volume: "100" };
+  });
+  let engineInput;
+  const engine = {
+    analyze(input) {
+      engineInput = input;
+      return { status: "NO_TRADE", direction: "NONE", reasons: ["NO_DIRECTIONAL_CANDLE"], trade: null };
+    }
+  };
+  const result = await runIndependentNewsSpikeScan({
+    redis, engine, now, pairs: ["EURUSD"], batchSize: 1,
+    fetchCandles: async () => candles
+  });
+  expect(engineInput.marketStatus).toBe("OPEN");
+  expect(engineInput.dataStatus).toBe("LIVE");
+  expect(engineInput.timeframe).toBe("5m");
+  expect(engineInput.candles).toHaveLength(100);
+  expect(result.pairs[0].status).toBe("NO_TRADE");
+  expect(result.pairs[0].trade).toBeNull();
+});
