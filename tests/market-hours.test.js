@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { getForexMarketStatus, isMarketHoursQuestion, formatForexStatus } = require("../lib/market-hours");
+const { getForexMarketStatus, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus } = require("../lib/market-hours");
 
 function status(iso) { return getForexMarketStatus(new Date(iso)); }
 
@@ -18,5 +18,8 @@ assert.equal(status("2026-07-05T21:00:00.000Z").isOpen, true);  // 17:00 EDT
 assert.equal(isMarketHoursQuestion("Is the market open?"), true);
 assert.equal(isMarketHoursQuestion("Is forex open now?"), true);
 assert.equal(isMarketHoursQuestion("What is an order block?"), false);
+assert.equal(isCurrentTimeQuestion("So now what is the time?"), true);
+assert.equal(isCurrentTimeQuestion("What is an order block?"), false);
+assert.match(formatCurrentTime(new Date("2026-12-06T11:28:00.000Z")), /Nigeria/);
 assert.match(formatForexStatus(status("2026-12-06T22:00:00.000Z")), /OPEN/);
 console.log("Market-hours tests passed (9 assertions).");
