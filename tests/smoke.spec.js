@@ -133,3 +133,34 @@ test('AI Commander displays a clear error when its AI endpoint fails', async ({ 
   }, 'Explain the imaginary Zorblax starlight accumulator.');
   expect(message).toBe('AI service temporarily unavailable');
 });
+
+test("News department displays independent 5M market spike scan separately from headline impact", async ({ page }) => {
+  await page.route("**/api/news-spikes", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        available: true,
+        history: [{
+          id: "headline-1", title: "Central bank policy update", source: "Test feed",
+          eventCategory: "CENTRAL_BANK", currency: "USD", impactBand: "CRITICAL",
+          headlineImpactScore: 92, mappedAssets: ["EURUSD"], direction: "UNKNOWN"
+        }],
+        marketScanner: {
+          status: "HEALTHY", scanned: 1, checkedAt: new Date().toISOString(),
+          pairs: [{
+            pair: "EURUSD", status: "CONFIRMED_SPIKE", direction: "BUY", score: 86,
+            trade: { entry: 1.08, stopLoss: 1.07, tp1: 1.09, tp2: 1.10, tp3: 1.11 }
+          }],
+          errors: []
+        }
+      })
+    });
+  });
+  await page.goto("/news.html", { waitUntil: "domcontentloaded" });
+  await expect(page.getByText("Live 5M Market Spike Scanner")).toBeVisible();
+  await expect(page.getByText("EURUSD · CONFIRMED_SPIKE")).toBeVisible();
+  await expect(page.getByText(/Entry 1\.08 · SL 1\.07 · TP1 1\.09/)).toBeVisible();
+  await expect(page.getByText(/Direction: UNKNOWN until verified market reaction confirms it/)).toBeVisible();
+});
