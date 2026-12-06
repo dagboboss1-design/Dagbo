@@ -591,7 +591,6 @@ function addMessage(role, text, imageUrl) {
     var rereadBtn = document.createElement("button"); rereadBtn.type = "button"; rereadBtn.textContent = "↻ Re-read"; rereadBtn.onclick = function(){ speak(text); };
     actions.appendChild(readBtn); actions.appendChild(rereadBtn); d.appendChild(actions);
   }
-  if(role==='ai' && dumServerClockText){var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);}
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = time;
