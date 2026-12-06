@@ -10,6 +10,29 @@
 <link rel="stylesheet" href="dagbo.css">
 
 <style>
+  body{background:#0A0A0A;color:#F5F5F7}
+  .dg-page{max-width:760px}
+  .ai-header-card { background:linear-gradient(135deg,#15151d,#101018);border:1px solid rgba(135,115,255,.24);border-radius:22px;box-shadow:0 12px 42px rgba(75,55,180,.12)}
+  .ai-avatar{background:radial-gradient(circle at 35% 30%,#8f7bff,#3c35a6 55%,#111);border:1px solid #9585ff;box-shadow:0 0 22px rgba(117,92,255,.55);color:#fff}
+  .chat-container{gap:18px;padding:8px 0}
+  .chat-bubble{max-width:90%;padding:14px 17px;border-radius:20px;font-size:16px;line-height:1.58;box-shadow:0 8px 25px rgba(0,0,0,.22)}
+  .chat-bubble.ai{background:#1B1B22;border:1px solid rgba(255,255,255,.07);color:#F3F3F7;border-bottom-left-radius:7px}
+  .chat-bubble.me{background:linear-gradient(135deg,#2868f5,#7548df);border:0;color:#fff;border-bottom-right-radius:7px;box-shadow:0 8px 24px rgba(65,91,235,.22)}
+  .chat-bubble.ai b{color:#b9adff}
+  .input-row{background:#17171e;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:7px;box-shadow:0 10px 32px rgba(0,0,0,.32)}
+  .input-row input{color:#fff}
+  .input-row .send-btn{background:linear-gradient(135deg,#2868f5,#7548df)}
+  .quick-chip{background:#17171e;border:1px solid rgba(255,255,255,.1);color:#eee;box-shadow:none}
+  .ai-typing{display:flex;gap:5px;align-items:center;min-width:64px}
+  .ai-typing i{width:7px;height:7px;border-radius:50%;background:#a99aff;animation:dumBounce .9s infinite ease-in-out}
+  .ai-typing i:nth-child(2){animation-delay:.15s}.ai-typing i:nth-child(3){animation-delay:.3s}
+  @keyframes dumBounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+  .dum-msg-actions{display:flex;gap:12px;margin-top:9px;align-items:center}
+  .dum-msg-actions button{background:transparent;border:0;color:#b7b0d7;font-size:12px;padding:5px 2px}
+  .dum-live-strip{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#13131a;border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:10px 12px;margin:12px 0;color:#d7d4e5;font-size:12px}
+  .dum-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#e2b84d}
+  .dum-status-dot.open{background:#20c77a}.dum-status-dot.closed{background:#ff5757}
+  .chat-bubble.ai .chat-image{max-width:100%;max-height:420px}
   .ai-header-card { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--dg-card); border-radius: var(--dg-r-card); box-shadow: var(--dg-shadow); margin-bottom: 20px; border: 0.5px solid var(--dg-line); }
   .ai-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--dg-fill); display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid var(--dg-green); }
   .ai-status { display: inline-flex; align-items: center; gap: 4px; background: var(--dg-green-soft); color: var(--dg-green-ink); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 8px; }
@@ -52,6 +75,7 @@
     </div>
   </div>
 
+  <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span></div>
   <section class="dg-card" style="margin-bottom:18px">
     <div class="dg-card__head"><h2 class="dg-card__title">🧠 DUM · AI Trading Assistant</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
     <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask DUM to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
@@ -75,8 +99,8 @@
   <div class="input-row" style="margin-top:12px">
     <button class="dg-btn" style="min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--dg-fill);font-size:18px" onclick="startVoice()" aria-label="Voice input">🎤</button>
     <button class="dg-btn" style="min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--dg-fill);font-size:18px" onclick="document.getElementById('dumImageInput').click()" aria-label="Attach chart image">📷</button>
-    <input type="file" id="dumImageInput" accept="image/png,image/jpeg,image/webp" hidden onchange="handleDumImage(this.files && this.files[0])">
-    <input type="text" id="chatInput" placeholder="Type or attach a chart..." onkeypress="handleEnter(event)">
+    <input type="file" id="dumImageInput" accept="image/*" capture="environment" hidden onchange="handleDumImage(this.files && this.files[0])">
+    <input type="text" id="chatInput" placeholder="Message DUM..." onkeypress="handleEnter(event)">
     <button class="send-btn" onclick="sendMessage()">➤</button>
   </div>
   <img id="dumImagePreview" class="dum-image-preview" alt="Selected chart preview">
@@ -369,7 +393,7 @@ function compose(userQ){
 var pendingDumImage = null;
 function handleDumImage(file){
   if (!file) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert('Please choose a PNG, JPG or WEBP image.'); return; }
+  if (!file.type || !/^image\//.test(file.type)) { alert('Please choose an image file.'); return; }
   if (file.size > 12 * 1024 * 1024) { alert('Image is too large. Maximum upload is 12 MB.'); return; }
   var reader = new FileReader();
   reader.onload = function(){
@@ -416,6 +440,7 @@ function askAI(userQ, imageData){
           image: imageData || null,
           task: (function(){ try { return localStorage.getItem('dagbo_ai_task') || 'assistant'; } catch(e) { return 'assistant'; } })(),
           name: name,
+          memory: (function(){ try { var settings = JSON.parse(localStorage.getItem("dagbo_settings") || "{}"); return String(settings.dumMemory || "").slice(0,1800); } catch(e) { return ""; } })(),
           history: _hist.slice(-11, -1).map(function(item){ return { role: item.role === 'me' ? 'user' : 'assistant', content: item.text }; }),
           subscription: subscription,
           marketContext: (function(){
@@ -478,6 +503,12 @@ function addMessage(role, text, imageUrl) {
     picture.src = imageUrl;
     picture.alt = 'Image shared with DUM';
     d.appendChild(picture);
+  }
+  if (role === "ai") {
+    var actions = document.createElement("div"); actions.className = "dum-msg-actions";
+    var readBtn = document.createElement("button"); readBtn.type = "button"; readBtn.textContent = "🔊 Read aloud"; readBtn.onclick = function(){ speak(text); };
+    var rereadBtn = document.createElement("button"); rereadBtn.type = "button"; rereadBtn.textContent = "↻ Re-read"; rereadBtn.onclick = function(){ speak(text); };
+    actions.appendChild(readBtn); actions.appendChild(rereadBtn); d.appendChild(actions);
   }
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
