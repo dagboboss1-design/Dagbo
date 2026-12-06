@@ -394,7 +394,7 @@ module.exports = async function handler(req, res) {
         BTCUSD:"BTC/USD", ETHUSD:"ETH/USD", US30:"DIA", US100:"QQQ", NAS100:"QQQ", US500:"SPY"
       };
       const asksPrice = /\b(price|quote|trading at|how much is|current value)\b/i.test(question);
-      const asksAnalysis = /\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias)\b/i.test(question);
+      const asksAnalysis = /\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias|strategy|smc|ict|vwap)\b/i.test(question);
       const normalizedQuestion = question.toUpperCase().replace(/[^A-Z0-9]/g, "");
       const tokenQuestion = " " + question.toUpperCase().replace(/[^A-Z0-9]+/g, " ") + " ";
       let quotePair = Object.keys(pairSymbols).find(function(pair) {
@@ -418,6 +418,9 @@ module.exports = async function handler(req, res) {
           quotePair = walk(snapshot);
         } catch (_) {}
       }
+      const requestedStrategy = /\b(vwap|volume[ -]?weighted average price)\b/i.test(question) ? "vwap" :
+        /\b(smc|ict|smart money concepts?|inner circle trader)\b/i.test(question) ? "smc" :
+        /\btrend( following)?( strategy)?\b/i.test(question) ? "trend" : null;
       let liveQuoteContext = "";
       let liveCandleContext = "";
       if (asksAnalysis && quotePair) {
@@ -465,16 +468,34 @@ module.exports = async function handler(req, res) {
             }).slice(-100);
             if (bars.length >= minCandles) {
               const profile = tf === "5" ? "scalp" : (tf === "240" || tf === "D" || tf === "W") ? "swing" : "intraday";
-              const edge = confluence.analyze(bars, quotePair, profile, {
-                enabledGroups: ["Trend","Momentum","Volatility","Volume","Chart pattern","Market structure"]
-              });
+              const edge = requestedStrategy
+                ? confluence.analyzeStrategy(bars, quotePair, requestedStrategy)
+                : confluence.analyze(bars, quotePair, profile, {
+                    enabledGroups: ["Trend","Momentum","Volatility","Volume","Chart pattern","Market structure"]
+                  });
               const proxyText = String(candleData.proxyNotice || "");
               const timeframeLabel = ({ "5":"5m", "15":"15m", "30":"30m", "60":"1h", "240":"4h", "D":"1D", "W":"1W" })[tf] || tf;
               const recentBars = bars.slice(-12);
               if (edge) {
                 const hasTrade = edge.direction === "BUY" || edge.direction === "SELL";
-                liveCandleContext =
-                  "DAGBO EDGE ENGINE RESULT (calculated from the newest fully closed candles; follow this result exactly). " +
+                if (requestedStrategy) {
+                  liveCandleContext =
+                    "DAGBO DEDICATED STRATEGY ENGINE RESULT (calculated from verified fully closed candles; follow this result exactly and do not substitute the general confluence engine). " +
+                    "Requested strategy: " + edge.strategy + ". Market: " + quotePair + ". Timeframe: " + timeframeLabel +
+                    ". Provider: " + String(candleData.provider || "market-data service") + ". Status: " + edge.status +
+                    ". Direction: " + edge.direction + ". Entry: " + (edge.entry === null ? "UNAVAILABLE" : edge.entry) +
+                    ". Stop loss: " + (edge.stopLoss === null ? "UNAVAILABLE" : edge.stopLoss) +
+                    ". TP1: " + (edge.takeProfit === null ? "UNAVAILABLE" : edge.takeProfit) +
+                    ". TP2: " + (edge.tp2 === null ? "UNAVAILABLE" : edge.tp2) +
+                    ". Strategy metrics: " + JSON.stringify(edge.metrics || {}) +
+                    ". Strategy evidence: " + (edge.reasons || []).join("; ") +
+                    ". Latest closed candle: " + edge.candleTime +
+                    ". Recent fully closed OHLC candles: " + JSON.stringify(recentBars) +
+                    (proxyText ? ". DATA SOURCE NOTICE: " + proxyText : "") +
+                    ". If status is NO_TRADE or UNAVAILABLE_DATA, say NO TRADE and do not invent entry, SL or TP.";
+                } else {
+                  liveCandleContext =
+                    "DAGBO EDGE ENGINE RESULT (calculated from the newest fully closed candles; follow this result exactly). " +
                   "Market: " + quotePair + (candleData.sourceSymbol ? " · data instrument " + candleData.sourceSymbol : "") +
                   ". Timeframe: " + timeframeLabel + ". Provider: " + String(candleData.provider || "market-data service") +
                   ". Result: " + edge.signal + ". Direction: " + edge.direction +
@@ -488,6 +509,7 @@ module.exports = async function handler(req, res) {
                   ". Recent fully closed OHLC candles: " + JSON.stringify(recentBars) +
                   (proxyText ? ". DATA SOURCE NOTICE: " + proxyText : "") +
                   ". Do not reverse the engine direction, do not create levels for NO TRADE, and explain the evidence briefly.";
+                }
               } else {
                 liveCandleContext = "DAGBO EDGE ENGINE could not calculate a valid setup for " + quotePair +
                   " on " + tf + "m. Return WAIT and do not invent entry, SL or TP.";
@@ -547,7 +569,7 @@ module.exports = async function handler(req, res) {
       const answerTokenLimit = isSimpleQuestion ? 100 : 500;
       const lagosNow = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "full", timeStyle: "long", hour12: true }).format(new Date());
       const systemPrompt = "Your name is DUM. You are DAGBO SIGNAL’s AI assistant. If asked your name or identity, answer plainly: I’m DUM, the DAGBO SIGNAL AI assistant. Never claim to be ChatGPT or another assistant. If asked how you are, answer naturally and briefly. Use the supplied server time for current-time questions; it is Africa/Lagos time. Current verified server time: " + lagosNow + ". " + (taskInstructions[selectedTask] || "Help the user with clear, accurate trading education and analysis.") + " You are assisting " + (safeName || "Oga") +
-        ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. When chart candles are supplied, analyse their actual OHLCV values and state their source and timestamp. Distinguish fully closed candles from the still-forming candle; do not treat an open candle as confirmed. Treat drawing notes as user-described annotations; never claim to have extracted native TradingView drawings. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
+        ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. When chart candles are supplied, analyse their actual OHLCV values and state their source and timestamp. Distinguish fully closed candles from the still-forming candle; do not treat an open candle as confirmed. Treat drawing notes as user-described annotations; never claim to have extracted native TradingView drawings. Treat device snapshots as potentially stale. When asked to use a named strategy such as Trend, SMC/ICT or VWAP, follow the supplied dedicated strategy engine result exactly and state the selected strategy. Do not substitute another strategy. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
       const chartSnapshotContext = safeChartSnapshot && safeChartSnapshot.pair === quotePair && safeChartSnapshot.candles.length
         ? "\n\nCHART CANDLE SNAPSHOT (parallel DAGBO market-data feed; not extracted from TradingView's private iframe): " +
           JSON.stringify({pair:safeChartSnapshot.pair,interval:safeChartSnapshot.interval,source:safeChartSnapshot.source,marketDataType:safeChartSnapshot.marketDataType,fetchedAt:safeChartSnapshot.fetchedAt,candles:safeChartSnapshot.candles})
