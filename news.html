@@ -351,7 +351,7 @@ body{background:#050b14!important;color:#edf4ff!important}
           card.appendChild(intelNode('small', '', 'Direction: UNKNOWN · Spike confirmation: WAITING FOR MARKET DATA'));
           if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
             new Date(item.publishedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })));
-          if (item.url && /^https?:\\/\\//i.test(item.url)) {
+          if (item.url && (item.url.indexOf('https://') === 0 || item.url.indexOf('http://') === 0)) {
             var link = intelNode('a', '', 'Read original report');
             link.href = item.url;
             link.target = '_blank';
