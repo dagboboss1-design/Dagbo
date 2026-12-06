@@ -62,3 +62,70 @@ test("hedge correlation refuses insufficient exact timestamp overlap", () => {
   }
   expect(hedgeCorrelation.correlation(a, b)).toBeNull();
 });
+
+const { runIndependentNewsSpikeScan, marketIsOpen } = require("../lib/news-spike-scanner.js");
+
+function fakeRedis() {
+  const values = new Map();
+  const lists = new Map();
+  return {
+    values, lists,
+    async get(key) { return values.has(key) ? values.get(key) : null; },
+    async set(key, value, options) {
+      if (options && options.nx && values.has(key)) return null;
+      values.set(key, value);
+      return "OK";
+    },
+    async lpush(key, value) {
+      const list = lists.get(key) || [];
+      list.unshift(value); lists.set(key, list); return list.length;
+    },
+    async ltrim(key, start, end) {
+      const list = lists.get(key) || [];
+      lists.set(key, list.slice(start, end + 1)); return "OK";
+    },
+    async expire() { return 1; }
+  };
+}
+
+test("independent News Spike scanner rotates through two 5M markets and alerts only on validated spikes", async () => {
+  const redis = fakeRedis();
+  const scanned = [];
+  const alerts = [];
+  const now = new Date("2026-12-07T17:00:00.000Z");
+  const engine = {
+    analyze(input) {
+      if (input.symbol === "GBPUSD") return { status: "NO_TRADE", direction: "NONE", reasons: ["INSUFFICIENT_SPIKE_EXPANSION"], trade: null };
+      return {
+        status: "CONFIRMED_SPIKE", direction: "BUY", score: 86,
+        signalId: "EURUSD_BUY_5m_2026-12-07T16:55:00Z", signalType: "TECHNICAL_SPIKE",
+        trade: { entry: 1.08, stopLoss: 1.07, tp1: 1.09, tp2: 1.10, tp3: 1.11 }
+      };
+    }
+  };
+  const result = await runIndependentNewsSpikeScan({
+    redis, engine, now, batchSize: 2, pairs: ["GBPUSD", "EURUSD"],
+    fetchCandles: async (pair, interval, size) => { scanned.push({ pair, interval, size }); return [{ close: "1.0" }]; },
+    broadcast: async (...args) => alerts.push(args)
+  });
+  expect(scanned).toEqual([{ pair: "GBPUSD", interval: "5min", size: 100 }, { pair: "EURUSD", interval: "5min", size: 100 }]);
+  expect(result.status).toBe("HEALTHY");
+  expect(result.scanned).toBe(2);
+  expect(result.pairs[0].status).toBe("NO_TRADE");
+  expect(result.pairs[1].status).toBe("CONFIRMED_SPIKE");
+  expect(alerts).toHaveLength(1);
+  expect(alerts[0][0]).toContain("CONFIRMED MARKET SPIKE");
+});
+
+test("independent News Spike scanner skips forex requests while the market is closed", async () => {
+  const redis = fakeRedis();
+  let fetchCount = 0;
+  const result = await runIndependentNewsSpikeScan({
+    redis, engine: { analyze: () => ({ status: "NO_TRADE" }) },
+    now: new Date("2026-12-05T12:00:00.000Z"),
+    fetchCandles: async () => { fetchCount++; return []; }
+  });
+  expect(marketIsOpen(new Date("2026-12-05T12:00:00.000Z"))).toBe(false);
+  expect(result.status).toBe("MARKET_CLOSED");
+  expect(fetchCount).toBe(0);
+});
