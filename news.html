@@ -366,6 +366,10 @@ body{background:#050b14!important;color:#edf4ff!important}
             scanCard.appendChild(intelNode('small', '', 'Scanner errors: ' +
               scanner.errors.map(function(error) { return error.pair + ': ' + error.error; }).join(' · ')));
           }
+          if (Array.isArray(scanner.notificationErrors) && scanner.notificationErrors.length) {
+            scanCard.appendChild(intelNode('small', '', 'Push delivery errors: ' +
+              scanner.notificationErrors.map(function(error) { return error.pair + ': ' + error.error; }).join(' · ')));
+          }
           target.appendChild(scanCard);
         } else {
           target.appendChild(intelNode('div', 'news-intel-item',
