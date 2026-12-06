@@ -531,6 +531,18 @@ function addMessage(role, text, imageUrl) {
     picture.src = imageUrl;
     picture.alt = 'Image shared with DUM';
     d.appendChild(picture);
+    if (role === 'ai' && String(imageUrl).indexOf('data:image/') === 0) {
+      var imageActions=document.createElement('div');imageActions.className='dum-msg-actions';
+      var download=document.createElement('a');download.href=imageUrl;download.download='dum-generated-image.png';download.textContent='⬇ Download';download.style.cssText='color:#b7b0d7;font-size:12px;text-decoration:none';
+      var share=document.createElement('button');share.type='button';share.textContent='↗ Share';share.onclick=function(){
+        fetch(imageUrl).then(function(r){return r.blob();}).then(function(blob){
+          var file=new File([blob],'dum-generated-image.png',{type:blob.type||'image/png'});
+          if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:'DUM image'});
+          window.open(imageUrl,'_blank');
+        }).catch(function(){window.open(imageUrl,'_blank');});
+      };
+      imageActions.appendChild(download);imageActions.appendChild(share);d.appendChild(imageActions);
+    }
   }
   if (role === "ai") {
     var actions = document.createElement("div"); actions.className = "dum-msg-actions";
@@ -634,7 +646,7 @@ function sendMessage() {
   var text = chatInput.value.trim();
   var imageData = pendingDumImage;
   if (!text && !imageData) return;
-  if (!text && imageData) text = 'Please analyse this chart image. Identify the visible market and timeframe if possible, explain the trend and important structure, and only give a trade setup if the image and verified live data support it. Otherwise say NO TRADE.';
+  if (!text && imageData) text = 'Please analyse this image and explain what is visible. If it is a chart, identify the market and timeframe only when legible, and separate visual observations from verified live data.';
   chatInput.value = '';
   pendingDumImage = null;
   var preview = document.getElementById('dumImagePreview');
@@ -642,10 +654,11 @@ function sendMessage() {
   document.getElementById('dumImageHint').textContent = '';
   var imageUrl = imageData ? 'data:' + imageData.mimeType + ';base64,' + imageData.data : null;
   addMessage('me', text, imageUrl);
+  if (!imageData && /\b(create|generate|draw|make)\s+(?:me\s+)?(?:an?\s+)?image\b/i.test(text)) { generateDumImage(text); return; }
   
   var typing = document.createElement('div');
-  typing.className = 'chat-bubble ai';
-  typing.innerHTML = '...';
+  typing.className = 'chat-bubble ai ai-typing';
+  typing.innerHTML = '<i></i><i></i><i></i>';
   chatArea.appendChild(typing);
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
@@ -669,6 +682,18 @@ function sendMessage() {
       if (getAutoRead()) speak(reply);
     }
   }, 600);
+}
+
+function generateDumImage(prompt){
+  var typing=document.createElement('div');typing.className='chat-bubble ai ai-typing';typing.innerHTML='<i></i><i></i><i></i>';chatArea.appendChild(typing);
+  fetch('/api/push?action=generate-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,1400)})})
+    .then(function(r){return r.json().then(function(data){if(!r.ok||!data.success)throw new Error(data.error||'Image generation failed');return data;});})
+    .then(function(data){
+      if(typing.parentNode)typing.parentNode.removeChild(typing);
+      var url='data:'+(data.mimeType||'image/png')+';base64,'+data.image;
+      addMessage('ai','Here is the image you asked me to create.',url);
+    })
+    .catch(function(err){if(typing.parentNode)typing.parentNode.removeChild(typing);addMessage('ai',err.message||'I could not create the image right now.');});
 }
 
 function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
