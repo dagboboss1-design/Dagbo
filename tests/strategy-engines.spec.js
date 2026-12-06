@@ -176,3 +176,74 @@ test("hedging fails closed for missing correlation, unconfirmed legs, and invali
   expect(hedgeAssessment.assess(0.9, "BUY", "SELL", null).valid).toBe(false);
   expect(hedgeAssessment.assess(1.2, "BUY", "SELL", 0.2).valid).toBe(false);
 });
+
+
+const { normalizeTradeTimeframe, TRADE_TIMEFRAMES } = require("../lib/trade-timeframes.js");
+const { evaluateTradeCandleHits } = require("../lib/trade-monitor.js");
+
+test("Journal timeframe aliases map to the intended monitoring interval", () => {
+  expect(normalizeTradeTimeframe("1m")).toBe("1m");
+  expect(normalizeTradeTimeframe("5m")).toBe("5m");
+  expect(normalizeTradeTimeframe("15m")).toBe("15m");
+  expect(normalizeTradeTimeframe("30m")).toBe("30m");
+  expect(normalizeTradeTimeframe("1H")).toBe("1h");
+  expect(normalizeTradeTimeframe("4H")).toBe("4h");
+  expect(normalizeTradeTimeframe("Daily")).toBe("1D");
+  expect(normalizeTradeTimeframe("Weekly")).toBe("1W");
+  expect(normalizeTradeTimeframe("")).toBe("15m");
+  expect(normalizeTradeTimeframe("2h")).toBeNull();
+  expect(TRADE_TIMEFRAMES["1m"].tf).toBe("1");
+});
+
+test("Journal BUY trade closes as a WIN only when a later candle reaches TP", () => {
+  const trade = { direction: "BUY", stopLoss: 95, takeProfit: 110 };
+  const result = evaluateTradeCandleHits(trade, [
+    { time: 1000, low: 99, high: 104 },
+    { time: 2000, low: 98, high: 111 }
+  ], 1500);
+  expect(result.status).toBe("CLOSED");
+  expect(result.result).toBe("WIN");
+  expect(result.exit).toBe(110);
+  expect(result.closeReason).toBe("TAKE_PROFIT");
+});
+
+test("Journal BUY and SELL trades detect stop-loss and take-profit in the correct direction", () => {
+  const buyStop = evaluateTradeCandleHits({ direction: "BUY", stopLoss: 95, takeProfit: 110 }, [
+    { time: 2000, low: 94, high: 103 }
+  ], 1000);
+  expect(buyStop.result).toBe("LOSS");
+  expect(buyStop.closeReason).toBe("STOP_LOSS");
+
+  const sellTarget = evaluateTradeCandleHits({ direction: "SELL", stopLoss: 105, takeProfit: 90 }, [
+    { time: 2000, low: 89, high: 102 }
+  ], 1000);
+  expect(sellTarget.result).toBe("WIN");
+  expect(sellTarget.closeReason).toBe("TAKE_PROFIT");
+
+  const sellStop = evaluateTradeCandleHits({ direction: "SELL", stopLoss: 105, takeProfit: 90 }, [
+    { time: 2000, low: 96, high: 106 }
+  ], 1000);
+  expect(sellStop.result).toBe("LOSS");
+  expect(sellStop.closeReason).toBe("STOP_LOSS");
+});
+
+test("Journal never guesses when TP and SL occur in the same candle", () => {
+  const result = evaluateTradeCandleHits({ direction: "BUY", stopLoss: 95, takeProfit: 110 }, [
+    { time: 2000, low: 94, high: 111 }
+  ], 1000);
+  expect(result.status).toBe("REVIEW");
+  expect(result.reason).toBe("BOTH_LEVELS_IN_SAME_CANDLE");
+});
+
+test("Journal ignores pre-entry candles and leaves untouched trades OPEN", () => {
+  const result = evaluateTradeCandleHits({ direction: "BUY", stopLoss: 95, takeProfit: 110 }, [
+    { time: 500, low: 90, high: 115 },
+    { time: 2000, low: 98, high: 104 }
+  ], 1000);
+  expect(result.status).toBe("OPEN");
+});
+
+test("Journal TP/SL assessment fails closed on malformed trade data", () => {
+  expect(evaluateTradeCandleHits({ direction: "WAIT", stopLoss: 95, takeProfit: 110 }, [], 1000).status).toBe("UNVERIFIABLE");
+  expect(evaluateTradeCandleHits({ direction: "BUY", stopLoss: 0, takeProfit: 110 }, [], 1000).status).toBe("UNVERIFIABLE");
+});
