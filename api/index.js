@@ -15,8 +15,6 @@ try {
   console.error("DAGBOBOSS Sentry server SDK could not initialize:", error.message);
 }
 
-// Individual handlers remain separate modules so each route keeps its existing
-// behaviour without consuming one function slot.
 const handlers = {
   "calendar": require("../handlers/calendar"),
   "chart": require("../handlers/chart"),
@@ -37,7 +35,7 @@ const handlers = {
 
 module.exports = async function handler(req, res) {
   const raw = req.query && req.query.route;
-  const route = String(Array.isArray(raw) ? raw[0] : raw || "").replace(/^\\/+|\\/+$/g, "");
+  const route = String(Array.isArray(raw) ? raw[0] : raw || "").replace(/^\/+|\/+$/g, "");
   const target = handlers[route];
   if (!target) {
     res.setHeader("Cache-Control", "no-store");
