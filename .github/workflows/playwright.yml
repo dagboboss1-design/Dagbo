@@ -1,5 +1,5 @@
 name: DAGBOBOSS Playwright smoke tests
-# Includes browser coverage and the exact-interval Smart Hedging regression suite.
+# Test the exact checked-out source; production remains isolated until preview validation.
 
 on:
   workflow_dispatch:
@@ -12,8 +12,6 @@ jobs:
   browser-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      BASE_URL: https://dagboboss-git-fix-dagboboss-full-repair-goodconfort33-4342.vercel.app
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,18 +23,21 @@ jobs:
         run: npm install --no-save @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Wait for this branch's Vercel preview
+      - name: Start local copy of the checked-out app
         run: |
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error "$BASE_URL/" > /dev/null; then
-              echo "Vercel preview is responding."
+          node tests/static-server.js > /tmp/dagbo-static-server.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Local DAGBOBOSS source server is responding."
               exit 0
             fi
-            sleep 5
+            sleep 1
           done
-          echo "::error::The DAGBOBOSS repair preview did not become ready."
+          cat /tmp/dagbo-static-server.log
           exit 1
-      - name: Run browser tests against the Vercel preview
+      - name: Run browser tests against this exact commit
+        env:
+          BASE_URL: http://127.0.0.1:4173
         run: npx playwright test
       - name: Upload test report
         if: always()
