@@ -2,7 +2,8 @@ name: DAGBO Market Scanner
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Offset away from the busiest quarter-hour boundaries.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches:
@@ -30,6 +31,7 @@ jobs:
           DAGBO_BASE_URL: https://dagboboss.vercel.app
           DAGBO_CRON_SECRET: ${{ secrets.DAGBO_CRON_SECRET }}
         run: |
+          set -euo pipefail
           if [ -z "$DAGBO_CRON_SECRET" ]; then
             echo "::error::Missing repository secret DAGBO_CRON_SECRET"
             exit 1
@@ -41,6 +43,13 @@ jobs:
             --data '{}' \
             "$DAGBO_BASE_URL/api/cron-scan")
           echo "$response" | jq .
+          scanned_at=$(echo "$response" | jq -er '.scannedAt')
+          scanned_epoch=$(date -u -d "$scanned_at" +%s)
+          now_epoch=$(date -u +%s)
+          if [ "$scanned_epoch" -lt "$((now_epoch - 300))" ]; then
+            echo "::error::Scanner response is stale (older than 5 minutes)."
+            exit 1
+          fi
           echo "$response" | jq -e '.success == true and (.scanned | length > 0) and (.errors | length == 0)' >/dev/null || {
             echo "::error::Scanner returned no complete market scan. Check Twelve Data and Vercel runtime logs."
             exit 1
