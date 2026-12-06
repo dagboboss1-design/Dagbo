@@ -27,3 +27,5 @@ jobs:
         run: node scripts/check-js-syntax.cjs
       - name: Test deterministic market hours
         run: node tests/market-hours.test.js
+      - name: Evaluate DUM brain with 1,000 questions
+        run: node tests/dum-brain.test.js
