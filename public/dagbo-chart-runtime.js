@@ -7,13 +7,13 @@
     var host=document.getElementById("tradingview_chart");if(!host||!root.LightweightCharts)return false;
     if(refreshTimer)clearInterval(refreshTimer);if(resizeHandler)root.removeEventListener("resize",resizeHandler);if(drawings&&drawings.destroy)drawings.destroy();drawings=null;if(chart&&chart.remove){chart.remove();chart=null;}
     lastPair=pair;lastInterval=interval;host.innerHTML="";
-    chart=root.LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{type:"solid",color:"#131722"},textColor:"#d1d4dc",fontFamily:"Arial"},grid:{vertLines:{color:"#252a36",style:1},horzLines:{color:"#252a36",style:1}},rightPriceScale:{borderColor:"#363a45"},timeScale:{borderColor:"#363a45",timeVisible:true,secondsVisible:false},crosshair:{mode:1},handleScroll:true,handleScale:true});
+    chart=root.LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{type:"solid",color:"#0d111b"},textColor:"#aeb7c6",fontFamily:"Inter, system-ui, sans-serif"},grid:{vertLines:{color:"#202735",style:1},horzLines:{color:"#202735",style:1}},rightPriceScale:{borderColor:"#30394a",minimumWidth:64},timeScale:{borderColor:"#30394a",timeVisible:true,secondsVisible:false},crosshair:{mode:1,vertLine:{color:"#7d8798",width:1,style:2,labelBackgroundColor:"#30394a"},horzLine:{color:"#7d8798",width:1,style:2,labelBackgroundColor:"#30394a"}},handleScroll:true,handleScale:true});
     candleSeries=chart.addSeries(root.LightweightCharts.CandlestickSeries,{upColor:"#26a69a",downColor:"#ef5350",borderUpColor:"#26a69a",borderDownColor:"#ef5350",wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineVisible:true});
     volumeSeries=chart.addSeries(root.LightweightCharts.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:"volume",lastValueVisible:false,priceLineVisible:false});
     chart.priceScale("volume").applyOptions({scaleMargins:{top:.82,bottom:0},visible:false});
     resizeHandler=function(){if(chart)chart.applyOptions({width:host.clientWidth,height:host.clientHeight});};
     root.addEventListener("resize",resizeHandler);
-    var loading=document.getElementById("chartLoading");loading.textContent="Loading "+pair+" · "+label(interval)+"…";loading.classList.remove("hidden");
+    var loading=document.getElementById("chartLoading");loading.textContent="Loading "+pair+" · "+label(interval)+"…";loading.classList.remove("hidden");var quoteSymbol=document.getElementById("chartQuoteSymbol");if(quoteSymbol)quoteSymbol.textContent=pair+" · "+label(interval);var quotePrice=document.getElementById("chartLastPrice");if(quotePrice)quotePrice.textContent="—";var quoteChange=document.getElementById("chartChange");if(quoteChange)quoteChange.textContent="Updating market data";
     var providerTf=({D:"1day",W:"1week"}[interval]||interval),seq=++requestSeq,firstLoad=true;
     function refresh(){fetch("/api/market-data?pair="+encodeURIComponent(pair)+"&tf="+encodeURIComponent(providerTf),{cache:"no-store"})
       .then(function(r){return r.json().then(function(d){if(!r.ok||d.stale)throw new Error(d.error||"Market data unavailable");return d;});})
@@ -29,7 +29,7 @@
         try{localStorage.setItem("dagbo_chart_candle_snapshot",JSON.stringify(snap));}catch(e){}
         var status=document.getElementById("dumChartStatus");if(status)status.textContent="Connected · "+bars.length+" candles loaded from "+snap.source+".";
         if(drawings)drawings.setMarket(pair,interval);
-        var quote=document.getElementById("chartLastPrice");if(quote){var last=bars[bars.length-1],previous=bars.length>1?bars[bars.length-2].close:last.open;quote.textContent=last.close.toFixed(last.close<10?5:2);quote.className=last.close>=previous?"positive":"negative";}
+        var quote=document.getElementById("chartLastPrice"),change=document.getElementById("chartChange");if(quote){var last=bars[bars.length-1],previous=bars.length>1?bars[bars.length-2].close:last.open,delta=last.close-previous,pct=previous?delta/previous*100:0;quote.textContent=last.close.toFixed(last.close<10?5:2);quote.className=delta>=0?"positive":"negative";if(change){change.textContent=(delta>=0?"+":"")+delta.toFixed(last.close<10?5:2)+" ("+(pct>=0?"+":"")+pct.toFixed(2)+"%) · latest candle";change.style.color=delta>=0?"#26a69a":"#ef5350";}}
         var source=document.getElementById("chartSource");if(source)source.textContent=(data.provider||"DAGBO market data")+" · "+bars.length+" candles";
         root.DAGBO_NATIVE_CHART_INSTANCE={chart:chart,series:candleSeries,drawings:drawings,pair:pair,interval:interval};
       })
