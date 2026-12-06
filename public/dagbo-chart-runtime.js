@@ -1,0 +1,42 @@
+(function(root){
+  "use strict";
+  var chart=null,candleSeries=null,volumeSeries=null,drawings=null,lastPair="",lastInterval="";
+  function label(tf){return ({5:"5m",15:"15m",30:"30m",60:"1h",240:"4h",D:"1D",W:"1W"})[tf]||tf;}
+  function stamp(raw){return Math.floor(Date.parse(String(raw||"").replace(" ","T")+(/(Z|[+-]\\d\\d:\\d\\d)$/.test(String(raw||""))?"":"Z"))/1000);}
+  function mount(pair,interval){
+    var host=document.getElementById("tradingview_chart");if(!host||!root.LightweightCharts)return false;
+    lastPair=pair;lastInterval=interval;host.innerHTML="";
+    chart=root.LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{type:"solid",color:"#131722"},textColor:"#d1d4dc",fontFamily:"Arial"},grid:{vertLines:{color:"#252a36",style:1},horzLines:{color:"#252a36",style:1}},rightPriceScale:{borderColor:"#363a45"},timeScale:{borderColor:"#363a45",timeVisible:true,secondsVisible:false},crosshair:{mode:1},handleScroll:true,handleScale:true});
+    candleSeries=chart.addSeries(root.LightweightCharts.CandlestickSeries,{upColor:"#26a69a",downColor:"#ef5350",borderUpColor:"#26a69a",borderDownColor:"#ef5350",wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineVisible:true});
+    volumeSeries=chart.addSeries(root.LightweightCharts.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:"volume",lastValueVisible:false,priceLineVisible:false});
+    chart.priceScale("volume").applyOptions({scaleMargins:{top:.82,bottom:0},visible:false});
+    var resize=function(){if(chart)chart.applyOptions({width:host.clientWidth,height:host.clientHeight});};
+    root.addEventListener("resize",resize);
+    var loading=document.getElementById("chartLoading");loading.textContent="Loading "+pair+" · "+label(interval)+"…";loading.classList.remove("hidden");
+    var providerTf=({D:"1day",W:"1week"}[interval]||interval);
+    fetch("/api/market-data?pair="+encodeURIComponent(pair)+"&tf="+encodeURIComponent(providerTf),{cache:"no-store"})
+      .then(function(r){return r.json().then(function(d){if(!r.ok||d.stale)throw new Error(d.error||"Market data unavailable");return d;});})
+      .then(function(data){
+        var bars=(data.values||[]).map(function(b){return {time:stamp(b.datetime),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),volume:Number(b.volume||0)};})
+          .filter(function(b){return Number.isFinite(b.time)&&[b.open,b.high,b.low,b.close].every(Number.isFinite)&&b.open>0&&b.low>0&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close);})
+          .sort(function(a,b){return a.time-b.time;}).filter(function(b,i,a){return !i||b.time>a[i-1].time;});
+        if(!bars.length)throw new Error("No valid OHLC candles returned");
+        candleSeries.setData(bars);volumeSeries.setData(bars.map(function(b){return {time:b.time,value:b.volume,color:b.close>=b.open?"rgba(38,166,154,.45)":"rgba(239,83,80,.45)"};}));
+        chart.timeScale().fitContent();loading.classList.add("hidden");
+        var snap={pair:pair,interval:interval,source:data.provider||"DAGBO market-data service",marketDataType:data.assetType||(data.failover?"BACKUP":"DIRECT"),fetchedAt:new Date().toISOString(),timezone:"UTC",candles:bars.slice(-250).map(function(b){return Object.assign({},b,{isClosed:true});})};
+        try{localStorage.setItem("dagbo_chart_candle_snapshot",JSON.stringify(snap));}catch(e){}
+        var status=document.getElementById("dumChartStatus");if(status)status.textContent="Connected · "+bars.length+" candles loaded from "+snap.source+".";
+        if(drawings)drawings.setMarket(pair,interval);
+        root.DAGBO_NATIVE_CHART_INSTANCE={chart:chart,series:candleSeries,drawings:drawings,pair:pair,interval:interval};
+      })
+      .catch(function(e){loading.textContent="Chart data unavailable: "+e.message;var status=document.getElementById("dumChartStatus");if(status)status.textContent=e.message;});
+    return true;
+  }
+  function tools(){
+    var bar=document.getElementById("dagboDrawingToolbar");if(!bar)return;
+    bar.addEventListener("click",function(e){var b=e.target.closest("button[data-tool]");if(!b||!drawings)return;bar.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});drawings.setTool(b.dataset.tool);});
+  }
+  function init(){tools();root.DAGBO_NATIVE_CHART={mount:mount,getDrawings:function(){return drawings?drawings.list():[];},drawAnalysis:function(p){return drawings?drawings.drawAnalysis(p):[];},setTool:function(t){if(drawings)drawings.setTool(t);}};}
+  function initDrawings(){var host=document.getElementById("tradingview_chart");if(!host||!root.DAGBO_CHART_DRAWINGS)return;var wait=setInterval(function(){if(candleSeries&&chart){clearInterval(wait);drawings=root.DAGBO_CHART_DRAWINGS.create({chart:chart,series:candleSeries,container:host,pair:lastPair,interval:lastInterval});root.DAGBO_NATIVE_CHART_INSTANCE={chart:chart,series:candleSeries,drawings:drawings,pair:lastPair,interval:lastInterval};}},100);}
+  root.DAGBO_NATIVE_CHART_READY=function(){init();var original=mount;mount=function(pair,interval){var result=original(pair,interval);setTimeout(initDrawings,300);return result;};};
+})(typeof window!=="undefined"?window:this);
