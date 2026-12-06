@@ -25,12 +25,14 @@ for (const [expected, examples] of templates) {
     count++;
   }
 }
-const prompt = buildDumSystemPrompt("Oga", "assistant");
-for (const required of ["Your name is DUM", "Never fabricate", "NO TRADE", "uploaded image", "production deployment"]) {
+const prompt = buildDumSystemPrompt("Oga", "assistant", "Prefers Lagos time and concise Pidgin-friendly explanations.");
+for (const required of ["Your name is DUM", "Never fabricate", "NO TRADE", "uploaded image", "production deployment", "Africa/Lagos", "persistent preferences/context", "Lagos time footer", "Prefers Lagos time"]) {
   assert.ok(prompt.includes(required), "Missing brain rule: " + required);
 }
 assert.equal(count, 1100);
 assert.equal(buildDumQuestionGuidance("What would you like added to DAGBO SIGNAL?").intent, "app_recommendation");
 assert.equal(buildDumQuestionGuidance("How was a candlestick created?").intent, "chart");
 assert.ok(buildDumQuestionGuidance("What would you like added to DAGBO SIGNAL?").guidance.includes("recommendation"));
+assert.equal(classifyDumIntent("How are you DUM?"), "greeting");
+assert.equal(classifyDumIntent("Is gold open right now?"), "market_hours");
 console.log("DUM brain evaluation passed: " + count + " generated questions across 11 intent groups; product, candle education and prompt safety checks passed.");
