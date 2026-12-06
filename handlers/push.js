@@ -429,12 +429,13 @@ module.exports = async function handler(req, res) {
           /\b(4h|4 hour|4-hour)\b/i.test(question) ? "240" :
           /\b(1d|daily|1 day)\b/i.test(question) ? "D" :
           /\b(1w|weekly|1 week)\b/i.test(question) ? "W" : snapshotTf;
-        const timeframeMs = { "5":300000, "15":900000, "30":1800000, "60":3600000, "240":14400000 };
+        const timeframeMs = { "5":300000, "15":900000, "30":1800000, "60":3600000, "240":14400000, "D":86400000, "W":604800000 };
         const minCandles = tf === "5" ? 30 : 60;
         try {
           const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace(/^https?:\/\//, "");
+          const providerTf = tf === "D" ? "1day" : tf === "W" ? "1week" : tf;
           const candleUrl = "https://" + host + "/api/market-data?pair=" +
-            encodeURIComponent(quotePair) + "&tf=" + encodeURIComponent(tf);
+            encodeURIComponent(quotePair) + "&tf=" + encodeURIComponent(providerTf);
           const candleResponse = await fetch(candleUrl, {
             headers: { "Cache-Control": "no-cache" },
             signal: AbortSignal.timeout(3200)
@@ -463,12 +464,12 @@ module.exports = async function handler(req, res) {
               };
             }).slice(-100);
             if (bars.length >= minCandles) {
-              const profile = tf === "5" ? "scalp" : tf === "240" ? "swing" : "intraday";
+              const profile = tf === "5" ? "scalp" : (tf === "240" || tf === "D" || tf === "W") ? "swing" : "intraday";
               const edge = confluence.analyze(bars, quotePair, profile, {
                 enabledGroups: ["Trend","Momentum","Volatility","Volume","Chart pattern","Market structure"]
               });
               const proxyText = String(candleData.proxyNotice || "");
-              const timeframeLabel = ({ "5":"5m", "15":"15m", "30":"30m", "60":"1h", "240":"4h" })[tf] || tf;
+              const timeframeLabel = ({ "5":"5m", "15":"15m", "30":"30m", "60":"1h", "240":"4h", "D":"1D", "W":"1W" })[tf] || tf;
               const recentBars = bars.slice(-12);
               if (edge) {
                 const hasTrade = edge.direction === "BUY" || edge.direction === "SELL";
