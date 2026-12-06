@@ -107,7 +107,9 @@ test('AI Commander sends a question and displays a successful AI response', asyn
   });
 
   await page.goto(new URL('/ai.html', baseURL).toString(), { waitUntil: 'domcontentloaded' });
-  const question = 'What is the current EURUSD market outlook?';
+  // Force the AI route in this integration test; knowledge-base matching is tested separately.
+  await page.evaluate(() => { window.compose = input => ({ type: 'ai', query: input }); });
+  const question = 'Explain the imaginary Zorblax starlight accumulator.';
   await page.locator('#chatInput').fill(question);
   await page.locator('.send-btn').click();
 
@@ -133,7 +135,9 @@ test('AI Commander displays a clear error when its AI endpoint fails', async ({ 
   });
 
   await page.goto(new URL('/ai.html', baseURL).toString(), { waitUntil: 'domcontentloaded' });
-  const question = 'What is the current EURUSD market outlook?';
+  // Force the AI route in this integration test; knowledge-base matching is tested separately.
+  await page.evaluate(() => { window.compose = input => ({ type: 'ai', query: input }); });
+  const question = 'Explain the imaginary Zorblax starlight accumulator.';
   await page.locator('#chatInput').fill(question);
   await page.locator('.send-btn').click();
 
