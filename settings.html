@@ -126,7 +126,14 @@
       <select id="selDumTheme" class="dg-input"><option value="midnight">Midnight Black</option><option value="purple">Royal Purple</option><option value="ocean">Ocean Blue</option><option value="naija">Naija Green</option></select>
     </label>
     <label class="dg-field"><span class="dg-label">DUM Voice</span>
-      <select id="selDumVoice" class="dg-input"><option value="male">Male Voice</option><option value="female">Female Voice</option><option value="robot">Robot Voice</option><option value="pidgin">Naija Pidgin Voice</option><option value="calm">Calm Voice</option></select>
+      <select id="selDumVoice" class="dg-input"><option value="standard">Standard Voice</option><option value="male">Male Voice</option><option value="female">Female Voice</option><option value="robot">Robot Voice</option><option value="pidgin">Naija Pidgin Voice</option><option value="calm">Calm Voice</option></select>
+      <div class="dg-help">Choose how DUM sounds. The available voices depend on the voices installed on your device.</div>
+      <button type="button" class="dg-btn" id="btnPreviewDumVoice" style="margin-top:8px">▶ Preview selected voice</button>
+    </label>
+    <label class="dg-field"><span class="dg-label">Speaking speed</span><input id="rngDumSpeed" type="range" min="0.7" max="1.3" step="0.05" class="dg-input" style="padding:0"><span id="dumSpeedLabel" class="dg-help">Normal · 1.0×</span></label>
+    <label class="dg-field"><span class="dg-label">Voice pitch</span><input id="rngDumPitch" type="range" min="0.7" max="1.4" step="0.05" class="dg-input" style="padding:0"><span id="dumPitchLabel" class="dg-help">Normal</span></label>
+    <label class="dg-row" style="cursor:pointer"><span class="dg-row__body"><span class="dg-row__title">Read DUM replies automatically</span><span class="dg-row__sub">Speak each new answer aloud</span></span><label class="dg-switch"><input type="checkbox" id="tgDumAutoRead"><span class="dg-switch__track"></span></label></label>
+    <label class="dg-field"><span class="dg-label">Font size</span><input id="rngDumFont" type="range" min="14" max="18" step="2" class="dg-input" style="padding:0"><span id="dumFontLabel" class="dg-help">16 px</span></label>
     </label>
     <label class="dg-field"><span class="dg-label">Font size</span><input id="rngDumFont" type="range" min="14" max="18" step="2" class="dg-input" style="padding:0"><span id="dumFontLabel" class="dg-help">16 px</span></label>
     <label class="dg-field"><span class="dg-label">DUM Memory · your saved preferences and context</span><textarea id="txtDumMemory" class="dg-input" rows="4" maxlength="1800" placeholder="Example: I prefer concise answers, Lagos time, and explanations in simple English or Pidgin."></textarea><span class="dg-help">This memory stays on this device and is sent with your DUM chat requests. Do not save passwords, API keys or private secrets here.</span></label>
@@ -268,7 +275,12 @@
     document.getElementById('tgDark').checked = state.theme === 'dark';
     document.getElementById('selLang').value = state.language || 'en';
     document.getElementById('selDumTheme').value = state.dumTheme || 'midnight';
-    document.getElementById('selDumVoice').value = state.dumVoice || 'calm';
+    document.getElementById('selDumVoice').value = state.dumVoice || 'standard';
+    document.getElementById('rngDumSpeed').value = Number(state.dumVoiceSpeed) || 1;
+    document.getElementById('dumSpeedLabel').textContent = (Number(state.dumVoiceSpeed)||1).toFixed(2)+'×';
+    document.getElementById('rngDumPitch').value = Number(state.dumVoicePitch) || 1;
+    document.getElementById('dumPitchLabel').textContent = (Number(state.dumVoicePitch)||1).toFixed(2);
+    document.getElementById('tgDumAutoRead').checked = state.autoRead === true;
     document.getElementById('rngDumFont').value = Number(state.dumFontSize) || 16;
     document.getElementById('dumFontLabel').textContent = ({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[Number(state.dumFontSize)||16] || 'Medium · 16 px');
     document.documentElement.setAttribute('data-accent',state.dumTheme||'midnight');
@@ -360,6 +372,19 @@
 
   document.getElementById('selDumTheme').addEventListener('change', function(e){ state.dumTheme=e.target.value; document.documentElement.setAttribute('data-accent',state.dumTheme); save(); });
   document.getElementById('selDumVoice').addEventListener('change', function(e){ state.dumVoice=e.target.value; save(); });
+  document.getElementById('rngDumSpeed').addEventListener('input',function(e){state.dumVoiceSpeed=Number(e.target.value);document.getElementById('dumSpeedLabel').textContent=state.dumVoiceSpeed.toFixed(2)+'×';save();});
+  document.getElementById('rngDumPitch').addEventListener('input',function(e){state.dumVoicePitch=Number(e.target.value);document.getElementById('dumPitchLabel').textContent=state.dumVoicePitch.toFixed(2);save();});
+  document.getElementById('tgDumAutoRead').addEventListener('change',function(e){state.autoRead=e.target.checked;save();});
+  document.getElementById('btnPreviewDumVoice').addEventListener('click',function(){
+    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('Voice playback is not supported by this browser.');return;}
+    var u=new SpeechSynthesisUtterance('Hello, I am DUM, your DAGBO SIGNAL assistant. This is a preview of my selected voice.');
+    var mode=state.dumVoice||'standard', voices=window.speechSynthesis.getVoices()||[];
+    var wanted=mode==='female'?/female|woman|samantha|victoria|zira|aria/i:mode==='male'?/male|man|daniel|david|george/i:/natural|premium|enhanced/i;
+    var chosen=voices.find(function(v){return wanted.test(v.name+' '+v.lang)&&/^en/i.test(v.lang);});
+    if(chosen)u.voice=chosen;
+    u.lang='en-NG';u.rate=Number(state.dumVoiceSpeed)||1;u.pitch=Number(state.dumVoicePitch)||1;
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+  });
   document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[state.dumFontSize]||'Medium · 16 px'); save(); });
   document.getElementById('txtDumMemory').addEventListener('change', function(e){ state.dumMemory=e.target.value.slice(0,1800); save(); });
 
