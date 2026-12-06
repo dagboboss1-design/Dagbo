@@ -155,9 +155,9 @@ function fcsIndexMatches(pair, item) {
   const name = String(profile.name || item.name || item.full_name || "");
   const ticker = String(item.ticker || "");
   const haystack = (symbol + " " + name + " " + ticker).toUpperCase().replace(/[_-]+/g, " ");
-  if (pair === "US30") return /\\bUS\\s*30\\b/.test(haystack) || /\\bDOW(?: JONES)? (?:30|INDUSTRIAL(?: AVERAGE)?)\\b/.test(haystack);
-  if (pair === "US100" || pair === "NAS100") return /\\b(?:US|NAS)\\s*100\\b/.test(haystack) || /\\bNASDAQ 100\\b/.test(haystack) || /\\bUS TECH 100\\b/.test(haystack);
-  if (pair === "US500") return /\\bUS\\s*500\\b/.test(haystack) || /\\bS ?& ?P 500\\b/.test(haystack) || /\\bS AND P 500\\b/.test(haystack);
+  if (pair === "US30") return /\bUS\s*30\b/.test(haystack) || /\bDOW(?: JONES)? (?:30|INDUSTRIAL(?: AVERAGE)?)\b/.test(haystack);
+  if (pair === "US100" || pair === "NAS100") return /\b(?:US|NAS)\s*100\b/.test(haystack) || /\bNASDAQ 100\b/.test(haystack) || /\bUS TECH 100\b/.test(haystack);
+  if (pair === "US500") return /\bUS\s*500\b/.test(haystack) || /\bS ?& ?P 500\b/.test(haystack) || /\bS AND P 500\b/.test(haystack);
   return false;
 }
 
