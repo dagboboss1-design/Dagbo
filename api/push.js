@@ -369,6 +369,35 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ success: true, total: ids.length, sent, failed, removed });
     }
 
+    // DUM image generation. OpenAI image credentials remain server-side.
+    if (req.method === "POST" && action === "generate-image") {
+      const prompt = req.body && typeof req.body.prompt === "string" ? req.body.prompt.trim().slice(0, 1400) : "";
+      if (!prompt) return res.status(400).json({ error: "Describe the image you want DUM to create." });
+      const key = process.env.OPENAI_API_KEY || process.env.OPEN_API_KEY;
+      if (!key) return res.status(503).json({ error: "DUM image generation is not configured on this deployment." });
+      const rate = await checkAiRateLimit(req);
+      if (!rate.allowed) {
+        res.setHeader("Retry-After", String(AI_RATE_WINDOW_SECONDS));
+        return res.status(429).json({ error: "Image generation is temporarily rate limited. Please wait and try again." });
+      }
+      const response = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare", prompt: prompt, size: "1024x1024", quality: "medium", n: 1, output_format: "png" }),
+        signal: AbortSignal.timeout(50000)
+      });
+      let payload = {};
+      try { payload = await response.json(); } catch (_) {}
+      if (!response.ok) {
+        const detail = payload && payload.error && payload.error.message;
+        console.error("DUM image generation failed:", response.status, detail || "provider error");
+        return res.status(502).json({ error: "DUM could not create that image right now. Check image-generation access and try again." });
+      }
+      const encoded = payload && payload.data && payload.data[0] && payload.data[0].b64_json;
+      if (typeof encoded !== "string" || !encoded.length) return res.status(502).json({ error: "Image provider returned no image data." });
+      return res.status(200).json({ success: true, mimeType: "image/png", image: encoded, revisedPrompt: payload.data[0].revised_prompt || null });
+    }
+
     // 5. DUM — task routing with one automatic fallback provider.
     if (req.method === "POST" && action === "ask-ai") {
       const { question, name, subscription, marketContext, history, task, memory } = req.body || {};
@@ -728,3 +757,5 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: error.message || "Push service failed" });
   }
 };
+
+module.exports.config = { maxDuration: 60 };
