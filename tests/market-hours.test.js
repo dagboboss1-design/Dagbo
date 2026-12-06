@@ -18,6 +18,9 @@ assert.equal(status("2026-07-05T21:00:00.000Z").isOpen, true);  // 17:00 EDT
 
 assert.equal(isMarketHoursQuestion("Is the market open?"), true);
 assert.equal(isMarketHoursQuestion("Is forex open now?"), true);
+assert.equal(isMarketHoursQuestion("Is EURUSD open now?"), true);
+assert.equal(isMarketHoursQuestion("Is gold open now?"), true);
+assert.equal(isMarketHoursQuestion("Is BTC open now?"), true);
 assert.equal(isForexWeekendQuestion("Which forex market can I trade on Sunday?"), true);
 assert.equal(isMarketHoursQuestion("Which forex market can I trade on Sunday?"), true);
 assert.equal(isForexWeekendQuestion("Can I trade EURUSD on Saturday?"), true);
