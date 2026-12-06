@@ -119,9 +119,14 @@ module.exports = async function handler(req, res) {
       const raw = await redis.get(key);
       if (!raw) return res.status(404).json({ error: "Trade not found" });
       const trade = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (trade.status !== "OPEN") {
+        return res.status(200).json({ success: true, trade, alreadyClosed: true });
+      }
+      const exit = positive(body.exit);
       trade.status = "CLOSED";
       trade.result = ["WIN","LOSS","BREAKEVEN"].includes(body.result) ? body.result : "CLOSED";
       trade.pnl = Number.isFinite(Number(body.pnl)) ? Number(body.pnl) : 0;
+      if (exit !== null) trade.exit = exit;
       trade.dateClosed = new Date().toISOString();
       trade.closeReason = "MANUAL";
       await redis.set(key, JSON.stringify(trade), { ex: 60 * 60 * 24 * 90 });
