@@ -21,8 +21,8 @@ Native programmatic drawings require an authorized TradingView Charting Library/
 - [x] Create isolated working branch.
 - [x] Inspect the current chart page, chart-data endpoint, DUM brain module, package manifest and DUM tests.
 - [x] Identify the existing DUM chat-to-server request path: `/api/push?action=ask-ai`; the hosted chart is not exposed in its request context.
-- [x] Add a DUM chat command handler for supported instruments and timeframes. Commands such as `DUM, use SMC to look for a sell setup on GBPJPY 30M` save the selected pair/timeframe and open the existing Chart page.
-- [x] Exercise the command handler against GBPJPY 30M, XAUUSD 1H, NAS100 5M and a normal greeting; chart routing passed and the greeting was left untouched.
+- [x] Add natural-language DUM chart-command routing; the user does not need to type `DUM` or follow a fixed command template. It recognises supported symbols, common timeframe wording (including `30-minute` and `1H`), strategy/direction hints, drawing requests and multi-timeframe comparisons, then stores the complete request and opens the existing Chart page.
+- [x] Smoke-test natural commands for XAUUSD 15 minutes, GBPJPY 30-minute SMC sell analysis, GOLD 1H trendline request, BTCUSD 5M/1H comparison, and a normal pip question. Chart requests route; the unrelated question remains in normal DUM chat.
 - [ ] Connect actual candle/chart data to DUM analysis and verify the model uses the selected chart context.
 - [ ] Connect native drawing commands to an authorized chart API. The current hosted iframe cannot be controlled for native drawings.
 - [ ] Add repository-level automated tests for command parsing, chart context and failure handling.
