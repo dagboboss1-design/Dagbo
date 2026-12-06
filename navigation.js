@@ -1,4 +1,11 @@
 (function(){
+  // Shared app-wide error monitoring. The bootstrap is idempotent and safe on the home page.
+  if (!document.querySelector('script[data-dagbo-sentry]')) {
+    var sentryBootstrap = document.createElement("script");
+    sentryBootstrap.src = "dagbo-sentry.js";
+    sentryBootstrap.setAttribute("data-dagbo-sentry", "true");
+    document.head.appendChild(sentryBootstrap);
+  }
   if(document.getElementById('dagboSideMenu')) return;
   var items=[
     ['⌂','Home','index.html'],['↗','Signals','signals.html'],['⌁','Chart','chart.html'],
