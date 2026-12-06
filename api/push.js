@@ -120,8 +120,8 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs, image) {
     model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
     url = "https://api.openai.com/v1/chat/completions";
     headers.Authorization = "Bearer " + key;
-    const openAIMessages = messages.map(function(message) {
-      if (message.role !== "user" || !image) return message;
+    const openAIMessages = messages.map(function(message, index) {
+      if (message.role !== "user" || !image || index !== messages.length - 1) return message;
       return { role: "user", content: [
         { type: "text", text: String(message.content || "") },
         { type: "image_url", image_url: { url: "data:" + image.mimeType + ";base64," + image.data, detail: "high" } }
@@ -139,8 +139,8 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs, image) {
       model: model,
       max_tokens: outputLimit,
       system: systemMessage ? systemMessage.content : "",
-      messages: conversation.map(function(m) {
-        if (m.role === "user" && image) return { role: "user", content: [
+      messages: conversation.map(function(m, index) {
+        if (m.role === "user" && image && index === conversation.length - 1) return { role: "user", content: [
           { type: "text", text: String(m.content || "") },
           { type: "image", source: { type: "base64", media_type: image.mimeType, data: image.data } }
         ] };
@@ -154,9 +154,9 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs, image) {
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
     body = {
       systemInstruction: systemMessage ? { parts: [{ text: systemMessage.content }] } : undefined,
-      contents: conversation.map(function(m) {
+      contents: conversation.map(function(m, index) {
         const parts = [{ text: m.content }];
-        if (m.role === "user" && image) parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+        if (m.role === "user" && image && index === conversation.length - 1) parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
         return { role: m.role === "assistant" ? "model" : "user", parts: parts };
       }),
       generationConfig: { temperature: 0.3, maxOutputTokens: outputLimit }
