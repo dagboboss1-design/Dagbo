@@ -413,16 +413,21 @@ module.exports = async function handler(req, res) {
         image = { mimeType: candidate.mimeType, data: candidate.data };
       }
 
+      const requestNow = new Date();
+      const lagosClock = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }).format(requestNow) + " WAT";
+      const utcClock = requestNow.toISOString().slice(11, 19) + " UTC";
+      const clockFooter = "Lagos: " + lagosClock + " | " + utcClock;
+
       // DUM identity and simple greetings are deterministic to prevent contradictory self-identification.
       const identityQuestion = question.trim().toLowerCase().replace(/[?!.,]/g, "").replace(/\\s+/g, " ");
       if (/^(are you dum|are you the dum|are you dagbo|are you the dagbo ai)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL." });
+        return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL.\\n\\n" + clockFooter });
       }
       if (/^(what is your name|what's your name|whats your name|who are you|tell me your name)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "My name is DUM. I'm the AI assistant for DAGBO SIGNAL." });
+        return res.status(200).json({ success: true, answer: "My name is DUM. I'm the AI assistant for DAGBO SIGNAL.\\n\\n" + clockFooter });
       }
       if (/^(how are you|how are you dum|how are you doing|how far dum)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "I dey fine, thank you. I'm here to help you with DAGBO SIGNAL." });
+        return res.status(200).json({ success: true, answer: "I dey fine, thank you. I'm here to help you with DAGBO SIGNAL.\\n\\n" + clockFooter });
       }
 
       // Current time and market-session facts are deterministic; never delegate them to an LLM.
@@ -438,7 +443,7 @@ module.exports = async function handler(req, res) {
         const now = new Date();
         return res.status(200).json({
           success: true,
-          answer: formatForexSundayGuidance(now),
+          answer: formatForexSundayGuidance(now) + "\\n\\n" + clockFooter,
           marketStatus: getForexMarketStatus(now)
         });
       }
@@ -463,7 +468,7 @@ module.exports = async function handler(req, res) {
         const marketStatus = getForexMarketStatus(new Date());
         return res.status(200).json({
           success: true,
-          answer: formatForexStatus(marketStatus),
+          answer: formatForexStatus(marketStatus) + "\\n\\n" + clockFooter,
           marketStatus: marketStatus
         });
       }
@@ -644,8 +649,8 @@ module.exports = async function handler(req, res) {
         : "";
       const questionGuidance = buildDumQuestionGuidance(question);
       const systemPrompt = buildDumSystemPrompt(safeName, selectedTask, safeMemory) + "\nINTENT: " + questionGuidance.intent + "\nQUESTION GUIDANCE: " + questionGuidance.guidance + "\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
-      const liveClock = formatCurrentTime(new Date());
-      const liveForex = formatForexStatus(getForexMarketStatus(new Date()));
+      const liveClock = formatCurrentTime(requestNow);
+      const liveForex = formatForexStatus(getForexMarketStatus(requestNow));
       const userContent = question.trim() +
         "\n\nVERIFIED LIVE CLOCK (server): " + liveClock +
         "\nVERIFIED STANDARD FOREX SESSION (server): " + liveForex +
@@ -699,6 +704,7 @@ module.exports = async function handler(req, res) {
         if (words.length > 32) concise = words.slice(0, 32).join(" ").replace(/[,:;\-]+$/, "") + "…";
         result.answer = concise;
       }
+      result.answer = result.answer.trim() + "\\n\\n" + clockFooter;
 
       // Notify only the device that asked the question. Notification failure never blocks the answer.
       if (validSubscription(subscription)) {
