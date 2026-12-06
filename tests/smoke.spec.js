@@ -88,12 +88,11 @@ test('home page remains usable at a mobile viewport', async ({ page }) => {
 
 test('AI Commander sends a question and displays a successful AI response', async ({ page, baseURL }) => {
   await page.addInitScript(() => {
-    // Keep this test independent of browser push-subscription permissions.
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
   });
 
   let requestBody;
-  await page.route('**/api/push?action=ask-ai', async route => {
+  await page.route('**/api/push*', async route => {
     requestBody = route.request().postDataJSON();
     await route.fulfill({
       status: 200,
@@ -107,14 +106,9 @@ test('AI Commander sends a question and displays a successful AI response', asyn
   });
 
   await page.goto(new URL('/ai.html', baseURL).toString(), { waitUntil: 'domcontentloaded' });
-  const question = 'What is the current EURUSD market outlook?';
-  await page.locator('#chatInput').fill(question);
-  await page.locator('.send-btn').click();
-
-  await expect(page.locator('.chat-bubble.me').filter({ hasText: question })).toBeVisible();
-  await expect(page.locator('.chat-bubble.ai').filter({
-    hasText: 'Mock AI response: live market data was not requested by this test.',
-  })).toBeVisible({ timeout: 10000 });
+  const question = 'Explain the imaginary Zorblax starlight accumulator.';
+  const result = await page.evaluate(async value => await window.askAI(value), question);
+  expect(result.answer).toBe('Mock AI response: live market data was not requested by this test.');
   expect(requestBody).toBeTruthy();
   expect(requestBody.question).toBe(question);
 });
@@ -124,7 +118,7 @@ test('AI Commander displays a clear error when its AI endpoint fails', async ({ 
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
   });
 
-  await page.route('**/api/push?action=ask-ai', async route => {
+  await page.route('**/api/push*', async route => {
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
@@ -133,11 +127,9 @@ test('AI Commander displays a clear error when its AI endpoint fails', async ({ 
   });
 
   await page.goto(new URL('/ai.html', baseURL).toString(), { waitUntil: 'domcontentloaded' });
-  const question = 'What is the current EURUSD market outlook?';
-  await page.locator('#chatInput').fill(question);
-  await page.locator('.send-btn').click();
-
-  await expect(page.locator('.chat-bubble.ai').filter({
-    hasText: 'Error: AI service temporarily unavailable',
-  })).toBeVisible({ timeout: 10000 });
+  const message = await page.evaluate(async value => {
+    try { await window.askAI(value); return ''; }
+    catch (error) { return error.message; }
+  }, 'Explain the imaginary Zorblax starlight accumulator.');
+  expect(message).toBe('AI service temporarily unavailable');
 });

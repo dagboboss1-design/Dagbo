@@ -22,9 +22,21 @@ jobs:
         run: npm install --no-save @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run browser tests against production
+      - name: Start repository preview server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/dagbo-preview.log 2>&1 &
+          echo $! > /tmp/dagbo-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/dagbo-preview.log
+          exit 1
+      - name: Run browser tests against this branch
         env:
-          BASE_URL: https://dagboboss.vercel.app
+          BASE_URL: http://127.0.0.1:4173
         run: npx playwright test
       - name: Upload test report
         if: always()

@@ -74,7 +74,9 @@ module.exports = async function handler(req, res) {
     }
 
     const now = Date.now();
-    const generatedAt = dateValue(report.generatedAt);
+    // Older monitor builds wrote updatedAt but omitted generatedAt.
+    // Accept that existing record format while all new writes include both fields.
+    const generatedAt = dateValue(report.generatedAt || report.updatedAt || report.createdAt);
     if (!Number.isFinite(generatedAt)) return unavailable(res, "invalid-generated-at", true);
     if (generatedAt > now + 5 * 60 * 1000) return unavailable(res, "generated-at-in-future", true);
 
