@@ -370,6 +370,18 @@ module.exports = async function handler(req, res) {
         image = { mimeType: candidate.mimeType, data: candidate.data };
       }
 
+      // DUM identity and simple greetings are deterministic to prevent contradictory self-identification.
+      const identityQuestion = question.trim().toLowerCase().replace(/[?!.,]/g, "").replace(/\\s+/g, " ");
+      if (/^(are you dum|are you the dum|are you dagbo|are you the dagbo ai)$/.test(identityQuestion)) {
+        return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL." });
+      }
+      if (/^(what is your name|what's your name|whats your name|who are you|tell me your name)$/.test(identityQuestion)) {
+        return res.status(200).json({ success: true, answer: "My name is DUM. I'm the AI assistant for DAGBO SIGNAL." });
+      }
+      if (/^(how are you|how are you dum|how are you doing|how far dum)$/.test(identityQuestion)) {
+        return res.status(200).json({ success: true, answer: "I dey fine, thank you. I'm here to help you with DAGBO SIGNAL." });
+      }
+
       // Current time and market-session facts are deterministic; never delegate them to an LLM.
       if (isCurrentTimeQuestion(question)) {
         const now = new Date();
