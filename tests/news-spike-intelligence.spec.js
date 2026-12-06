@@ -69,3 +69,8 @@ test("headline impact score is explicitly not a spike probability", () => {
   expect(result.scoreType).toBe("HEADLINE_IMPACT_SCORE_NOT_SPIKE_PROBABILITY");
   expect(result.direction).toBe("UNKNOWN");
 });
+
+test("USD event mapping excludes non-USD GBPJPY while global events include it", () => {
+  expect(engine.mapNewsToAssets({ currency: "USD" })).not.toContain("GBPJPY");
+  expect(engine.mapNewsToAssets({ currency: "GLOBAL" })).toContain("GBPJPY");
+});
