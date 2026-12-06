@@ -34,6 +34,11 @@
     }
   }
 
+  if (window.Sentry && typeof window.Sentry.getClient === "function" && window.Sentry.getClient()) {
+    window.__DAGBO_SENTRY_READY__ = true;
+    return;
+  }
+
   if (window.Sentry && typeof window.Sentry.init === "function") {
     initialize();
     return;
