@@ -751,20 +751,22 @@ function askQuestion(q) { chatInput.value = q; sendMessage(); }
 
 function speak(text) {
   try {
-    var prefs = readSettings(), mode = prefs.dumVoice || 'calm';
-    var clean = String(text).replace(/<[^>]*>/g, ' ');
-    var u = new SpeechSynthesisUtterance(clean);
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    var prefs=readSettings(),mode=prefs.dumVoice||'standard';
+    var clean=String(text).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+    var u=new SpeechSynthesisUtterance(clean);
     var languageMap={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'};
-    u.lang = languageMap[prefs.language||'en'] || 'en-NG'; u.rate = mode === 'calm' ? 0.88 : 0.96;
-    u.pitch = mode === 'female' ? 1.18 : mode === 'male' ? 0.82 : mode === 'robot' ? 0.62 : 0.96;
-    var voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    var langPrefix=u.lang.split('-')[0].toLowerCase();
-    var languageVoices=voices.filter(function(v){ return String(v.lang||'').toLowerCase().indexOf(langPrefix)===0; });
-    var english = languageVoices.length ? languageVoices : voices.filter(function(v){ return /^en(-|_)/i.test(v.lang); });
-    var wanted = mode === 'female' ? /female|woman|samantha|victoria|zira|aria/i : mode === 'male' ? /male|man|daniel|david|george/i : mode === 'pidgin' ? /nigeria|nigerian|en-ng/i : /natural|premium|enhanced/i;
-    var chosen = english.find(function(v){ return wanted.test(v.name + ' ' + v.lang); });
-    if (chosen) u.voice = chosen;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    u.lang=languageMap[prefs.language||'en']||'en-NG';
+    u.rate=Math.max(0.7,Math.min(1.3,Number(prefs.dumVoiceSpeed)||(mode==='calm'?0.88:0.96)));
+    u.pitch=Math.max(0.7,Math.min(1.4,Number(prefs.dumVoicePitch)||(mode==='female'?1.18:mode==='male'?0.82:mode==='robot'?0.62:1)));
+    var voices=speechSynthesis.getVoices()||[],prefix=u.lang.split('-')[0].toLowerCase();
+    var matching=voices.filter(function(v){return String(v.lang||'').toLowerCase().indexOf(prefix)===0;});
+    var candidates=matching.length?matching:voices.filter(function(v){return /^en(-|_)/i.test(v.lang);});
+    var patterns={female:/female|woman|samantha|victoria|zira|aria|susan|karen/i,male:/male|man|daniel|david|george|james|mark/i,pidgin:/nigeria|nigerian|en-ng/i,calm:/natural|premium|enhanced/i,standard:/natural|default|english/i};
+    var chosen=candidates.find(function(v){return patterns[mode]&&patterns[mode].test(v.name+' '+v.lang);});
+    if(!chosen&&candidates.length)chosen=candidates[0];
+    if(chosen)u.voice=chosen;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
   } catch(e){}
 }
 
