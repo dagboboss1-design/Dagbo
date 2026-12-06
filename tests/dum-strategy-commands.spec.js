@@ -55,6 +55,23 @@ test("DUM VWAP command refuses to fabricate VWAP when provider volume is absent"
   expect(result.reasons.join(" ")).toMatch(/volume/i);
 });
 
+test("DUM VWAP strategy confirms a real bullish volume-weighted reclaim", () => {
+  const bars = Array.from({ length: 100 }, (_, i) => ({
+    datetime: new Date(Date.UTC(2026, 0, 1) + i * 900000).toISOString(),
+    open: 100, high: 100.1, low: 99.9, close: 100, volume: 100
+  }));
+  bars[99] = {
+    datetime: new Date(Date.parse(bars[98].datetime) + 900000).toISOString(),
+    open: 100.1, high: 101, low: 100, close: 100.9, volume: 10000
+  };
+  const result = engine.analyzeStrategy(bars, "XAUUSD", "vwap");
+  expect(result.strategy).toBe("VWAP");
+  expect(result.status).toBe("SETUP_FOUND");
+  expect(result.direction).toBe("BUY");
+  expect(result.metrics.vwap).toBeLessThan(result.entry);
+  expect(Number.isFinite(result.stopLoss)).toBe(true);
+});
+
 test("DUM strategy runner fails closed on insufficient candles and unsupported strategies", () => {
   const short = engine.analyzeStrategy(candles(20), "GBPJPY", "trend");
   expect(short.status).toBe("INSUFFICIENT_DATA");
