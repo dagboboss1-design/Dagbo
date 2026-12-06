@@ -9,32 +9,66 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="dagbo.css">
 <style>
-:root{color-scheme:dark}
-html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#131722;color:#d1d4dc}
-#tradingview_chart{position:fixed;inset:0;width:100%;height:100%;background:#131722}
-#chartToolbar{position:fixed;z-index:20;top:env(safe-area-inset-top,0px);left:0;right:0;min-height:54px;display:flex;align-items:center;gap:8px;padding:7px 10px 7px 54px;background:rgba(19,23,34,.96);border-bottom:1px solid #2a2e39;box-sizing:border-box}
-#chartPair{min-width:0;flex:1;max-width:210px;background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:7px;padding:9px;font-size:13px;font-weight:700}
-#chartTimeframes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-#chartTimeframes button{background:#1e222d;color:#bfc3ce;border:1px solid #363a45;border-radius:6px;padding:8px 9px;font-size:11px;font-weight:700;white-space:nowrap}
-#chartTimeframes button[aria-pressed=true]{background:#e0e3eb;color:#131722;border-color:#e0e3eb}
-#chartLoading{position:fixed;z-index:15;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:8px 12px;border:1px solid #363a45;border-radius:8px;background:rgba(19,23,34,.92);color:#bfc3ce;font:12px Arial,sans-serif;pointer-events:none;white-space:nowrap}
+:root{color-scheme:dark;--chart-bg:#0d111b;--chart-panel:rgba(19,23,34,.94);--chart-line:#292f3d;--chart-text:#e5e7eb;--chart-muted:#8992a3;--chart-accent:#d7dce5}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--chart-bg);color:var(--chart-text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#tradingview_chart{position:fixed;inset:0;width:100%;height:100%;background:var(--chart-bg)}
+#chartToolbar{position:fixed;z-index:20;top:env(safe-area-inset-top,0px);left:0;right:0;min-height:58px;display:flex;align-items:center;gap:9px;padding:8px 10px 8px 58px;background:linear-gradient(180deg,rgba(13,17,27,.98),rgba(13,17,27,.88));border-bottom:1px solid rgba(160,170,190,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#chartPair{min-width:0;flex:1;max-width:190px;appearance:none;background:#1b2230 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23aab2c0' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 10px center;color:#f3f4f6;border:1px solid #343d4d;border-radius:9px;padding:10px 28px 10px 11px;font-size:13px;font-weight:750}
+#chartTimeframes{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;min-width:0}
+#chartTimeframes::-webkit-scrollbar{display:none}
+#chartTimeframes button{background:transparent;color:#9ca5b5;border:1px solid transparent;border-radius:7px;padding:8px 8px;font-size:11px;font-weight:700;white-space:nowrap;min-height:34px}
+#chartTimeframes button[aria-pressed=true]{background:#e8ebf1;color:#10141d;border-color:#e8ebf1}
+#dagboDrawingToolbar{position:fixed;z-index:25;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:7px;background:rgba(20,25,36,.96);border:1px solid rgba(178,188,205,.2);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#dagboDrawingToolbar button{display:grid;place-items:center;min-width:42px;height:42px;border:0;border-radius:9px;background:transparent;color:#b9c1cf;font-size:20px;font-weight:600}#dagboDrawingToolbar svg{width:21px;height:21px;display:block}
+#dagboDrawingToolbar button[aria-pressed=true]{background:#e6eaf1;color:#121722}
+#dagboDrawingToolbar button:active,#chartTimeframes button:active{transform:scale(.96)}#dagboDrawingToolbar button[aria-pressed=true] svg{color:#111722}
+#tradingview_chart[data-dagbo-tool="trendline"],#tradingview_chart[data-dagbo-tool="hline"],#tradingview_chart[data-dagbo-tool="rectangle"],#tradingview_chart[data-dagbo-tool="fib"]{cursor:crosshair}
+#chartLoading{position:fixed;z-index:40;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100vw - 28px);padding:9px 13px;border:1px solid #343d4d;border-radius:9px;background:rgba(17,22,33,.96);color:#c5ccd8;font:12px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px #0004}
 #chartLoading.hidden{display:none}
-#chartSource{position:fixed;z-index:10;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:5px 8px;border-radius:6px;background:rgba(19,23,34,.82);color:#9298a5;font:10px Arial,sans-serif;pointer-events:none}
-#dagboMenuButton{background:transparent!important;box-shadow:none!important}
-@media(max-width:520px){#chartToolbar{gap:5px;padding-right:6px}#chartPair{max-width:120px;padding:8px 5px;font-size:11px}#chartTimeframes{gap:3px}#chartTimeframes button{padding:8px 6px;font-size:10px}}
-@supports(height:100dvh){#tradingview_chart{height:100dvh}}
-
-#dumChartReader{position:fixed;z-index:30;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 20px));background:rgba(19,23,34,.97);border:1px solid #363a45;border-radius:10px;padding:10px;box-sizing:border-box;color:#d1d4dc;font:12px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-#dumChartReader summary{font-weight:700;cursor:pointer;list-style:none}
+#chartQuoteCard{position:fixed;z-index:12;left:12px;top:calc(68px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:3px;min-width:116px;padding:9px 11px;border:1px solid rgba(160,170,190,.14);border-radius:10px;background:rgba(13,17,27,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:none}
+#chartQuoteSymbol{font-size:11px;font-weight:750;letter-spacing:.04em;color:#b8c1d0}
+#chartLastPrice{font-size:20px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#e8ebf1}
+#chartLastPrice.positive{color:#26a69a}#chartLastPrice.negative{color:#ef5350}
+#chartChange{font-size:10px;color:#8992a3;font-variant-numeric:tabular-nums}
+#dumChartReader{position:fixed;z-index:30;right:10px;top:calc(66px + env(safe-area-inset-top,0px));width:min(270px,calc(100vw - 20px));background:rgba(19,23,34,.96);border:1px solid rgba(178,188,205,.2);border-radius:11px;padding:9px 11px;box-sizing:border-box;color:#d1d4dc;font:12px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#dumChartReader summary{font-weight:750;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:24px}
 #dumChartReader summary::-webkit-details-marker{display:none}
-#dumChartReader textarea{width:100%;min-height:54px;resize:vertical;margin-top:8px;background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:7px;padding:8px;box-sizing:border-box;font:12px Arial,sans-serif}
-#dumChartReader button{margin-top:7px;background:#e0e3eb;color:#131722;border:0;border-radius:6px;padding:8px 10px;font-weight:700}
-#dumChartStatus{display:block;color:#aeb5c2;margin-top:6px;line-height:1.4}
-@media(max-width:520px){#dumChartReader{width:min(290px,calc(100vw - 20px));font-size:11px}}
+#dumChartReader summary:after{content:"⌄";margin-left:auto;color:#9ca5b5;font-size:16px}
+#dumChartReader[open] summary:after{content:"⌃"}
+#dumChartReader textarea{width:100%;min-height:64px;resize:vertical;margin-top:9px;background:#101622;color:#e5e7eb;border:1px solid #343d4d;border-radius:8px;padding:9px;box-sizing:border-box;font:12px system-ui,sans-serif}
+#dumChartReader button{margin-top:8px;background:#e5e9f0;color:#111722;border:0;border-radius:7px;padding:8px 11px;font-weight:750}
+#dumChartStatus{display:block;color:#aeb8c7;margin-top:8px;line-height:1.45}
+#dumChartReader .dum-helper{display:block;color:#8992a3;margin-top:8px;line-height:1.4;font-size:10px}
+#chartToolbar button:focus-visible,#dagboDrawingToolbar button:focus-visible,#dumChartReader button:focus-visible{outline:2px solid #aeb9cb;outline-offset:2px}
+@media(max-width:520px){
+ #chartToolbar{gap:5px;padding-right:6px;min-height:54px}
+ #chartPair{max-width:116px;padding:9px 24px 9px 8px;font-size:11px}
+ #chartTimeframes{gap:1px}
+ #chartTimeframes button{padding:8px 5px;font-size:10px}
+ #dagboDrawingToolbar{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:2px;padding:6px}
+ #dagboDrawingToolbar button{min-width:39px;height:40px}
+ #chartSource{top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));right:8px}
+ #dumChartReader{top:calc(62px + env(safe-area-inset-top,0px));right:8px;width:min(245px,calc(100vw - 16px))}
+}
+@media(max-width:360px){#chartPair{max-width:98px}#chartTimeframes button{padding:7px 4px;font-size:9px}#dagboDrawingToolbar button{min-width:35px}}
+@media(prefers-reduced-motion:reduce){#dagboDrawingToolbar button:active,#chartTimeframes button:active{transform:none}}
+@supports(height:100dvh){#tradingview_chart{height:100dvh}}
 </style>
 </head>
 <body>
-<div id="tradingview_chart" class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>
+<div id="tradingview_chart" class="tradingview-widget-container"></div>
+<nav id="dagboDrawingToolbar" aria-label="Chart drawing tools">
+<button type="button" data-tool="cursor" aria-pressed="true" title="Select / crosshair" aria-label="Select / crosshair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+<button type="button" data-tool="trendline" title="Trendline" aria-label="Trendline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 19 4m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" data-tool="hline" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 8v8m12-8v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+<button type="button" data-tool="rectangle" title="Rectangle / zone" aria-label="Rectangle / zone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2"/></svg></button>
+<button type="button" data-tool="fib" title="Fibonacci retracement" aria-label="Fibonacci retracement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 9h11M4 13h16M4 17h11M4 21h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+</nav>
+<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script src="/dagbo-chart-drawing-engine.js"></script>
+<script src="/dagbo-chart-runtime.js"></script>
+<script>if(window.DAGBO_NATIVE_CHART_READY)window.DAGBO_NATIVE_CHART_READY();</script>
 <header id="chartToolbar">
   <select id="chartPair" aria-label="Chart market"></select>
   <div id="chartTimeframes" role="group" aria-label="Chart timeframe">
@@ -44,15 +78,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button type="button" data-tf="W">1W</button>
   </div>
 </header>
-<div id="chartLoading" role="status">Loading TradingView chart…</div>
-<div id="chartSource">TradingView feed · May differ from broker quotes</div>
+<div id="chartQuoteCard" aria-live="off"><span id="chartQuoteSymbol">XAUUSD · 15m</span><strong id="chartLastPrice">—</strong><span id="chartChange">Waiting for market data</span></div>\n<div id="chartLoading" role="status">Loading DAGBO chart…</div>
+<div id="chartSource">DAGBO market data · Verify broker quotes</div>
 <details id="dumChartReader">
   <summary>◈ DUM · Chart reader</summary>
   <div id="dumChartStatus" role="status">Connecting candle data…</div>
-  <label for="dumDrawingNotes" style="display:block;margin-top:8px">Your chart drawing notes</label>
-  <textarea id="dumDrawingNotes" placeholder="Describe your TradingView drawings, e.g. rising trendline from 2320 to 2335; resistance at 2350; demand zone 2310–2315."></textarea>
+  <label for="dumDrawingNotes" style="display:block;margin-top:8px">Drawing notes for DUM</label>
+  <textarea id="dumDrawingNotes" placeholder="Optional context for DUM, e.g. rising trendline, resistance at 2350, or demand zone 2310–2315."></textarea>
   <button id="dumSaveDrawingNotes" type="button">Save notes for DUM</button>
-  <span style="display:block;color:#9298a5;margin-top:6px;line-height:1.35">DUM reads the candle feed supplied below. TradingView's embedded widget does not expose its private drawing objects, so native lines and shapes must be described here until a licensed chart-library integration is available.</span>
+  <span style="display:block;color:#9298a5;margin-top:6px;line-height:1.35">DAGBO drawing tools save your chart marks on this device. Automatic DUM chat reading and drawing sync is still being connected. Chart prices may differ from your broker.</span>
 </details>
 <script>
 (function(){
@@ -84,7 +118,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   var select=document.getElementById('chartPair'),toolbar=document.getElementById('chartTimeframes');
   pairs.forEach(function(pair){var option=document.createElement('option');option.value=pair;option.textContent=pair;select.appendChild(option);});
   select.value=state.pair;
-  function saveState(){try{localStorage.setItem('dagbo_chart_state',JSON.stringify({pair:state.pair,interval:state.interval,feed:'TradingView',updatedAt:new Date().toISOString()}));}catch(e){}}
+  function saveState(){try{localStorage.setItem('dagbo_chart_state',JSON.stringify({pair:state.pair,interval:state.interval,feed:'DAGBO market data',updatedAt:new Date().toISOString()}));}catch(e){}}
   function applyCommand(command){
     if(!command||typeof command!=='object')return false;
     var pair=String(command.pair||state.pair).toUpperCase();
@@ -113,6 +147,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     capabilities:{symbolControl:true,timeframeControl:true,embeddedChartDataReadable:false,externalCandleSnapshot:true,drawingObjectsReadable:false,reason:'TradingView Advanced Chart embed does not expose its private OHLCV series or drawing objects. DUM receives a parallel timestamped candle snapshot from the existing DAGBO chart data endpoint; user-described drawing notes are passed separately.'}
   };
 
+  var lastDrawCommandId='';
+  function readDumDrawCommand(){
+    try{
+      var raw=localStorage.getItem('dagbo_chart_draw_command');if(!raw)return;
+      var command=JSON.parse(raw);if(!command||!command.id||command.id===lastDrawCommandId)return;
+      if(command.pair&&String(command.pair).toUpperCase()!==state.pair)return;
+      if(command.interval&&String(command.interval)!==state.interval)return;
+      if(window.DAGBO_CHART_BRIDGE&&typeof window.DAGBO_CHART_BRIDGE.drawAnalysis==='function'){
+        var made=window.DAGBO_CHART_BRIDGE.drawAnalysis(command.analysis||command);
+        lastDrawCommandId=command.id;
+        localStorage.setItem('dagbo_chart_draw_command_result',JSON.stringify({id:command.id,status:'drawn',count:made.length,at:new Date().toISOString()}));
+      }
+    }catch(e){}
+  }
   var candleRefreshTimer=null;
   var dumStatus=document.getElementById('dumChartStatus');
   var drawingInput=document.getElementById('dumDrawingNotes');
@@ -153,27 +201,21 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   }
   window.addEventListener('storage',function(event){if(event.key==='dagbo_chart_command')readQueuedCommand();});
   window.setInterval(readQueuedCommand,700);
+  window.setInterval(readDumDrawCommand,700);
   function renderTimeframes(){toolbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tf===state.interval));});}
   function loadWidget(){
-    var loading=document.getElementById('chartLoading'),container=document.getElementById('tradingview_chart');
-    loading.textContent='Loading '+state.pair+' · '+({5:'5m',15:'15m',30:'30m',60:'1h',240:'4h',D:'1D',W:'1W'}[state.interval]||state.interval)+'…';
+    if(window.DAGBO_NATIVE_CHART&&window.DAGBO_NATIVE_CHART.mount){
+      window.DAGBO_NATIVE_CHART.mount(state.pair,state.interval);
+      window.DAGBO_CHART_BRIDGE.drawAnalysis=function(payload){return window.DAGBO_NATIVE_CHART.drawAnalysis(payload);};
+      window.DAGBO_CHART_BRIDGE.getDrawings=function(){return window.DAGBO_NATIVE_CHART.getDrawings();};
+      window.DAGBO_CHART_BRIDGE.setDrawingTool=function(tool){return window.DAGBO_NATIVE_CHART.setTool(tool);};
+      window.DAGBO_CHART_BRIDGE.capabilities.drawingObjectsReadable=true;
+      window.DAGBO_CHART_BRIDGE.capabilities.nativeDrawingsWritable=true;
+      return;
+    }
+    var loading=document.getElementById('chartLoading');
+    loading.textContent='Chart engine is still loading…';
     loading.classList.remove('hidden');
-    container.innerHTML='<div class="tradingview-widget-container__widget"></div>';
-    var script=document.createElement('script');
-    script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-    script.async=true;script.type='text/javascript';
-    var widgetConfig={
-      autosize:true,symbol:symbols[state.pair],interval:state.interval,timezone:'Africa/Lagos',
-      theme:'dark',style:'1',locale:'en',withdateranges:true,hide_side_toolbar:false,
-      allow_symbol_change:true,save_image:true,calendar:false,details:false,hotlist:false,
-      show_popup_button:false,support_host:'https://www.tradingview.com'
-    };
-    container.setAttribute('data-widget-config',JSON.stringify(widgetConfig));
-    script.innerHTML=JSON.stringify(widgetConfig);
-    script.addEventListener('load',function(){loading.classList.add('hidden');});
-    script.addEventListener('error',function(){loading.textContent='TradingView could not load. Check your internet connection and retry.';});
-    container.appendChild(script);
-    window.setTimeout(function(){if(loading.textContent.indexOf('Loading ')===0)loading.classList.add('hidden');},7000);
   }
   select.addEventListener('change',function(){state.pair=this.value;saveState();loadWidget();scheduleDumCandleRefresh();});
   toolbar.addEventListener('click',function(event){var button=event.target.closest('button[data-tf]');if(!button)return;state.interval=button.dataset.tf;saveState();renderTimeframes();loadWidget();scheduleDumCandleRefresh();});
