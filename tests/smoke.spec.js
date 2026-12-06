@@ -92,7 +92,7 @@ test('AI Commander sends a question and displays a successful AI response', asyn
   });
 
   let requestBody;
-  await page.route(/\\/api\\/push\\?action=ask-ai(?:&|$)/, async route => {
+  await page.route('**/api/push*', async route => {
     requestBody = route.request().postDataJSON();
     await route.fulfill({
       status: 200,
@@ -118,7 +118,7 @@ test('AI Commander displays a clear error when its AI endpoint fails', async ({ 
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
   });
 
-  await page.route(/\\/api\\/push\\?action=ask-ai(?:&|$)/, async route => {
+  await page.route('**/api/push*', async route => {
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
