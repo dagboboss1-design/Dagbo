@@ -1,7 +1,20 @@
 "use strict";
 
-// Single Vercel function router. Individual handlers remain separate modules so
-// each route keeps its existing behaviour without consuming one function slot.
+// Single Vercel function router with server-side exception reporting.
+let Sentry = null;
+try {
+  Sentry = require("@sentry/node");
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN || "https://26cd75b80bc02242934d749dc21f3cc4@o4512550570688512.ingest.us.sentry.io/4512551139082240",
+    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "production",
+    sendDefaultPii: false,
+    tracesSampleRate: 0
+  });
+} catch (error) {
+  // Monitoring must never prevent API routes from starting.
+  console.error("DAGBOBOSS Sentry server SDK could not initialize:", error.message);
+}
+
 const handlers = {
   "calendar": require("../handlers/calendar"),
   "chart": require("../handlers/chart"),
@@ -28,5 +41,17 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     return res.status(404).json({ error: "Unknown API route" });
   }
-  return target(req, res);
+  try {
+    return await target(req, res);
+  } catch (error) {
+    if (Sentry) {
+      Sentry.withScope(scope => {
+        scope.setTag("api_route", route);
+        scope.setTag("runtime", "vercel-serverless");
+        Sentry.captureException(error);
+      });
+      await Sentry.flush(1500);
+    }
+    throw error;
+  }
 };

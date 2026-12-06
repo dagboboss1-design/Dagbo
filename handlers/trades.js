@@ -1,6 +1,7 @@
 const { Redis } = require("@upstash/redis");
 const webpush = require("web-push");
 const crypto = require("crypto");
+const { normalizeTradeTimeframe } = require("../lib/trade-timeframes");
 
 const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL,
@@ -67,8 +68,8 @@ module.exports = async function handler(req, res) {
       const direction = String(body.direction || "").toUpperCase();
       const entry = positive(body.entry), stopLoss = positive(body.stopLoss), takeProfit = positive(body.takeProfit);
       const lotSize = positive(body.lotSize) || 0.01;
-      const allowedTimeframes = new Set(["5m","15m","30m","1h","4h","1D","1W"]);
-      const timeframe = allowedTimeframes.has(String(body.timeframe || "")) ? String(body.timeframe) : "15m";
+      const timeframe = normalizeTradeTimeframe(body.timeframe);
+      if (!timeframe) return res.status(400).json({ error: "Unsupported trade timeframe. Use 1m, 5m, 15m, 30m, 1H, 4H, Daily or Weekly." });
       if (!/^[A-Z0-9]{3,12}$/.test(pair) || !["BUY","SELL"].includes(direction) ||
           entry === null || stopLoss === null || takeProfit === null ||
           (direction === "BUY" && !(stopLoss < entry && takeProfit > entry)) ||
@@ -118,9 +119,14 @@ module.exports = async function handler(req, res) {
       const raw = await redis.get(key);
       if (!raw) return res.status(404).json({ error: "Trade not found" });
       const trade = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (trade.status !== "OPEN") {
+        return res.status(200).json({ success: true, trade, alreadyClosed: true });
+      }
+      const exit = positive(body.exit);
       trade.status = "CLOSED";
       trade.result = ["WIN","LOSS","BREAKEVEN"].includes(body.result) ? body.result : "CLOSED";
       trade.pnl = Number.isFinite(Number(body.pnl)) ? Number(body.pnl) : 0;
+      if (exit !== null) trade.exit = exit;
       trade.dateClosed = new Date().toISOString();
       trade.closeReason = "MANUAL";
       await redis.set(key, JSON.stringify(trade), { ex: 60 * 60 * 24 * 90 });

@@ -147,5 +147,66 @@ var quality=confidenceValue>=85?"HIGH":confidenceValue>=70?"MEDIUM":"LOW";
 var buy=dir==="BUY";
 return {pair:pair,profile:profile,signal:signal,direction:dir,source:source,confidence:confidenceValue,quality:quality,threshold:threshold,departmentReports:departmentReports,methodReports:methodReports,entry:close,stopLoss:buy?close-atr*1.5:close+atr*1.5,takeProfit:buy?close+atr*2:close-atr*2,tp2:buy?close+atr*3.5:close-atr*3.5,atr:atr,atrPct:atrPct,atrOk:atrOk,rsi:Number(rv.toFixed(1)),stochasticK:Number(stoch.k.toFixed(1)),williamsR:wrNow===null?null:Number(wrNow.toFixed(1)),momentumTrigger:momentumTrigger,evidence:evidence,buyScore:score.BUY,sellScore:score.SELL,totalMethods:groups.length*2,groups:groups,pattern:pattern.name,patternDirection:pattern.direction,patternConfirmed:pattern.confirmed,candlePattern:candleName,candleDirection:candleDir,indicatorCombo:indicatorComboDir,keyLevel:levelDir,structure:structureDir,sweep:sweepDir,fvg:fvgDir,bb:bbDir,volume:volumeDir,candleHigh:high,candleLow:low,candleTime:last.datetime||null,macd:macd,emaTrend:trendDir};}
 
-return {analyze:analyze,patternScan:patternScan};
+
+function analyzeStrategy(candles,pair,strategy){
+  var name=String(strategy||"").toLowerCase();
+  var allowed=["trend","smc","vwap"];
+  if(allowed.indexOf(name)<0)return {strategy:name,status:"UNSUPPORTED",direction:"WAIT",signal:"NO TRADE",reasons:["Requested strategy is not supported by this strategy runner."]};
+  if(!Array.isArray(candles)||candles.length<60)return {strategy:name,status:"INSUFFICIENT_DATA",direction:"WAIT",signal:"NO TRADE",reasons:["At least 60 fully closed candles are required."]};
+  var bars=candles.slice(-100),closes=bars.map(function(x){return n(x.close)}),highs=bars.map(function(x){return n(x.high)}),lows=bars.map(function(x){return n(x.low)}),opens=bars.map(function(x){return n(x.open)}),volumes=bars.map(function(x){return n(x.volume)});
+  if(closes.concat(highs,lows,opens).some(function(x){return x===null||x<=0;}))return {strategy:name,status:"INVALID_DATA",direction:"WAIT",signal:"NO TRADE",reasons:["Candle OHLC data failed validation."]};
+  var last=bars[bars.length-1],prev=bars[bars.length-2],close=closes[closes.length-1],open=opens[opens.length-1];
+  var trs=[];
+  for(var i=1;i<bars.length;i++)trs.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
+  var atr=trs.slice(-14).reduce(function(a,b){return a+b;},0)/Math.min(14,trs.length);
+  if(!Number.isFinite(atr)||atr<=0)return {strategy:name,status:"INVALID_DATA",direction:"WAIT",signal:"NO TRADE",reasons:["ATR could not be calculated from supplied candles."]};
+  var direction="WAIT",reasons=[],metrics={},source="Closed OHLC candles";
+  if(name==="trend"){
+    var e20=ema(closes,20),e50=ema(closes,50),e200=closes.length>=200?ema(closes,200):null;
+    var prior20=ema(closes.slice(0,-1),20);
+    var upStructure=highs[highs.length-1]>Math.max.apply(null,highs.slice(-7,-1))&&lows[lows.length-1]>Math.min.apply(null,lows.slice(-7,-1));
+    var downStructure=lows[lows.length-1]<Math.min.apply(null,lows.slice(-7,-1))&&highs[highs.length-1]<Math.max.apply(null,highs.slice(-7,-1));
+    var bull=e20>e50&&close>e20&&e20>=prior20&&upStructure&&close>open&&lows[lows.length-1]<=e20+atr*.25;
+    var bear=e20<e50&&close<e20&&e20<=prior20&&downStructure&&close<open&&highs[highs.length-1]>=e20-atr*.25;
+    if(e200!==null){bull=bull&&close>e200;bear=bear&&close<e200;}
+    direction=bull?"BUY":bear?"SELL":"WAIT";
+    metrics={ema20:e20,ema50:e50,ema200:e200,atr:atr};
+    reasons.push("Trend setup requires EMA20/EMA50 alignment, EMA20 slope, recent swing continuation and a confirmed pullback rejection.");
+    if(e200===null)reasons.push("EMA200 context unavailable: fewer than 200 candles were supplied; no EMA200 filter applied.");
+    if(direction==="WAIT")reasons.push("No fully confirmed trend pullback entry on the latest closed candle.");
+  }else if(name==="smc"){
+    var priorHigh=Math.max.apply(null,highs.slice(-21,-1)),priorLow=Math.min.apply(null,lows.slice(-21,-1));
+    var bos=close>priorHigh?"BUY":close<priorLow?"SELL":"WAIT";
+    var sweep=highs[highs.length-1]>priorHigh&&close<priorHigh?"SELL":lows[lows.length-1]<priorLow&&close>priorLow?"BUY":"WAIT";
+    var twoBack=bars[bars.length-3],fvg= lows[lows.length-1]>n(twoBack.high)?"BUY":highs[highs.length-1]<n(twoBack.low)?"SELL":"WAIT";
+    var votes=[bos,sweep,fvg],buyVotes=votes.filter(function(x){return x==="BUY"}).length,sellVotes=votes.filter(function(x){return x==="SELL"}).length;
+    direction=buyVotes>=2?"BUY":sellVotes>=2?"SELL":"WAIT";
+    metrics={bos:bos,liquiditySweep:sweep,fvg:fvg,buyVotes:buyVotes,sellVotes:sellVotes,referenceHigh:priorHigh,referenceLow:priorLow};
+    reasons.push("BOS: "+bos+"; liquidity sweep: "+sweep+"; three-candle fair-value-gap displacement: "+fvg+".");
+    reasons.push("SMC direction requires at least two of BOS, sweep/reclaim and FVG displacement to agree; an isolated signal is not enough.");
+    if(direction==="WAIT")reasons.push("SMC conditions are incomplete or conflicting; no entry is confirmed.");
+  }else{
+    var weighted=0,total=0,volumeAvailable=true;
+    for(var v=0;v<bars.length;v++){var vol=volumes[v];if(vol===null||vol<=0){volumeAvailable=false;break;}var typical=(highs[v]+lows[v]+closes[v])/3;weighted+=typical*vol;total+=vol;}
+    if(!volumeAvailable||total<=0)return {strategy:name,status:"UNAVAILABLE_DATA",direction:"WAIT",signal:"NO TRADE",reasons:["VWAP requires valid positive provider volume on the full calculation window. Volume is missing or unreliable; no VWAP setup can be confirmed."]};
+    var vwap=weighted/total;
+    var prevWeighted=0,prevTotal=0;
+    for(var q=0;q<bars.length-1;q++){var qtyp=(highs[q]+lows[q]+closes[q])/3;prevWeighted+=qtyp*volumes[q];prevTotal+=volumes[q];}
+    var prevVwap=prevWeighted/prevTotal,prevClose=closes[closes.length-2];
+    var reclaim=prevClose<=prevVwap&&close>vwap&&close>open;
+    var reject=prevClose>=prevVwap&&close<vwap&&close<open;
+    direction=reclaim?"BUY":reject?"SELL":"WAIT";
+    metrics={vwap:vwap,previousVwap:prevVwap,volumeWindow:bars.length};
+    reasons.push("VWAP calculated from provider volume and typical price across the latest "+bars.length+" closed candles.");
+    reasons.push("Entry requires a confirmed close reclaim above VWAP or rejection below VWAP; merely being above/below VWAP is not enough.");
+    if(direction==="WAIT")reasons.push("No confirmed VWAP reclaim or rejection on the latest closed candle.");
+  }
+  var buy=direction==="BUY",hasTrade=buy||direction==="SELL";
+  return {pair:pair,strategy:name.toUpperCase(),status:hasTrade?"SETUP_FOUND":"NO_TRADE",signal:hasTrade?direction:"NO TRADE",direction:direction,
+    entry:hasTrade?close:null,stopLoss:hasTrade?(buy?close-atr*1.5:close+atr*1.5):null,
+    takeProfit:hasTrade?(buy?close+atr*2:close-atr*2):null,tp2:hasTrade?(buy?close+atr*3.5:close-atr*3.5):null,
+    riskReward:hasTrade?"1:1.33 / 1:2.33":null,atr:atr,metrics:metrics,reasons:reasons,candleTime:last.datetime||null,source:source};
+}
+
+return {analyze:analyze,patternScan:patternScan,analyzeStrategy:analyzeStrategy};
 });

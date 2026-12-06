@@ -2,6 +2,8 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
+const { TRADE_TIMEFRAMES, normalizeTradeTimeframe } = require("../lib/trade-timeframes");
+const { evaluateTradeCandleHits } = require("../lib/trade-monitor");
 const { fetchFcsCalendarEvents } = require("../lib/fcs-calendar");
 
 const redis = new Redis({
@@ -309,20 +311,7 @@ async function fetchLiveQuote(pair) {
   return { price, provider: data.provider || "Live quote", quoteTime: data.quoteTime || new Date().toISOString() };
 }
 
-const TRADE_TIMEFRAMES = {
-  "5m": { tf: "5", ms: 5 * 60 * 1000 },
-  "15m": { tf: "15", ms: 15 * 60 * 1000 },
-  "30m": { tf: "30", ms: 30 * 60 * 1000 },
-  "1h": { tf: "60", ms: 60 * 60 * 1000 },
-  "4h": { tf: "240", ms: 4 * 60 * 60 * 1000 },
-  "1D": { tf: "1day", ms: 24 * 60 * 60 * 1000 },
-  "1W": { tf: "1week", ms: 7 * 24 * 60 * 60 * 1000 }
-};
-
-function tradeTimeframe(value) {
-  const key = String(value || "15m");
-  return TRADE_TIMEFRAMES[key] ? key : "15m";
-}
+function tradeTimeframe(value) { return normalizeTradeTimeframe(value) || "15m"; }
 
 function normalizeTradeCandles(rows, timeframe) {
   const frame = TRADE_TIMEFRAMES[tradeTimeframe(timeframe)];
@@ -450,17 +439,14 @@ async function monitorTrades(marketData, apiKey, tradeCandleCache) {
     const postOpenCandles = market.candles.filter(c => c.time >= openedAt);
     if (!postOpenCandles.length) continue;
     checked++;
-    let firstHit = null;
-    for (const candle of postOpenCandles) {
-      const hitSL = buy ? candle.low <= sl : candle.high >= sl;
-      const hitTP = buy ? candle.high >= tp : candle.low <= tp;
-      if (hitSL || hitTP) {
-        firstHit = { candle, hitSL, hitTP };
-        break;
-      }
-    }
+    const hitAssessment = evaluateTradeCandleHits(trade, postOpenCandles, openedAt);
+    const firstHit = hitAssessment.status === "CLOSED" ? {
+      candle: hitAssessment.candle,
+      hitTP: hitAssessment.result === "WIN",
+      hitSL: hitAssessment.result === "LOSS"
+    } : null;
 
-    if (firstHit && firstHit.hitSL && firstHit.hitTP) {
+    if (hitAssessment.status === "REVIEW") {
       const flag = "both-hit:" + firstHit.candle.datetime;
       if (trade.lastWarning !== flag) {
         await sendToDevice(deviceId, "⚠️ TRADE REVIEW NEEDED",

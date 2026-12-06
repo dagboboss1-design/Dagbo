@@ -1,0 +1,29 @@
+name: DAGBO live strategy and timeframe data audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/dagboboss-full-repair]
+    paths:
+      - "scripts/check-strategy-market-data.cjs"
+      - "strategy-profiles.js"
+      - "public/dagbo-confluence.js"
+      - "handlers/market-data.js"
+      - "signals.html"
+      - ".github/workflows/live-strategy-data.yml"
+
+jobs:
+  live-provider-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repair branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check strategy profile and live provider coverage
+        env:
+          DAGBO_MARKET_DATA_BASE_URL: https://dagboboss.vercel.app
+        run: node scripts/check-strategy-market-data.cjs

@@ -101,7 +101,7 @@ body{background:#050b14!important;color:#edf4ff!important}
       <div class="dg-section" style="margin-top:0">Independent News Spike Department</div>
       <span class="news-scan-status" id="newsSpikeStatus">CONNECTING</span>
     </div>
-    <p class="dg-muted" style="font-size:12px;line-height:1.5">This scanner runs independently of scalping, intraday, swing and position strategies. It reads breaking market headlines, classifies event impact, maps affected instruments, stores a 30-day deduplicated history and sends news alerts. Headline impact is not a price-spike probability or a buy/sell signal.</p>
+    <p class="dg-muted" style="font-size:12px;line-height:1.5">This department runs independently of the trading-style scanner. It rotates through live 5-minute market candles, checks range, ATR, volume and structure for spikes, maps breaking headlines to affected instruments, stores scan and headline history, and sends deduplicated alerts. Evidence scores are not calibrated probabilities. Missing feeds remain unavailable.</p>
     <div id="newsSpikeHistory" class="news-intel-grid" aria-live="polite">
       <div class="news-intel-item"><b>Waiting for independent news scan</b><small>News history will appear when the scheduled monitor receives a fresh, relevant headline.</small></div>
     </div>
@@ -128,7 +128,7 @@ body{background:#050b14!important;color:#edf4ff!important}
       <div class="news-intel-item"><b>30M Market Context</b><small>Waiting for the next scheduled high-impact event scan.</small></div>
     </div>
     <div class="news-intel-meta" id="newsIntelMeta">Fundamental event context · 30M market structure · volume availability · cross-market confirmation</div>
-    <div class="news-intel-meta">5M and 1M confirmation are not yet active. Sentiment/positioning is excluded until a verified data feed is connected.</div>
+    <div class="news-intel-meta">Event-specific 5M and 1M post-release confirmation are not yet active. The independent 5M technical spike scanner runs separately. Sentiment/positioning remains excluded until a verified feed is connected.</div>
     <button id="refreshIntel" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh intelligence</button>
   </section>
 
@@ -338,37 +338,75 @@ body{background:#050b14!important;color:#edf4ff!important}
       })
       .then(function(data) {
         target.replaceChildren();
-        if (!data.success || !data.available || !Array.isArray(data.history) || !data.history.length) {
-          status.textContent = data.degraded ? 'DEGRADED' : 'WAITING FOR HEADLINES';
-          target.appendChild(intelNode('div', 'news-intel-item',
-            data.reason === 'redis-not-configured' ? 'News history storage is not configured.' :
-            'No fresh, mapped breaking-news headlines have been stored yet. This is not a NO-TRADE result; the scanner is waiting for news.'));
-          meta.textContent = 'Independent scanner · ' + (data.reason || 'No stored headline history');
-          return;
-        }
-        status.textContent = 'INDEPENDENT SCAN READY';
-        data.history.slice(0, 8).forEach(function(item) {
-          var card = intelNode('article', 'news-intel-item');
-          card.appendChild(intelNode('b', '', item.title || 'Market headline'));
-          card.appendChild(intelNode('small', '', (item.source || 'News source') + ' · ' +
-            (item.eventCategory || 'MARKET NEWS') + ' · ' + (item.currency || 'UNMAPPED')));
-          card.appendChild(intelNode('div', 'news-intel-value',
-            (item.impactBand || 'GENERAL') + ' · ' + (Number(item.headlineImpactScore) || 0) + '/100 headline impact'));
-          card.appendChild(intelNode('small', '', 'Affected markets: ' + item.mappedAssets.join(', ')));
-          card.appendChild(intelNode('small', '', 'Direction: UNKNOWN · Spike confirmation: WAITING FOR MARKET DATA'));
-          if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
-            new Date(item.publishedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })));
-          if (item.url && (item.url.indexOf('https://') === 0 || item.url.indexOf('http://') === 0)) {
-            var link = intelNode('a', '', 'Read original report');
-            link.href = item.url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            card.appendChild(link);
+        if (!data.success) throw new Error(data.error || 'News spike service unavailable');
+        var scanner = data.marketScanner;
+        if (scanner) {
+          var scanCard = intelNode('article', 'news-intel-item');
+          scanCard.appendChild(intelNode('b', '', 'Live 5M Market Spike Scanner'));
+          scanCard.appendChild(intelNode('small', '', 'Status: ' + (scanner.status || 'UNKNOWN') +
+            ' · Checked: ' + (scanner.checkedAt ? new Date(scanner.checkedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : 'not available')));
+          scanCard.appendChild(intelNode('small', '', 'Rotating coverage: ' + (Array.isArray(scanner.pairs) ? scanner.pairs.length : 0) +
+            ' markets · 5M candles · Twelve Data'));
+          (Array.isArray(scanner.pairs) ? scanner.pairs : []).forEach(function(item) {
+            var row = intelNode('div', 'news-scan-row');
+            row.appendChild(intelNode('b', '', item.pair + ' · ' + (item.status || 'UNKNOWN')));
+            row.appendChild(intelNode('span', '', item.status === 'DATA_UNAVAILABLE'
+              ? ('DATA UNAVAILABLE: ' + (item.reason || 'provider error'))
+              : ((item.direction || 'NONE') + ' · ' +
+                (item.score !== null && item.score !== undefined ? item.score + '/100 evidence' : 'score unavailable') +
+                (item.reason ? ' · ' + item.reason : ''))));
+            scanCard.appendChild(row);
+            if (item.trade) {
+              scanCard.appendChild(intelNode('small', '', 'Entry ' + item.trade.entry +
+                ' · SL ' + item.trade.stopLoss + ' · TP1 ' + item.trade.tp1 +
+                ' · TP2 ' + item.trade.tp2 + ' · TP3 ' + item.trade.tp3));
+            }
+          });
+          if (Array.isArray(scanner.errors) && scanner.errors.length) {
+            scanCard.appendChild(intelNode('small', '', 'Scanner errors: ' +
+              scanner.errors.map(function(error) { return error.pair + ': ' + error.error; }).join(' · ')));
           }
-          target.appendChild(card);
-        });
-        meta.textContent = 'Engine: ' + data.engine + ' v' + data.engineVersion +
-          ' · Showing ' + data.history.length + ' stored headline records · Impact score is not a spike probability';
+          if (Array.isArray(scanner.notificationErrors) && scanner.notificationErrors.length) {
+            scanCard.appendChild(intelNode('small', '', 'Push delivery errors: ' +
+              scanner.notificationErrors.map(function(error) { return error.pair + ': ' + error.error; }).join(' · ')));
+          }
+          target.appendChild(scanCard);
+        } else {
+          target.appendChild(intelNode('div', 'news-intel-item',
+            'Market scanner has not completed its first scheduled cycle yet.'));
+        }
+        if (Array.isArray(data.history) && data.history.length) {
+          data.history.slice(0, 6).forEach(function(item) {
+            var card = intelNode('article', 'news-intel-item');
+            card.appendChild(intelNode('b', '', item.title || 'Market headline'));
+            card.appendChild(intelNode('small', '', (item.source || 'News source') + ' · ' +
+              (item.eventCategory || 'MARKET NEWS') + ' · ' + (item.currency || 'UNMAPPED')));
+            card.appendChild(intelNode('div', 'news-intel-value',
+              (item.impactBand || 'GENERAL') + ' · ' + (Number(item.headlineImpactScore) || 0) + '/100 headline impact'));
+            card.appendChild(intelNode('small', '', 'Affected markets: ' + item.mappedAssets.join(', ')));
+            card.appendChild(intelNode('small', '', 'Direction: UNKNOWN until verified market reaction confirms it'));
+            if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
+              new Date(item.publishedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })));
+            if (item.url && (item.url.indexOf('https://') === 0 || item.url.indexOf('http://') === 0)) {
+              var link = intelNode('a', '', 'Read original report');
+              link.href = item.url;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              card.appendChild(link);
+            }
+            target.appendChild(card);
+          });
+        } else {
+          target.appendChild(intelNode('div', 'news-intel-item',
+            'No fresh mapped breaking-news headlines are stored yet. The market scanner can still report technical spikes independently.'));
+        }
+        var scannerStatus = scanner ? scanner.status : 'WAITING FOR SCAN';
+        status.textContent = scannerStatus === 'DEGRADED' ? 'DEGRADED' :
+          scannerStatus === 'MARKET_CLOSED' ? 'MARKET CLOSED' :
+          scannerStatus === 'HEALTHY' ? 'LIVE SCANNER READY' : 'WAITING FOR SCAN';
+        meta.textContent = 'Market scans: ' + (scanner && scanner.scanned !== undefined ? scanner.scanned : 0) +
+          ' · Headline records: ' + (Array.isArray(data.history) ? data.history.length : 0) +
+          ' · Evidence score is not a calibrated probability · Sentiment: not connected';
       })
       .catch(function(error) {
         status.textContent = 'SERVICE UNAVAILABLE';

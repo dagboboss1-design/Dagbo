@@ -1,11 +1,12 @@
 name: DAGBOBOSS Playwright smoke tests
+# Test the exact checked-out source; production remains isolated until preview validation.
 
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, fix/news-calendar-provider-diagnostics]
   push:
-    branches: [main]
+    branches: [main, fix/news-calendar-provider-diagnostics, fix/dagboboss-full-repair]
 
 jobs:
   browser-smoke:
@@ -22,19 +23,21 @@ jobs:
         run: npm install --no-save @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Start repository preview server
+      - name: Check all JavaScript and inline page scripts
+        run: node scripts/check-js-syntax.cjs
+      - name: Start local copy of the checked-out app
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/dagbo-preview.log 2>&1 &
-          echo $! > /tmp/dagbo-preview.pid
+          node tests/static-server.js > /tmp/dagbo-static-server.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Local DAGBOBOSS source server is responding."
               exit 0
             fi
             sleep 1
           done
-          cat /tmp/dagbo-preview.log
+          cat /tmp/dagbo-static-server.log
           exit 1
-      - name: Run browser tests against this branch
+      - name: Run browser tests against this exact commit
         env:
           BASE_URL: http://127.0.0.1:4173
         run: npx playwright test
