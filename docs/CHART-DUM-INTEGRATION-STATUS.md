@@ -23,8 +23,10 @@ Native programmatic drawings require an authorized TradingView Charting Library/
 - [x] Identify the existing DUM chat-to-server request path: `/api/push?action=ask-ai`; the hosted chart is not exposed in its request context.
 - [x] Add natural-language DUM chart-command routing; the user does not need to type `DUM` or follow a fixed command template. It recognises supported symbols, common timeframe wording (including `30-minute` and `1H`), strategy/direction hints, drawing requests and multi-timeframe comparisons, then stores the complete request and opens the existing Chart page.
 - [x] Smoke-test natural commands for XAUUSD 15 minutes, GBPJPY 30-minute SMC sell analysis, GOLD 1H trendline request, BTCUSD 5M/1H comparison, and a normal pip question. Chart requests route; the unrelated question remains in normal DUM chat.
+- [x] Fix Chart page market/timeframe restoration: a DUM-selected pair wins over stale pinned/settings preferences; common minute/hour/day/week/month intervals normalize correctly; the one-shot DUM command is consumed after handoff; Chart is correctly highlighted in bottom navigation.
 - [ ] Connect actual candle/chart data to DUM analysis and verify the model uses the selected chart context.
 - [ ] Connect native drawing commands to an authorized chart API. The current hosted iframe cannot be controlled for native drawings.
+- [x] Run focused Chart-page script syntax and state-restoration smoke tests (monthly vs one-minute, hourly conversion, DUM priority, index selection and settings fallback).
 - [ ] Add repository-level automated tests for command parsing, chart context and failure handling.
 - [ ] Run the full project test/build suite and review the branch diff.
 - [ ] Only after the full integration is verified, merge and deploy. No Vercel deployment has been started.
