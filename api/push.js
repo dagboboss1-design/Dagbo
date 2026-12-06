@@ -227,7 +227,10 @@ module.exports = async function handler(req, res) {
           { market: "FOREX", status: forex.status, isOpen: forex.isOpen, note: "Standard OTC forex week; broker symbol availability and spreads may differ." },
           { market: "CRYPTO", status: "OPEN", isOpen: true, note: "Crypto trades 24/7; exchange maintenance can still interrupt trading." },
           { market: "GOLD / INDICES", status: "UNVERIFIED", isOpen: null, note: "Session depends on broker and instrument contract. Check the broker's live symbol status." }
-        ]
+        ],
+        forexPairs: ["EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCHF","NZDUSD","USDCAD","EURJPY","EURGBP"].map(function(symbol) {
+          return { symbol: symbol, status: forex.status, isOpen: forex.isOpen, brokerCheckRequired: true };
+        })
       });
     }
 
