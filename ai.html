@@ -32,6 +32,8 @@
   .dum-live-strip{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#13131a;border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:10px 12px;margin:12px 0;color:#d7d4e5;font-size:12px}
   .dum-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#e2b84d}
   .dum-status-dot.open{background:#20c77a}.dum-status-dot.closed{background:#ff5757}
+  .dum-live-strip button{background:#252536;color:#eee;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 10px;font-size:12px}
+  .dum-answer-clock{display:block;margin-top:7px;color:#a8a3bb;font-size:10px;letter-spacing:.01em}
   .chat-bubble.ai .chat-image{max-width:100%;max-height:420px}
   .ai-header-card { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--dg-card); border-radius: var(--dg-r-card); box-shadow: var(--dg-shadow); margin-bottom: 20px; border: 0.5px solid var(--dg-line); }
   .ai-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--dg-fill); display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid var(--dg-green); }
@@ -528,6 +530,7 @@ var chatArea = document.getElementById('chatArea');
 var chatInput = document.getElementById('chatInput');
 var _hist = [];
 var _rec = null;
+var dumServerClockText = '';
 
 var HISTORY_KEY = 'dagbo_ai_history';
 
@@ -571,6 +574,7 @@ function addMessage(role, text, imageUrl) {
     var rereadBtn = document.createElement("button"); rereadBtn.type = "button"; rereadBtn.textContent = "↻ Re-read"; rereadBtn.onclick = function(){ speak(text); };
     actions.appendChild(readBtn); actions.appendChild(rereadBtn); d.appendChild(actions);
   }
+  if(role==='ai' && dumServerClockText){var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);}
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = time;
@@ -742,6 +746,7 @@ function refreshDumLiveStrip(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
     if(lagos)lagos.textContent='Lagos · '+data.serverTime.lagos;
     if(utc)utc.textContent='UTC · '+new Date(data.serverTime.utc).toISOString().slice(11,19);
+    dumServerClockText='Lagos '+data.serverTime.lagos+' · UTC '+new Date(data.serverTime.utc).toISOString().slice(11,19);
     if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;forex.innerHTML='<i class="dum-status-dot '+(f.isOpen?'open':'closed')+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
   }).catch(function(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
