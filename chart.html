@@ -63,7 +63,7 @@ body{min-height:100dvh}
     var normalized=pairs.map(function(p){return String(p||'').toUpperCase()==='GOLD'?'XAUUSD':String(p||'').toUpperCase();});
     if(normalized.length&&normalized.indexOf(selected)<0)selected=normalized.indexOf('XAUUSD')>=0?'XAUUSD':normalized[0];
   }catch(e){}
-  var container=document.querySelector('#tv-full-chart .tradingview-widget-container__widget');
+  var container=document.querySelector('#tv-full-chart .tradingview-widget-container');
   var script=document.createElement('script');
   script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
   script.async=true;
