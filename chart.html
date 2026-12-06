@@ -77,6 +77,8 @@ body{min-height:100dvh;background:#000}
   try{
     var saved=JSON.parse(localStorage.getItem('dagbo_chart_state')||'{}');
     var dumRequest=JSON.parse(localStorage.getItem('dagbo_dum_chart_command')||'null');
+    // Consume the one-shot request so an old command cannot override later chart choices.
+    if(dumRequest)localStorage.removeItem('dagbo_dum_chart_command');
     // A fresh DUM request takes priority over older pinned preferences.
     var preferredPair=normalizePair(dumRequest&&dumRequest.pair)||normalizePair(saved&&saved.pair)||normalizePair(localStorage.getItem('dagbo_chart_pinned_pair'));
     if(preferredPair)selected=preferredPair;
