@@ -1,4 +1,5 @@
 name: DAGBOBOSS Playwright smoke tests
+# Includes browser coverage and the exact-interval Smart Hedging regression suite.
 
 on:
   workflow_dispatch:
