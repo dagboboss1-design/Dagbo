@@ -3,9 +3,9 @@ name: DAGBOBOSS Playwright smoke tests
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, fix/news-calendar-provider-diagnostics]
   push:
-    branches: [main]
+    branches: [main, fix/news-calendar-provider-diagnostics, fix/dagboboss-full-repair]
 
 jobs:
   browser-smoke:
