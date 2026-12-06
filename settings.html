@@ -265,6 +265,7 @@
     document.getElementById('selDumVoice').value = state.dumVoice || 'calm';
     document.getElementById('rngDumFont').value = Number(state.dumFontSize) || 16;
     document.getElementById('dumFontLabel').textContent = (Number(state.dumFontSize) || 16) + ' px';
+    document.documentElement.setAttribute('data-accent',state.dumTheme||'midnight');
     document.getElementById('txtDumMemory').value = state.dumMemory || '';
     document.getElementById('tgSound').checked = state.sound === true;
     
@@ -343,7 +344,7 @@
     save();
   });
 
-  document.getElementById('selDumTheme').addEventListener('change', function(e){ state.dumTheme=e.target.value; save(); });
+  document.getElementById('selDumTheme').addEventListener('change', function(e){ state.dumTheme=e.target.value; document.documentElement.setAttribute('data-accent',state.dumTheme); save(); });
   document.getElementById('selDumVoice').addEventListener('change', function(e){ state.dumVoice=e.target.value; save(); });
   document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=state.dumFontSize+' px'; save(); });
   document.getElementById('txtDumMemory').addEventListener('change', function(e){ state.dumMemory=e.target.value.slice(0,1800); save(); });
