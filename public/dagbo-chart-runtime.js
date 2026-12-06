@@ -5,7 +5,7 @@
   function stamp(raw){return Math.floor(Date.parse(String(raw||"").replace(" ","T")+(/(Z|[+-]\\d\\d:\\d\\d)$/.test(String(raw||""))?"":"Z"))/1000);}
   function mount(pair,interval){
     var host=document.getElementById("tradingview_chart");if(!host||!root.LightweightCharts)return false;
-    if(drawings&&drawings.destroy)drawings.destroy();drawings=null;
+    if(drawings&&drawings.destroy)drawings.destroy();drawings=null;if(chart&&chart.remove){chart.remove();chart=null;}
     lastPair=pair;lastInterval=interval;host.innerHTML="";
     chart=root.LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{type:"solid",color:"#131722"},textColor:"#d1d4dc",fontFamily:"Arial"},grid:{vertLines:{color:"#252a36",style:1},horzLines:{color:"#252a36",style:1}},rightPriceScale:{borderColor:"#363a45"},timeScale:{borderColor:"#363a45",timeVisible:true,secondsVisible:false},crosshair:{mode:1},handleScroll:true,handleScale:true});
     candleSeries=chart.addSeries(root.LightweightCharts.CandlestickSeries,{upColor:"#26a69a",downColor:"#ef5350",borderUpColor:"#26a69a",borderDownColor:"#ef5350",wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineVisible:true});
