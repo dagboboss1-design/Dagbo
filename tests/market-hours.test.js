@@ -1,0 +1,22 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { getForexMarketStatus, isMarketHoursQuestion, formatForexStatus } = require("../lib/market-hours");
+
+function status(iso) { return getForexMarketStatus(new Date(iso)); }
+
+// Sunday before the New York 17:00 open is closed.
+assert.equal(status("2026-12-06T21:59:00.000Z").isOpen, false); // 16:59 EST
+assert.equal(status("2026-12-06T22:00:00.000Z").isOpen, true);  // 17:00 EST
+// Friday closes at 17:00 New York time.
+assert.equal(status("2026-12-11T21:59:00.000Z").isOpen, true);  // 16:59 EST
+assert.equal(status("2026-12-11T22:00:00.000Z").isOpen, false); // 17:00 EST
+assert.equal(status("2026-12-12T12:00:00.000Z").isOpen, false); // Saturday
+// DST is handled by the IANA New York timezone, not a hard-coded UTC offset.
+assert.equal(status("2026-07-05T20:59:00.000Z").isOpen, false); // 16:59 EDT
+assert.equal(status("2026-07-05T21:00:00.000Z").isOpen, true);  // 17:00 EDT
+
+assert.equal(isMarketHoursQuestion("Is the market open?"), true);
+assert.equal(isMarketHoursQuestion("Is forex open now?"), true);
+assert.equal(isMarketHoursQuestion("What is an order block?"), false);
+assert.match(formatForexStatus(status("2026-12-06T22:00:00.000Z")), /OPEN/);
+console.log("Market-hours tests passed (9 assertions).");
