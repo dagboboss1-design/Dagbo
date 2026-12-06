@@ -23,6 +23,8 @@ jobs:
         run: npm install --no-save @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check all JavaScript and inline page scripts
+        run: node scripts/check-js-syntax.cjs
       - name: Start local copy of the checked-out app
         run: |
           node tests/static-server.js > /tmp/dagbo-static-server.log 2>&1 &
