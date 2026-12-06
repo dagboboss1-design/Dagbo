@@ -20,13 +20,14 @@ Native programmatic drawings require an authorized TradingView Charting Library/
 ## Work status
 - [x] Create isolated working branch.
 - [x] Inspect the current chart page, chart-data endpoint, DUM brain module, package manifest and DUM tests.
-- [ ] Identify the existing DUM chat-to-server request path and its current chart context contract.
-- [ ] Select an authorized chart-control integration path without replacing the existing production chart prematurely.
-- [ ] Implement a validated DUM command schema for symbol, timeframe, analysis request and drawing primitives.
-- [ ] Connect drawing commands to a chart API that the application is authorized to control.
-- [ ] Add automated tests for supported commands, invalid inputs, chart context and failure handling.
-- [ ] Run tests and review the branch diff.
-- [ ] Only after user review/approval, decide whether to merge or deploy. No deployment is authorized by this checkpoint.
+- [x] Identify the existing DUM chat-to-server request path: `/api/push?action=ask-ai`; the hosted chart is not exposed in its request context.
+- [x] Add a DUM chat command handler for supported instruments and timeframes. Commands such as `DUM, use SMC to look for a sell setup on GBPJPY 30M` save the selected pair/timeframe and open the existing Chart page.
+- [x] Exercise the command handler against GBPJPY 30M, XAUUSD 1H, NAS100 5M and a normal greeting; chart routing passed and the greeting was left untouched.
+- [ ] Connect actual candle/chart data to DUM analysis and verify the model uses the selected chart context.
+- [ ] Connect native drawing commands to an authorized chart API. The current hosted iframe cannot be controlled for native drawings.
+- [ ] Add repository-level automated tests for command parsing, chart context and failure handling.
+- [ ] Run the full project test/build suite and review the branch diff.
+- [ ] Only after the full integration is verified, merge and deploy. No Vercel deployment has been started.
 
 ## Safety rules
 - Never fabricate live candles, prices, chart state or trade levels.
