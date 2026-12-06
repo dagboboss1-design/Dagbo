@@ -605,8 +605,8 @@ module.exports = async function handler(req, res) {
       const liveClock = formatCurrentTime(new Date());
       const liveForex = formatForexStatus(getForexMarketStatus(new Date()));
       const userContent = question.trim() +
-        "\\n\\nVERIFIED LIVE CLOCK (server): " + liveClock +
-        "\\nVERIFIED STANDARD FOREX SESSION (server): " + liveForex +
+        "\n\nVERIFIED LIVE CLOCK (server): " + liveClock +
+        "\nVERIFIED STANDARD FOREX SESSION (server): " + liveForex +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
         (safeMarketContext && (selectedTask === "journal" || ((asksAnalysis || asksPrice) && !!quotePair)) ? "\n\nLatest saved DAGBO signal context (device snapshot; may be stale): " + safeMarketContext : "");
