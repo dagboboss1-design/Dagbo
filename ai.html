@@ -81,7 +81,7 @@ body{background:#0A0A0A!important;color:#F5F5F7!important}
 .ai-header-card{background:linear-gradient(135deg,#15151d,#101018)!important;border:1px solid rgba(135,115,255,.24)!important;border-radius:22px!important;box-shadow:0 12px 42px rgba(75,55,180,.12)!important}
 .ai-avatar{background:radial-gradient(circle at 35% 30%,#8f7bff,#3c35a6 55%,#111)!important;border:1px solid #9585ff!important;box-shadow:0 0 22px rgba(117,92,255,.55)!important;color:#fff!important}
 .chat-container{gap:18px!important;padding:8px 0}
-.chat-bubble{max-width:90%!important;padding:14px 17px!important;border-radius:20px!important;font-size:16px!important;line-height:1.58!important;box-shadow:0 8px 25px rgba(0,0,0,.22)!important}
+.chat-bubble{max-width:90%!important;padding:14px 17px!important;border-radius:20px!important;font-size:var(--dum-font-size,16px)!important;line-height:1.58!important;box-shadow:0 8px 25px rgba(0,0,0,.22)!important}
 .chat-bubble.ai{background:#1B1B22!important;border:1px solid rgba(255,255,255,.07)!important;color:#F3F3F7!important;border-bottom-left-radius:7px!important}
 .chat-bubble.me{background:linear-gradient(135deg,#2868f5,#7548df)!important;border:0!important;color:#fff!important;border-bottom-right-radius:7px!important}
 .chat-bubble.ai b{color:#b9adff!important}
@@ -122,7 +122,7 @@ body{background:#0A0A0A!important;color:#F5F5F7!important}
     </div>
   </div>
 
-  <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span></div>
+  <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span><span id="dumCryptoStatus"><i class="dum-status-dot open"></i>Crypto · 24/7</span><span id="dumMetalsStatus"><i class="dum-status-dot"></i>Gold / indices · checking</span></div>
   <section class="dg-card" style="margin-bottom:18px">
     <div class="dg-card__head"><h2 class="dg-card__title">🧠 DUM · AI Trading Assistant</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
     <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask DUM to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
@@ -769,6 +769,7 @@ function toggleAutoRead(el) {
 
 (function boot() {
   document.getElementById('tgAutoRead').checked = getAutoRead();
+  try { var dumPrefs=readSettings(); document.documentElement.style.setProperty('--dum-font-size',(Number(dumPrefs.dumFontSize)||16)+'px'); document.documentElement.setAttribute('data-accent',dumPrefs.dumTheme||'midnight'); } catch(e) {}
   refreshDumLiveStrip();
   setInterval(refreshDumLiveStrip, 60000);
 
