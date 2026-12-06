@@ -1,30 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="dagbo-sentry.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000" id="themeColor"><title>DAGBO SIGNAL · Home</title>
-<!-- Sentry browser error monitoring -->
-<script src="https://browser.sentry-cdn.com/latest/bundle.min.js" crossorigin="anonymous"></script>
-<script>
-  if (window.Sentry) {
-    window.Sentry.init({
-      dsn: "https://26cd75b80bc02242934d749dc21f3cc4@o4512550570688512.ingest.us.sentry.io/4512551139082240",
-      environment: "production",
-      sendDefaultPii: false
-    });
-  }
-
-  // One-time Sentry verification: open the app with ?sentry_test=1
-  // The deliberate error is caught and reported, so it will not interrupt app startup.
-  if (window.Sentry && new URLSearchParams(window.location.search).get("sentry_test") === "1") {
-    try {
-      myUndefinedFunction();
-    } catch (error) {
-      window.Sentry.captureException(error);
-      console.info("DAGBO SIGNAL: Sentry test error submitted.");
-    }
-  }
-</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/dagbo-orbit.svg"><link rel="stylesheet" href="dagbo.css">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='dark'?'dark':'light')}catch(e){}})();</script>
 <style>
