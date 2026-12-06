@@ -122,7 +122,7 @@ body{background:#0A0A0A!important;color:#F5F5F7!important}
     </div>
   </div>
 
-  <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span><span id="dumCryptoStatus"><i class="dum-status-dot open"></i>Crypto · 24/7</span><span id="dumMetalsStatus"><i class="dum-status-dot"></i>Gold / indices · checking</span></div>
+  <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span><span id="dumCryptoStatus"><i class="dum-status-dot open"></i>Crypto · 24/7</span><span id="dumMetalsStatus"><i class="dum-status-dot"></i>Gold / indices · checking</span><button type="button" id="dumVoiceCycle" onclick="cycleDumVoice()" aria-label="Change DUM voice">🔊 Voice</button></div>
   <section class="dg-card" style="margin-bottom:18px">
     <div class="dg-card__head"><h2 class="dg-card__title">🧠 DUM · AI Trading Assistant</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
     <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask DUM to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
@@ -742,11 +742,25 @@ function refreshDumLiveStrip(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
     if(lagos)lagos.textContent='Lagos · '+data.serverTime.lagos;
     if(utc)utc.textContent='UTC · '+new Date(data.serverTime.utc).toISOString().slice(11,19);
-    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;forex.innerHTML='<i class="dum-status-dot '+(f.isOpen?'open':'closed')+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumOtherStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
+    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;forex.innerHTML='<i class="dum-status-dot '+(f.isOpen?'open':'closed')+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
   }).catch(function(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
     if(lagos)lagos.textContent='Lagos · time unavailable';if(utc)utc.textContent='UTC · unavailable';if(forex)forex.textContent='Forex · status unavailable';
   });
+}
+
+function cycleDumVoice(){
+  var order=['male','female','robot','pidgin','calm'],labels={male:'Male',female:'Female',robot:'Robot',pidgin:'Naija Pidgin',calm:'Calm'};
+  var prefs=readSettings(),index=order.indexOf(prefs.dumVoice||'calm');prefs.dumVoice=order[(index+1)%order.length];
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs));
+  var button=document.getElementById('dumVoiceCycle');if(button)button.textContent='🔊 '+labels[prefs.dumVoice];
+}
+function generateDumImage(prompt){
+  var typing=document.createElement('div');typing.className='chat-bubble ai ai-typing';typing.innerHTML='<i></i><i></i><i></i>';chatArea.appendChild(typing);
+  fetch('/api/push?action=generate-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,900)})})
+    .then(function(response){return response.json().then(function(data){if(!response.ok||!data.success||typeof data.image!=='string')throw new Error(data.error||'Image creation failed');return data;});})
+    .then(function(data){if(typing.parentNode)typing.parentNode.removeChild(typing);addMessage('ai','Here is the image you requested.',data.image);})
+    .catch(function(error){if(typing.parentNode)typing.parentNode.removeChild(typing);addMessage('ai','I could not create that image: '+error.message);});
 }
 
 function startVoice() {
