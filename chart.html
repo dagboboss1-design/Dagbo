@@ -10,46 +10,60 @@
 <link rel="stylesheet" href="dagbo.css">
 <style>
 :root{color-scheme:dark}
-html,body{margin:0;padding:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#131722;color:#d1d4dc}
-#tradingview_chart{position:fixed;inset:0;width:100%;height:100%;background:#131722}
-#tradingview_chart .tradingview-widget-container__widget{position:absolute;inset:0;width:100%;height:100%}
-#chartLoading{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:#131722;color:#b2b5be;font:13px Arial,sans-serif;pointer-events:none;transition:opacity .2s}
-#chartLoading.hidden{opacity:0}
-#dagboMenuButton{background:transparent!important;box-shadow:none!important}
-@supports(height:100dvh){#tradingview_chart{height:100dvh}}
+html,body{margin:0;padding:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#000;color:#fff}
+body{min-height:100dvh}
+#tv-full-chart{position:fixed;inset:0 0 72px;width:100%;height:calc(100dvh - 72px);background:#000}
+#tv-full-chart .tradingview-widget-container,#tv-full-chart .tradingview-widget-container__widget{width:100%;height:100%}
+#tv-full-chart iframe{width:100%!important;height:100%!important;border:0!important}
+.dg-tabbar{position:fixed!important;left:0;right:0;bottom:0;z-index:50;background:#000!important;border-top:1px solid #252525!important}
 </style>
 </head>
 <body>
-<div id="tradingview_chart" class="tradingview-widget-container">
-  <div class="tradingview-widget-container__widget"></div>
+<div id="tv-full-chart">
+  <div class="tradingview-widget-container" style="height:100%;width:100%">
+    <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+  </div>
 </div>
-<div id="chartLoading" role="status">Loading TradingView chart…</div>
+<nav class="dg-tabbar" aria-label="Main">
+<a class="dg-tab" href="index.html"><span class="dg-tab__icon">◈</span>Home</a>
+<a class="dg-tab" href="signals.html"><span class="dg-tab__icon">⚡︎</span>Signals</a>
+<a class="dg-tab" aria-current="page" href="chart.html"><span class="dg-tab__icon">▥</span>Chart</a>
+<a class="dg-tab" href="news.html"><span class="dg-tab__icon">📰</span>News</a>
+<a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a>
+<a class="dg-tab" href="journal.html"><span class="dg-tab__icon">✎</span>Journal</a>
+<a class="dg-tab" href="ai.html"><span class="dg-tab__icon">✦</span>AI</a>
+</nav>
 <script>
 (function(){
   'use strict';
   var symbols={
-    XAUUSD:'OANDA:XAUUSD',GOLD:'OANDA:XAUUSD',
+    XAUUSD:'OANDA:XAUUSD',GOLD:'OANDA:XAUUSD',XAGUSD:'OANDA:XAGUSD',
     EURUSD:'OANDA:EURUSD',GBPUSD:'OANDA:GBPUSD',USDJPY:'OANDA:USDJPY',
     GBPJPY:'OANDA:GBPJPY',AUDUSD:'OANDA:AUDUSD',USDCHF:'OANDA:USDCHF',
     USDCAD:'OANDA:USDCAD',NZDUSD:'OANDA:NZDUSD',EURJPY:'OANDA:EURJPY',EURGBP:'OANDA:EURGBP',
     BTCUSD:'BINANCE:BTCUSDT',ETHUSD:'BINANCE:ETHUSDT',
     US30:'TVC:DJI',US100:'NASDAQ:NDX',NAS100:'NASDAQ:NDX',US500:'SP:SPX'
   };
-  var selected='XAUUSD';
+  var selected='XAGUSD';
+  var interval='30';
   try{
     var saved=JSON.parse(localStorage.getItem('dagbo_chart_state')||'{}');
     if(saved&&saved.pair&&symbols[String(saved.pair).toUpperCase()])selected=String(saved.pair).toUpperCase();
+    var savedInterval=saved&&(saved.timeframe||saved.interval||saved.timeFrame);
+    if(savedInterval){
+      var match=String(savedInterval).toLowerCase().match(/^(\d+)(m|min|h|d|w)?$/);
+      if(match)interval=match[2]==='h'?String(Number(match[1])*60):match[2]==='d'?'D':match[2]==='w'?'W':match[1];
+    }
     var pinned=localStorage.getItem('dagbo_chart_pinned_pair');
     if(pinned&&symbols[String(pinned).toUpperCase()])selected=String(pinned).toUpperCase();
   }catch(e){}
-  var raw=localStorage.getItem('dagbo_settings');
   try{
-    var settings=JSON.parse(raw||'{}'),pairs=Array.isArray(settings.pairs)?settings.pairs:[];
+    var settings=JSON.parse(localStorage.getItem('dagbo_settings')||'{}');
+    var pairs=Array.isArray(settings.pairs)?settings.pairs:[];
     var normalized=pairs.map(function(p){return String(p||'').toUpperCase()==='GOLD'?'XAUUSD':String(p||'').toUpperCase();});
     if(normalized.length&&normalized.indexOf(selected)<0)selected=normalized.indexOf('XAUUSD')>=0?'XAUUSD':normalized[0];
   }catch(e){}
-  var container=document.getElementById('tradingview_chart');
-  var loading=document.getElementById('chartLoading');
+  var container=document.querySelector('#tv-full-chart .tradingview-widget-container__widget');
   var script=document.createElement('script');
   script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
   script.async=true;
@@ -57,28 +71,29 @@ html,body{margin:0;padding:0;width:100%;height:100%;min-height:100%;overflow:hid
   script.innerHTML=JSON.stringify({
     autosize:true,
     symbol:symbols[selected]||'OANDA:XAUUSD',
-    interval:'15',
+    interval:interval,
     timezone:'Africa/Lagos',
     theme:'dark',
     style:'1',
     locale:'en',
     withdateranges:true,
+    hide_top_toolbar:false,
     hide_side_toolbar:false,
+    hide_legend:false,
+    hide_volume:false,
     allow_symbol_change:true,
     save_image:true,
     calendar:false,
     details:false,
     hotlist:false,
-    show_popup_button:false,
+    studies:['Volume@tv-basicstudies','VWAP@tv-basicstudies'],
+    backgroundColor:'#000000',
+    gridColor:'rgba(255,255,255,0.08)',
     support_host:'https://www.tradingview.com'
   });
-  script.addEventListener('load',function(){loading.classList.add('hidden');});
-  script.addEventListener('error',function(){loading.textContent='TradingView could not load. Check your internet connection and try again.';});
   container.appendChild(script);
-  window.addEventListener('load',function(){setTimeout(function(){loading.classList.add('hidden');},1800);},{once:true});
 })();
 </script>
 <script src="pwa.js" defer></script>
-<script src="navigation.js" defer></script>
 </body>
 </html>
