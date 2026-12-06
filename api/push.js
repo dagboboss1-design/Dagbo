@@ -108,7 +108,7 @@ function getAIProviderOrder(primary, configured) {
   });
 }
 
-async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
+async function callAIProvider(provider, messages, maxTokens, timeoutMs, image) {
   const outputLimit = Number.isInteger(maxTokens) ? Math.max(60, Math.min(500, maxTokens)) : 500;
   const systemMessage = messages.find(function(m) { return m.role === "system"; });
   const conversation = messages.filter(function(m) { return m.role !== "system"; });
@@ -120,7 +120,14 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
     model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
     url = "https://api.openai.com/v1/chat/completions";
     headers.Authorization = "Bearer " + key;
-    body = { model: model, messages: messages, temperature: 0.3, max_tokens: outputLimit };
+    const openAIMessages = messages.map(function(message) {
+      if (message.role !== "user" || !image) return message;
+      return { role: "user", content: [
+        { type: "text", text: String(message.content || "") },
+        { type: "image_url", image_url: { url: "data:" + image.mimeType + ";base64," + image.data, detail: "high" } }
+      ] };
+    });
+    body = { model: model, messages: openAIMessages, temperature: 0.3, max_tokens: outputLimit };
   } else if (provider === "claude") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("Claude is not configured");
@@ -133,6 +140,10 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
       max_tokens: outputLimit,
       system: systemMessage ? systemMessage.content : "",
       messages: conversation.map(function(m) {
+        if (m.role === "user" && image) return { role: "user", content: [
+          { type: "text", text: String(m.content || "") },
+          { type: "image", source: { type: "base64", media_type: image.mimeType, data: image.data } }
+        ] };
         return { role: m.role === "assistant" ? "assistant" : "user", content: m.content };
       })
     };
@@ -144,7 +155,9 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
     body = {
       systemInstruction: systemMessage ? { parts: [{ text: systemMessage.content }] } : undefined,
       contents: conversation.map(function(m) {
-        return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] };
+        const parts = [{ text: m.content }];
+        if (m.role === "user" && image) parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+        return { role: m.role === "assistant" ? "model" : "user", parts: parts };
       }),
       generationConfig: { temperature: 0.3, maxOutputTokens: outputLimit }
     };
@@ -346,6 +359,16 @@ module.exports = async function handler(req, res) {
       if (typeof question !== "string" || !question.trim() || question.length > 2000) {
         return res.status(400).json({ error: "A valid question is required" });
       }
+      let image = null;
+      if (req.body && req.body.image) {
+        const candidate = req.body.image;
+        if (!candidate || !["image/jpeg", "image/png", "image/webp"].includes(candidate.mimeType) ||
+            typeof candidate.data !== "string" || candidate.data.length > 3800000 ||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(candidate.data)) {
+          return res.status(400).json({ error: "Image must be a valid JPEG, PNG or WEBP under the upload limit." });
+        }
+        image = { mimeType: candidate.mimeType, data: candidate.data };
+      }
 
       // Current time and market-session facts are deterministic; never delegate them to an LLM.
       if (isCurrentTimeQuestion(question)) {
@@ -407,7 +430,7 @@ module.exports = async function handler(req, res) {
         BTCUSD:"BTC/USD", ETHUSD:"ETH/USD", US30:"DIA", US100:"QQQ", NAS100:"QQQ", US500:"SPY"
       };
       const asksPrice = /\b(price|quote|trading at|how much is|current value)\b/i.test(question);
-      const asksAnalysis = /\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias)\b/i.test(question);
+      const asksAnalysis = !!image || /\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias)\b/i.test(question);
       const normalizedQuestion = question.toUpperCase().replace(/[^A-Z0-9]/g, "");
       const tokenQuestion = " " + question.toUpperCase().replace(/[^A-Z0-9]+/g, " ") + " ";
       let quotePair = Object.keys(pairSymbols).find(function(pair) {
@@ -552,6 +575,9 @@ module.exports = async function handler(req, res) {
       const isSimpleQuestion = question.trim().split(/\s+/).length <= 12 &&
         !/\b(analy[sz]e|analysis|chart|signal|setup|buy|sell|long|short|trend|direction|entry|technical|market structure|support|resistance|bias|compare|difference|explain|teach|steps|how to|how do i|why|calculate|review|journal|news|strategy|plan)\b/i.test(question);
       const answerTokenLimit = isSimpleQuestion ? 100 : 500;
+      const imageInstructions = image
+        ? " The user attached a chart image. Inspect only what is visible: identify instrument and timeframe only if legible; describe visible trend, candle structure, zones and indicators with uncertainty. Separate visual observations from live verified market data. A screenshot is not a live quote. Never invent exact prices or claim an order has been placed. Only provide Entry/SL/TP if verified fresh candle data and the supplied DAGBO EDGE ENGINE result support it; otherwise say NO TRADE and explain what is missing."
+        : "";
       const systemPrompt = "Your name is DUM. You are DAGBO SIGNAL’s AI assistant. " + (taskInstructions[selectedTask] || "Help the user with clear, accurate trading education and analysis.") + " You are assisting " + (safeName || "Oga") +
         ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
       const userContent = question.trim() +
@@ -564,7 +590,9 @@ module.exports = async function handler(req, res) {
 
       const configured = getConfiguredAIProviders();
       const primary = chooseAIProvider(selectedTask);
-      const providerOrder = getAIProviderOrder(primary, configured);
+      const providerOrder = image
+        ? ["gemini", "openai", "claude"].filter(function(provider) { return !!configured[provider]; })
+        : getAIProviderOrder(primary, configured);
       if (!providerOrder.length) {
         return res.status(503).json({
           error: "AI service is not configured. Please contact support."
@@ -580,7 +608,7 @@ module.exports = async function handler(req, res) {
         if (remainingMs < 900) break;
         const startedAt = Date.now();
         try {
-          result = await callAIProvider(providerName, messages, answerTokenLimit, Math.min(5000, remainingMs - 250));
+          result = await callAIProvider(providerName, messages, answerTokenLimit, Math.min(5000, remainingMs - 250), image);
           attempts.push({ provider: providerName, ok: true, latencyMs: Date.now() - startedAt });
           break;
         } catch (error) {
