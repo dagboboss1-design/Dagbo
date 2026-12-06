@@ -15,7 +15,10 @@
   }
 
   function registerSW() {
-    if (!("serviceWorker" in navigator)) return Promise.reject(new Error("Service workers are not supported"));
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker ||
+        typeof navigator.serviceWorker.register !== "function" || !navigator.serviceWorker.ready) {
+      return Promise.reject(new Error("Service workers are not available in this browser context"));
+    }
     if (!registrationPromise) {
       registrationPromise = navigator.serviceWorker.register(SW_URL).then(function () {
         return navigator.serviceWorker.ready;
