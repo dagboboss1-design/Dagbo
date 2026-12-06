@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const { classifyDumIntent, buildDumQuestionGuidance, buildDumSystemPrompt } = require("../lib/dum-brain");
 
 const templates = [
-  ["identity", ["What is your name?", "Are you DUM?", "Who are you?"]],\n  ["app_recommendation", ["What would you like added to the app?", "What should we add to DAGBO SIGNAL?", "What can make this app better?"]],
+  ["identity", ["What is your name?", "Are you DUM?", "Who are you?"]],
+  ["app_recommendation", ["What would you like added to the app?", "What should we add to DAGBO SIGNAL?", "What can make this app better?"]],
   ["greeting", ["How are you DUM?", "Good morning", "How far?"]],
   ["market_hours", ["Is forex open on Sunday?", "What are market hours?", "Is the market closed?"]],
   ["price", ["What is the current price of EURUSD?", "Give me a quote", "What is BTC trading at?"]],
@@ -28,5 +29,8 @@ const prompt = buildDumSystemPrompt("Oga", "assistant");
 for (const required of ["Your name is DUM", "Never fabricate", "NO TRADE", "uploaded image", "production deployment"]) {
   assert.ok(prompt.includes(required), "Missing brain rule: " + required);
 }
-assert.equal(count, 1000);
-console.log("DUM brain evaluation passed: " + count + " generated questions across 10 intent groups; prompt safety contract passed.");
+assert.equal(count, 1100);
+assert.equal(buildDumQuestionGuidance("What would you like added to DAGBO SIGNAL?").intent, "app_recommendation");
+assert.equal(buildDumQuestionGuidance("How was a candlestick created?").intent, "chart");
+assert.ok(buildDumQuestionGuidance("What would you like added to DAGBO SIGNAL?").guidance.includes("recommendation"));
+console.log("DUM brain evaluation passed: " + count + " generated questions across 11 intent groups; product, candle education and prompt safety checks passed.");
