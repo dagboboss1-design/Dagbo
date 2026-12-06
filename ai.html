@@ -713,7 +713,7 @@ function handleDumChartCommand(text) {
   var timeframe = suffix === 'H' || suffix === 'HR' ? String(Number(tfMatch[1]) * 60) + 'm' :
     suffix === 'D' || tfMatch[1] === 'D' ? '1D' :
     suffix === 'W' || tfMatch[1] === 'W' ? '1W' :
-    suffix === 'M' || tfMatch[1] === 'M' ? '1M' : tfMatch[1] + 'm';
+    suffix === 'M' && tfMatch[1] === '1' ? '1M' : tfMatch[1] + 'm';
   try {
     localStorage.setItem('dagbo_chart_state', JSON.stringify({pair:pair, timeframe:timeframe, source:'DUM', updatedAt:new Date().toISOString()}));
     localStorage.setItem('dagbo_chart_pinned_pair', pair);
