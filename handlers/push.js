@@ -345,7 +345,7 @@ module.exports = async function handler(req, res) {
 
     // 5. DUM — task routing with one automatic fallback provider.
     if (req.method === "POST" && action === "ask-ai") {
-      const { question, name, subscription, marketContext, history, task } = req.body || {};
+      const { question, name, subscription, marketContext, history, task, chartSnapshot, chartDrawings } = req.body || {};
       if (typeof question !== "string" || !question.trim() || question.length > 2000) {
         return res.status(400).json({ error: "A valid question is required" });
       }
@@ -358,6 +358,25 @@ module.exports = async function handler(req, res) {
 
       const safeMarketContext = typeof marketContext === "string" ? marketContext.slice(0, 2500) : "";
       const safeName = typeof name === "string" ? name.replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 32) : "Oga";
+      const chartIntervals = ["5","15","30","60","240","D","W"];
+      const safeChartSnapshot = chartSnapshot && typeof chartSnapshot === "object" &&
+        /^[A-Z0-9]{3,12}$/.test(String(chartSnapshot.pair || "").toUpperCase()) &&
+        chartIntervals.includes(String(chartSnapshot.interval || "")) &&
+        Array.isArray(chartSnapshot.candles) ? {
+          pair: String(chartSnapshot.pair).toUpperCase(),
+          interval: String(chartSnapshot.interval),
+          source: String(chartSnapshot.source || "Unknown chart data source").slice(0, 80),
+          marketDataType: String(chartSnapshot.marketDataType || "UNKNOWN").slice(0, 30),
+          fetchedAt: String(chartSnapshot.fetchedAt || "").slice(0, 40),
+          candles: chartSnapshot.candles.slice(-250).map(function(candle) {
+            return { time:Number(candle && candle.time), open:Number(candle && candle.open), high:Number(candle && candle.high), low:Number(candle && candle.low), close:Number(candle && candle.close), volume:Number(candle && candle.volume || 0) };
+          }).filter(function(candle) {
+            return Number.isFinite(candle.time) && [candle.open,candle.high,candle.low,candle.close].every(Number.isFinite) &&
+              candle.open > 0 && candle.high >= Math.max(candle.open,candle.close) && candle.low <= Math.min(candle.open,candle.close) &&
+              candle.low > 0 && candle.high >= candle.low;
+          })
+        } : null;
+      const safeChartDrawings = typeof chartDrawings === "string" ? chartDrawings.trim().slice(0, 2500) : "";
       const safeHistory = Array.isArray(history) ? history.slice(-10).filter(function(item) {
         return item && (item.role === "user" || item.role === "assistant") &&
           typeof item.content === "string" && item.content.trim().length > 0;
@@ -382,6 +401,7 @@ module.exports = async function handler(req, res) {
         return tokenQuestion.indexOf(" " + pair + " ") >= 0 ||
           normalizedQuestion.indexOf(pair.replace(/[^A-Z0-9]/g, "")) >= 0;
       });
+      if (!quotePair && safeChartSnapshot && pairSymbols[safeChartSnapshot.pair]) quotePair = safeChartSnapshot.pair;
       if (!quotePair && (asksPrice || asksAnalysis) && /\b(this pair|current pair|selected pair|my chart|the chart)\b/i.test(question) && safeMarketContext) {
         try {
           const snapshot = JSON.parse(safeMarketContext);
@@ -401,10 +421,14 @@ module.exports = async function handler(req, res) {
       let liveQuoteContext = "";
       let liveCandleContext = "";
       if (asksAnalysis && quotePair) {
+        const snapshotTf = safeChartSnapshot && safeChartSnapshot.pair === quotePair ? safeChartSnapshot.interval : "15";
         const tf = /\b(5m|5 min|5-minute|5 minute)\b/i.test(question) ? "5" :
+          /\b(15m|15 min|15-minute|15 minute)\b/i.test(question) ? "15" :
           /\b(30m|30 min|30-minute|30 minute)\b/i.test(question) ? "30" :
           /\b(1h|1 hour|hourly)\b/i.test(question) ? "60" :
-          /\b(4h|4 hour|4-hour)\b/i.test(question) ? "240" : "15";
+          /\b(4h|4 hour|4-hour)\b/i.test(question) ? "240" :
+          /\b(1d|daily|1 day)\b/i.test(question) ? "D" :
+          /\b(1w|weekly|1 week)\b/i.test(question) ? "W" : snapshotTf;
         const timeframeMs = { "5":300000, "15":900000, "30":1800000, "60":3600000, "240":14400000 };
         const minCandles = tf === "5" ? 30 : 60;
         try {
@@ -522,10 +546,18 @@ module.exports = async function handler(req, res) {
       const answerTokenLimit = isSimpleQuestion ? 100 : 500;
       const lagosNow = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "full", timeStyle: "long", hour12: true }).format(new Date());
       const systemPrompt = "Your name is DUM. You are DAGBO SIGNAL’s AI assistant. If asked your name or identity, answer plainly: I’m DUM, the DAGBO SIGNAL AI assistant. Never claim to be ChatGPT or another assistant. If asked how you are, answer naturally and briefly. Use the supplied server time for current-time questions; it is Africa/Lagos time. Current verified server time: " + lagosNow + ". " + (taskInstructions[selectedTask] || "Help the user with clear, accurate trading education and analysis.") + " You are assisting " + (safeName || "Oga") +
-        ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
+        ". Answer exactly what the user asks and perform the requested task; do not add unrelated advice. Be concise, clear and Nigerian-friendly; use Pidgin naturally when useful. For simple factual questions, answer in ONE short sentence, ideally under 20 words. Do not add greetings, headings, bullet points, repeated explanations or unsolicited follow-up. For detailed requests, give only the details needed. For live-price questions, use only a verified live quote supplied in the context; if unavailable, say so and never guess. Never invent prices, news, indicators or market conditions. When chart candles are supplied, analyse their actual OHLCV values and state their source and timestamp. Treat drawing notes as user-described annotations; never claim to have extracted native TradingView drawings. Treat device snapshots as potentially stale. When asked for a trade signal or setup, follow the supplied DAGBO EDGE ENGINE RESULT exactly. Never change its direction or price levels. If it says NO TRADE or the fresh candles are insufficient, return WAIT and say entry/SL/TP are unavailable. Never guarantee profits. Ordinary answers should usually be 1-4 short sentences.";
+      const chartSnapshotContext = safeChartSnapshot && safeChartSnapshot.pair === quotePair && safeChartSnapshot.candles.length
+        ? "\n\nCHART CANDLE SNAPSHOT (parallel DAGBO market-data feed; not extracted from TradingView's private iframe): " +
+          JSON.stringify({pair:safeChartSnapshot.pair,interval:safeChartSnapshot.interval,source:safeChartSnapshot.source,marketDataType:safeChartSnapshot.marketDataType,fetchedAt:safeChartSnapshot.fetchedAt,candles:safeChartSnapshot.candles})
+        : "";
+      const drawingContext = safeChartDrawings
+        ? "\n\nUSER-PROVIDED DRAWING NOTES (not automatically extracted from native TradingView drawings): " + safeChartDrawings
+        : "";
       const userContent = question.trim() +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
+        chartSnapshotContext + drawingContext +
         (safeMarketContext && (selectedTask === "journal" || selectedTask === "signals" || asksAnalysis || asksPrice) ? "\n\nLatest saved DAGBO signal context (device snapshot; may be stale): " + safeMarketContext : "");
       const messages = [{ role: "system", content: systemPrompt }]
         .concat(safeHistory)
