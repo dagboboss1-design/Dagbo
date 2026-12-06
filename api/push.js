@@ -421,13 +421,13 @@ module.exports = async function handler(req, res) {
       // DUM identity and simple greetings are deterministic to prevent contradictory self-identification.
       const identityQuestion = question.trim().toLowerCase().replace(/[?!.,]/g, "").replace(/\\s+/g, " ");
       if (/^(are you dum|are you the dum|are you dagbo|are you the dagbo ai)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL.\\n\\n" + clockFooter });
+        return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL.\n\n" + clockFooter });
       }
       if (/^(what is your name|what's your name|whats your name|who are you|tell me your name)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "My name is DUM. I'm the AI assistant for DAGBO SIGNAL.\\n\\n" + clockFooter });
+        return res.status(200).json({ success: true, answer: "My name is DUM. I'm the AI assistant for DAGBO SIGNAL.\n\n" + clockFooter });
       }
       if (/^(how are you|how are you dum|how are you doing|how far dum)$/.test(identityQuestion)) {
-        return res.status(200).json({ success: true, answer: "I dey fine, thank you. I'm here to help you with DAGBO SIGNAL.\\n\\n" + clockFooter });
+        return res.status(200).json({ success: true, answer: "I dey fine, thank you. I'm here to help you with DAGBO SIGNAL.\n\n" + clockFooter });
       }
 
       // Current time and market-session facts are deterministic; never delegate them to an LLM.
@@ -443,7 +443,7 @@ module.exports = async function handler(req, res) {
         const now = new Date();
         return res.status(200).json({
           success: true,
-          answer: formatForexSundayGuidance(now) + "\\n\\n" + clockFooter,
+          answer: formatForexSundayGuidance(now) + "\n\n" + clockFooter,
           marketStatus: getForexMarketStatus(now)
         });
       }
@@ -468,7 +468,7 @@ module.exports = async function handler(req, res) {
         const marketStatus = getForexMarketStatus(new Date());
         return res.status(200).json({
           success: true,
-          answer: formatForexStatus(marketStatus) + "\\n\\n" + clockFooter,
+          answer: formatForexStatus(marketStatus) + "\n\n" + clockFooter,
           marketStatus: marketStatus
         });
       }
@@ -704,7 +704,7 @@ module.exports = async function handler(req, res) {
         if (words.length > 32) concise = words.slice(0, 32).join(" ").replace(/[,:;\-]+$/, "") + "…";
         result.answer = concise;
       }
-      result.answer = result.answer.trim() + "\\n\\n" + clockFooter;
+      result.answer = result.answer.trim() + "\n\n" + clockFooter;
 
       // Notify only the device that asked the question. Notification failure never blocks the answer.
       if (validSubscription(subscription)) {
