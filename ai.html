@@ -76,6 +76,11 @@
   html[data-dum-theme="purple"] .ai-header-card,html[data-dum-theme="purple"] .input-row{border-color:rgba(160,110,255,.32)!important}
   html[data-dum-theme="ocean"] .ai-header-card,html[data-dum-theme="ocean"] .input-row{border-color:rgba(50,150,255,.32)!important}
   html[data-dum-theme="naija"] .ai-header-card,html[data-dum-theme="naija"] .input-row{border-color:rgba(30,190,110,.3)!important}
+  .dum-pair-lights{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 8px;scrollbar-width:none}
+  .dum-pair-lights::-webkit-scrollbar{display:none}
+  .dum-pair-chip{flex:none;display:inline-flex;align-items:center;gap:5px;background:#17171e;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:6px 9px;color:#e8e6f2;font-size:11px;font-weight:700}
+  .dum-pair-note{font-size:10px;color:#9290a2;margin:-3px 2px 10px}
+  .dum-status-dot.soon{background:#e2b84d}
 </style>
 <style>
 body{background:#0A0A0A!important;color:#F5F5F7!important}
@@ -135,6 +140,8 @@ body{background:#0A0A0A!important;color:#F5F5F7!important}
   </div>
 
   <div class="dum-live-strip" id="dumLiveStrip"><span id="dumLagosClock">Lagos time · syncing…</span><span id="dumUtcClock">UTC · syncing…</span><span id="dumForexStatus"><i class="dum-status-dot"></i>Forex · checking</span><span id="dumCryptoStatus"><i class="dum-status-dot open"></i>Crypto · 24/7</span><span id="dumMetalsStatus"><i class="dum-status-dot"></i>Gold / indices · checking</span><button type="button" id="dumVoiceCycle" onclick="cycleDumVoice()" aria-label="Change DUM voice">🔊 Voice</button></div>
+  <div class="dum-pair-lights" id="dumPairLights" aria-label="Standard forex session status by pair"></div>
+  <div class="dum-pair-note">FX lights show the standard weekly session, not your broker’s individual symbol availability.</div>
   <section class="dg-card" style="margin-bottom:18px">
     <div class="dg-card__head"><h2 class="dg-card__title">🧠 DUM · AI Trading Assistant</h2><span class="dg-pill dg-pill--open">Context-aware</span></div>
     <p class="dg-muted" style="font-size:13px;line-height:1.5;margin:6px 0 12px">Ask DUM to analyse a named FX, GOLD, crypto or index-proxy market using fresh candles where available, explain your saved signal scans, teach trading concepts or review news. If live data is unavailable, it will tell you.</p>
@@ -757,7 +764,7 @@ function refreshDumLiveStrip(){
     if(lagos)lagos.textContent='Lagos · '+data.serverTime.lagos;
     if(utc)utc.textContent='UTC · '+new Date(data.serverTime.utc).toISOString().slice(11,19);
     dumServerClockText='Lagos '+data.serverTime.lagos+' · UTC '+new Date(data.serverTime.utc).toISOString().slice(11,19);
-    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;var dot=f.isOpen?'open':f.status==='OPENING_SOON'?'soon':'closed';forex.innerHTML='<i class="dum-status-dot '+dot+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
+    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;var dot=f.isOpen?'open':f.status==='OPENING_SOON'?'soon':'closed';forex.innerHTML='<i class="dum-status-dot '+dot+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker'; var pairBox=document.getElementById('dumPairLights');if(pairBox&&Array.isArray(data.forexPairs)){pairBox.innerHTML='';data.forexPairs.forEach(function(pair){var chip=document.createElement('span');chip.className='dum-pair-chip';var pd=document.createElement('i');pd.className='dum-status-dot '+(pair.status==='OPENING_SOON'?'soon':pair.isOpen?'open':'closed');chip.appendChild(pd);chip.appendChild(document.createTextNode(pair.symbol));pairBox.appendChild(chip);});}
   }).catch(function(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
     if(lagos)lagos.textContent='Lagos · time unavailable';if(utc)utc.textContent='UTC · unavailable';if(forex)forex.textContent='Forex · status unavailable';
