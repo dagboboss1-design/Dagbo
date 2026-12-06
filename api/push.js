@@ -356,7 +356,7 @@ module.exports = async function handler(req, res) {
 
     // 5. DUM — task routing with one automatic fallback provider.
     if (req.method === "POST" && action === "ask-ai") {
-      const { question, name, subscription, marketContext, history, task } = req.body || {};
+      const { question, name, subscription, marketContext, history, task, memory } = req.body || {};
       if (typeof question !== "string" || !question.trim() || question.length > 2000) {
         return res.status(400).json({ error: "A valid question is required" });
       }
@@ -434,6 +434,7 @@ module.exports = async function handler(req, res) {
 
       const safeMarketContext = typeof marketContext === "string" ? marketContext.slice(0, 2500) : "";
       const safeName = typeof name === "string" ? name.replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 32) : "Oga";
+      const safeMemory = typeof memory === "string" ? memory.replace(/[<>]/g, "").slice(0, 1800) : "";
       const safeHistory = Array.isArray(history) ? history.slice(-10).filter(function(item) {
         return item && (item.role === "user" || item.role === "assistant") &&
           typeof item.content === "string" && item.content.trim().length > 0;
@@ -600,8 +601,12 @@ module.exports = async function handler(req, res) {
         ? " The user attached a chart image. Inspect only what is visible: identify instrument and timeframe only if legible; describe visible trend, candle structure, zones and indicators with uncertainty. Separate visual observations from live verified market data. A screenshot is not a live quote. Never invent exact prices or claim an order has been placed. Only provide Entry/SL/TP if verified fresh candle data and the supplied DAGBO EDGE ENGINE result support it; otherwise say NO TRADE and explain what is missing."
         : "";
       const questionGuidance = buildDumQuestionGuidance(question);
-      const systemPrompt = buildDumSystemPrompt(safeName, selectedTask) + "\nINTENT: " + questionGuidance.intent + "\nQUESTION GUIDANCE: " + questionGuidance.guidance + "\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
+      const systemPrompt = buildDumSystemPrompt(safeName, selectedTask, safeMemory) + "\nINTENT: " + questionGuidance.intent + "\nQUESTION GUIDANCE: " + questionGuidance.guidance + "\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
+      const liveClock = formatCurrentTime(new Date());
+      const liveForex = formatForexStatus(getForexMarketStatus(new Date()));
       const userContent = question.trim() +
+        "\\n\\nVERIFIED LIVE CLOCK (server): " + liveClock +
+        "\\nVERIFIED STANDARD FOREX SESSION (server): " + liveForex +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
         (safeMarketContext && (selectedTask === "journal" || ((asksAnalysis || asksPrice) && !!quotePair)) ? "\n\nLatest saved DAGBO signal context (device snapshot; may be stale): " + safeMarketContext : "");
