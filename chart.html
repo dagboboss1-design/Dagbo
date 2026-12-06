@@ -20,9 +20,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
 #chartTimeframes button{background:transparent;color:#9ca5b5;border:1px solid transparent;border-radius:7px;padding:8px 8px;font-size:11px;font-weight:700;white-space:nowrap;min-height:34px}
 #chartTimeframes button[aria-pressed=true]{background:#e8ebf1;color:#10141d;border-color:#e8ebf1}
 #dagboDrawingToolbar{position:fixed;z-index:25;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:7px;background:rgba(20,25,36,.96);border:1px solid rgba(178,188,205,.2);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#dagboDrawingToolbar button{display:grid;place-items:center;min-width:42px;height:42px;border:0;border-radius:9px;background:transparent;color:#b9c1cf;font-size:20px;font-weight:600}
+#dagboDrawingToolbar button{display:grid;place-items:center;min-width:42px;height:42px;border:0;border-radius:9px;background:transparent;color:#b9c1cf;font-size:20px;font-weight:600}#dagboDrawingToolbar svg{width:21px;height:21px;display:block}
 #dagboDrawingToolbar button[aria-pressed=true]{background:#e6eaf1;color:#121722}
-#dagboDrawingToolbar button:active,#chartTimeframes button:active{transform:scale(.96)}
+#dagboDrawingToolbar button:active,#chartTimeframes button:active{transform:scale(.96)}#dagboDrawingToolbar button[aria-pressed=true] svg{color:#111722}
 #tradingview_chart[data-dagbo-tool="trendline"],#tradingview_chart[data-dagbo-tool="hline"],#tradingview_chart[data-dagbo-tool="rectangle"],#tradingview_chart[data-dagbo-tool="fib"]{cursor:crosshair}
 #chartLoading{position:fixed;z-index:40;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100vw - 28px);padding:9px 13px;border:1px solid #343d4d;border-radius:9px;background:rgba(17,22,33,.96);color:#c5ccd8;font:12px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px #0004}
 #chartLoading.hidden{display:none}
@@ -55,11 +55,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
 <body>
 <div id="tradingview_chart" class="tradingview-widget-container"></div>
 <nav id="dagboDrawingToolbar" aria-label="Chart drawing tools">
-<button type="button" data-tool="cursor" aria-pressed="true" title="Cursor">＋</button>
-<button type="button" data-tool="trendline" title="Trendline">／</button>
-<button type="button" data-tool="hline" title="Horizontal line">━</button>
-<button type="button" data-tool="rectangle" title="Rectangle">▱</button>
-<button type="button" data-tool="fib" title="Fibonacci">F</button>
+<button type="button" data-tool="cursor" aria-pressed="true" title="Select / crosshair" aria-label="Select / crosshair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+<button type="button" data-tool="trendline" title="Trendline" aria-label="Trendline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 19 4m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" data-tool="hline" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 8v8m12-8v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+<button type="button" data-tool="rectangle" title="Rectangle / zone" aria-label="Rectangle / zone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2"/></svg></button>
+<button type="button" data-tool="fib" title="Fibonacci retracement" aria-label="Fibonacci retracement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 9h11M4 13h16M4 17h11M4 21h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
 </nav>
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script src="/dagbo-chart-drawing-engine.js"></script>
@@ -74,7 +74,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     <button type="button" data-tf="W">1W</button>
   </div>
 </header>
-<div id="chartLoading" role="status">Loading TradingView chart…</div>
+<div id="chartLoading" role="status">Loading DAGBO chart…</div>
 <div id="chartSource">DAGBO market data · Verify broker quotes</div>
 <details id="dumChartReader">
   <summary>◈ DUM · Chart reader</summary>
