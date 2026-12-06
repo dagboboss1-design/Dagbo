@@ -56,7 +56,7 @@ test('TradingView chart exposes market and timeframe controls and persists selec
   await page.locator('#chartTimeframes button[data-tf="30"]').click();
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('dagbo_chart_state')));
   expect(state).toMatchObject({ pair: 'EURUSD', interval: '30' });
-  const widgetConfig = await page.locator('#tradingview_chart script').evaluate(el => JSON.parse(el.textContent));
+  const widgetConfig = await page.locator('#tradingview_chart').getAttribute('data-widget-config').then(JSON.parse);
   expect(widgetConfig.symbol).toBe('OANDA:EURUSD');
   expect(widgetConfig.interval).toBe('30');
   expect(widgetConfig.timezone).toBe('Africa/Lagos');
