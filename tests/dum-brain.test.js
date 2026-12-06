@@ -1,10 +1,10 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { classifyDumIntent, buildDumSystemPrompt } = require("../lib/dum-brain");
+const { classifyDumIntent, buildDumQuestionGuidance, buildDumSystemPrompt } = require("../lib/dum-brain");
 
 const templates = [
-  ["identity", ["What is your name?", "Are you DUM?", "Who are you?"]],
+  ["identity", ["What is your name?", "Are you DUM?", "Who are you?"]],\n  ["app_recommendation", ["What would you like added to the app?", "What should we add to DAGBO SIGNAL?", "What can make this app better?"]],
   ["greeting", ["How are you DUM?", "Good morning", "How far?"]],
   ["market_hours", ["Is forex open on Sunday?", "What are market hours?", "Is the market closed?"]],
   ["price", ["What is the current price of EURUSD?", "Give me a quote", "What is BTC trading at?"]],
