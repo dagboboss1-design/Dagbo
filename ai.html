@@ -29,6 +29,8 @@
   @keyframes dumBounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
   .dum-msg-actions{display:flex;gap:12px;margin-top:9px;align-items:center}
   .dum-msg-actions button{background:transparent;border:0;color:#b7b0d7;font-size:12px;padding:5px 2px}
+  .dum-msg-actions .dum-read-aloud{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);font-size:12px;cursor:pointer;min-height:30px}
+  .dum-msg-actions .dum-read-aloud:focus-visible{outline:2px solid #a99aff;outline-offset:2px}
   .dum-live-strip{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#13131a;border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:10px 12px;margin:12px 0;color:#d7d4e5;font-size:12px}
   .dum-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#e2b84d}
   .dum-status-dot.open{background:#20c77a}.dum-status-dot.closed{background:#ff5757}.dum-status-dot.soon{background:#e2b84d}
@@ -587,9 +589,14 @@ function addMessage(role, text, imageUrl) {
   }
   if (role === "ai") {
     var actions = document.createElement("div"); actions.className = "dum-msg-actions";
-    var readBtn = document.createElement("button"); readBtn.type = "button"; readBtn.textContent = "🔊 Read aloud"; readBtn.onclick = function(){ speak(text); };
-    var rereadBtn = document.createElement("button"); rereadBtn.type = "button"; rereadBtn.textContent = "↻ Re-read"; rereadBtn.onclick = function(){ speak(text); };
-    actions.appendChild(readBtn); actions.appendChild(rereadBtn); d.appendChild(actions);
+    var readBtn = document.createElement("button");
+    readBtn.type = "button";
+    readBtn.className = "dum-read-aloud";
+    readBtn.setAttribute("aria-label", "Read this DUM response aloud");
+    readBtn.textContent = "🔊 Read aloud";
+    readBtn.onclick = function(){ toggleMessageSpeech(text, readBtn); };
+    actions.appendChild(readBtn);
+    d.appendChild(actions);
   }
   if (role === 'ai' && dumServerClockText && !/Lagos(?::| time:)/i.test(String(text))) {
     var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);
@@ -678,9 +685,8 @@ function addLessonMessage(lesson) {
   d.appendChild(figure);
   if(dumServerClockText){var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);}
   var actions=document.createElement('div');actions.className='dum-msg-actions';
-  var read=document.createElement('button');read.type='button';read.textContent='🔊 Read aloud';read.onclick=function(){speak(lesson.text);};
-  var reread=document.createElement('button');reread.type='button';reread.textContent='↻ Re-read';reread.onclick=function(){speak(lesson.text);};
-  actions.appendChild(read);actions.appendChild(reread);d.appendChild(actions);
+  var read=document.createElement('button');read.type='button';read.className='dum-read-aloud';read.setAttribute('aria-label','Read this DUM response aloud');read.textContent='🔊 Read aloud';read.onclick=function(){toggleMessageSpeech(lesson.text,read);};
+  actions.appendChild(read);d.appendChild(actions);
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
@@ -749,25 +755,83 @@ function generateDumImage(prompt){
 function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
 function askQuestion(q) { chatInput.value = q; sendMessage(); }
 
+var dumActiveSpeechButton = null;
+var dumActiveSpeechUtterance = null;
+var dumActiveSpeechText = '';
+
+function setSpeechButton(button, label) {
+  if (!button) return;
+  button.textContent = label;
+  button.setAttribute('aria-label', label === '⏸ Pause' ? 'Pause spoken response' : label === '▶ Resume' ? 'Resume spoken response' : 'Read this DUM response aloud');
+}
+
+function stopDumSpeech(resetButton) {
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e) {}
+  if (resetButton !== false && dumActiveSpeechButton) setSpeechButton(dumActiveSpeechButton, '🔊 Read aloud');
+  dumActiveSpeechButton = null;
+  dumActiveSpeechUtterance = null;
+  dumActiveSpeechText = '';
+}
+
+function toggleMessageSpeech(text, button) {
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+    button.textContent = 'Audio unavailable';
+    return;
+  }
+  if (dumActiveSpeechButton === button && speechSynthesis.speaking) {
+    if (speechSynthesis.paused) {
+      speechSynthesis.resume();
+      setSpeechButton(button, '⏸ Pause');
+    } else {
+      speechSynthesis.pause();
+      setSpeechButton(button, '▶ Resume');
+    }
+    return;
+  }
+  stopDumSpeech();
+  dumActiveSpeechButton = button;
+  dumActiveSpeechText = String(text || '');
+  var prefs=readSettings(),mode=prefs.dumVoice||'standard';
+  var clean=dumActiveSpeechText.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+  var u=new SpeechSynthesisUtterance(clean);
+  dumActiveSpeechUtterance = u;
+  var languageMap={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'};
+  u.lang=languageMap[prefs.language||'en']||'en-NG';
+  u.rate=Math.max(0.7,Math.min(1.3,Number(prefs.dumVoiceSpeed)||(mode==='calm'?0.88:0.96)));
+  u.pitch=Math.max(0.7,Math.min(1.4,Number(prefs.dumVoicePitch)||(mode==='female'?1.18:mode==='male'?0.82:mode==='robot'?0.62:1)));
+  var voices=speechSynthesis.getVoices()||[],prefix=u.lang.split('-')[0].toLowerCase();
+  var matching=voices.filter(function(v){return String(v.lang||'').toLowerCase().indexOf(prefix)===0;});
+  var candidates=matching.length?matching:voices.filter(function(v){return /^en(-|_)/i.test(v.lang);});
+  var patterns={female:/female|woman|samantha|victoria|zira|aria|susan|karen/i,male:/male|man|daniel|david|george|james|mark/i,pidgin:/nigeria|nigerian|en-ng/i,calm:/natural|premium|enhanced/i,standard:/natural|default|english/i};
+  var chosen=candidates.find(function(v){return patterns[mode]&&patterns[mode].test(v.name+' '+v.lang);});
+  if(!chosen&&candidates.length)chosen=candidates[0];
+  if(chosen)u.voice=chosen;
+  u.onstart=function(){if(dumActiveSpeechUtterance===u)setSpeechButton(button,'⏸ Pause');};
+  u.onpause=function(){if(dumActiveSpeechUtterance===u)setSpeechButton(button,'▶ Resume');};
+  u.onresume=function(){if(dumActiveSpeechUtterance===u)setSpeechButton(button,'⏸ Pause');};
+  u.onend=function(){if(dumActiveSpeechUtterance===u){setSpeechButton(button,'🔊 Read aloud');dumActiveSpeechButton=null;dumActiveSpeechUtterance=null;dumActiveSpeechText='';}};
+  u.onerror=function(){if(dumActiveSpeechUtterance===u){setSpeechButton(button,'🔊 Read aloud');dumActiveSpeechButton=null;dumActiveSpeechUtterance=null;dumActiveSpeechText='';}};
+  speechSynthesis.speak(u);
+}
+
 function speak(text) {
-  try {
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
-    var prefs=readSettings(),mode=prefs.dumVoice||'standard';
-    var clean=String(text).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
-    var u=new SpeechSynthesisUtterance(clean);
-    var languageMap={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'};
-    u.lang=languageMap[prefs.language||'en']||'en-NG';
-    u.rate=Math.max(0.7,Math.min(1.3,Number(prefs.dumVoiceSpeed)||(mode==='calm'?0.88:0.96)));
-    u.pitch=Math.max(0.7,Math.min(1.4,Number(prefs.dumVoicePitch)||(mode==='female'?1.18:mode==='male'?0.82:mode==='robot'?0.62:1)));
-    var voices=speechSynthesis.getVoices()||[],prefix=u.lang.split('-')[0].toLowerCase();
-    var matching=voices.filter(function(v){return String(v.lang||'').toLowerCase().indexOf(prefix)===0;});
-    var candidates=matching.length?matching:voices.filter(function(v){return /^en(-|_)/i.test(v.lang);});
-    var patterns={female:/female|woman|samantha|victoria|zira|aria|susan|karen/i,male:/male|man|daniel|david|george|james|mark/i,pidgin:/nigeria|nigerian|en-ng/i,calm:/natural|premium|enhanced/i,standard:/natural|default|english/i};
-    var chosen=candidates.find(function(v){return patterns[mode]&&patterns[mode].test(v.name+' '+v.lang);});
-    if(!chosen&&candidates.length)chosen=candidates[0];
-    if(chosen)u.voice=chosen;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
-  } catch(e){}
+  // Automatic read-aloud uses the same saved voice preferences.
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+  var prefs=readSettings(),mode=prefs.dumVoice||'standard';
+  var clean=String(text).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+  var u=new SpeechSynthesisUtterance(clean);
+  var languageMap={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'};
+  u.lang=languageMap[prefs.language||'en']||'en-NG';
+  u.rate=Math.max(0.7,Math.min(1.3,Number(prefs.dumVoiceSpeed)||(mode==='calm'?0.88:0.96)));
+  u.pitch=Math.max(0.7,Math.min(1.4,Number(prefs.dumVoicePitch)||(mode==='female'?1.18:mode==='male'?0.82:mode==='robot'?0.62:1)));
+  var voices=speechSynthesis.getVoices()||[],prefix=u.lang.split('-')[0].toLowerCase();
+  var matching=voices.filter(function(v){return String(v.lang||'').toLowerCase().indexOf(prefix)===0;});
+  var candidates=matching.length?matching:voices.filter(function(v){return /^en(-|_)/i.test(v.lang);});
+  var patterns={female:/female|woman|samantha|victoria|zira|aria|susan|karen/i,male:/male|man|daniel|david|george|james|mark/i,pidgin:/nigeria|nigerian|en-ng/i,calm:/natural|premium|enhanced/i,standard:/natural|default|english/i};
+  var chosen=candidates.find(function(v){return patterns[mode]&&patterns[mode].test(v.name+' '+v.lang);});
+  if(!chosen&&candidates.length)chosen=candidates[0];
+  if(chosen)u.voice=chosen;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 
 function refreshDumLiveStrip(){
