@@ -23,6 +23,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #dagboMenuButton{background:transparent!important;box-shadow:none!important}
 @media(max-width:520px){#chartToolbar{gap:5px;padding-right:6px}#chartPair{max-width:120px;padding:8px 5px;font-size:11px}#chartTimeframes{gap:3px}#chartTimeframes button{padding:8px 6px;font-size:10px}}
 @supports(height:100dvh){#tradingview_chart{height:100dvh}}
+
+#dumChartReader{position:fixed;z-index:30;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 20px));background:rgba(19,23,34,.97);border:1px solid #363a45;border-radius:10px;padding:10px;box-sizing:border-box;color:#d1d4dc;font:12px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#dumChartReader summary{font-weight:700;cursor:pointer;list-style:none}
+#dumChartReader summary::-webkit-details-marker{display:none}
+#dumChartReader textarea{width:100%;min-height:54px;resize:vertical;margin-top:8px;background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:7px;padding:8px;box-sizing:border-box;font:12px Arial,sans-serif}
+#dumChartReader button{margin-top:7px;background:#e0e3eb;color:#131722;border:0;border-radius:6px;padding:8px 10px;font-weight:700}
+#dumChartStatus{display:block;color:#aeb5c2;margin-top:6px;line-height:1.4}
+@media(max-width:520px){#dumChartReader{width:min(290px,calc(100vw - 20px));font-size:11px}}
 </style>
 </head>
 <body>
@@ -38,6 +46,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 </header>
 <div id="chartLoading" role="status">Loading TradingView chart…</div>
 <div id="chartSource">TradingView feed · May differ from broker quotes</div>
+<details id="dumChartReader">
+  <summary>◈ DUM · Chart reader</summary>
+  <div id="dumChartStatus" role="status">Connecting candle data…</div>
+  <label for="dumDrawingNotes" style="display:block;margin-top:8px">Your chart drawing notes</label>
+  <textarea id="dumDrawingNotes" placeholder="Describe your TradingView drawings, e.g. rising trendline from 2320 to 2335; resistance at 2350; demand zone 2310–2315."></textarea>
+  <button id="dumSaveDrawingNotes" type="button">Save notes for DUM</button>
+  <span style="display:block;color:#9298a5;margin-top:6px;line-height:1.35">DUM reads the candle feed supplied below. TradingView's embedded widget does not expose its private drawing objects, so native lines and shapes must be described here until a licensed chart-library integration is available.</span>
+</details>
 <script>
 (function(){
   'use strict';
@@ -77,7 +93,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     if(!symbols[pair]||['5','15','30','60','240','D','W'].indexOf(interval)<0)return false;
     var changed=pair!==state.pair||interval!==state.interval;
     state.pair=pair;state.interval=interval;select.value=pair;saveState();renderTimeframes();
-    if(changed)loadWidget();
+    if(changed){loadWidget();scheduleDumCandleRefresh();}
     return true;
   }
   function readQueuedCommand(){
@@ -94,8 +110,39 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   window.DAGBO_CHART_BRIDGE={
     getState:function(){return {pair:state.pair,interval:state.interval,feed:'TradingView',updatedAt:new Date().toISOString()};},
     setMarket:function(pair,interval){return applyCommand({pair:pair,interval:interval});},
-    capabilities:{symbolControl:true,timeframeControl:true,embeddedChartDataReadable:false,reason:'TradingView Advanced Chart embed does not expose its internal OHLCV series to the host page.'}
+    capabilities:{symbolControl:true,timeframeControl:true,embeddedChartDataReadable:false,externalCandleSnapshot:true,drawingObjectsReadable:false,reason:'TradingView Advanced Chart embed does not expose its private OHLCV series or drawing objects. DUM receives a parallel timestamped candle snapshot from the existing DAGBO chart data endpoint; user-described drawing notes are passed separately.'}
   };
+
+  var candleRefreshTimer=null;
+  var dumStatus=document.getElementById('dumChartStatus');
+  var drawingInput=document.getElementById('dumDrawingNotes');
+  try{drawingInput.value=localStorage.getItem('dagbo_chart_drawing_notes')||'';}catch(e){}
+  document.getElementById('dumSaveDrawingNotes').addEventListener('click',function(){
+    try{localStorage.setItem('dagbo_chart_drawing_notes',drawingInput.value.slice(0,2500));dumStatus.textContent='Drawing notes saved. DUM will receive them with the next chart analysis.';}
+    catch(e){dumStatus.textContent='Could not save drawing notes on this device.';}
+  });
+  function refreshDumCandles(){
+    var requestedPair=state.pair,requestedInterval=state.interval;
+    dumStatus.textContent='Reading '+requestedPair+' candles · '+requestedInterval+'…';
+    fetch('/api/chart?pair='+encodeURIComponent(requestedPair)+'&interval='+encodeURIComponent(requestedInterval),{cache:'no-store'})
+      .then(function(response){return response.json().then(function(data){if(!response.ok)throw new Error(data.error||'Candle feed unavailable');return data;});})
+      .then(function(data){
+        if(state.pair!==requestedPair||state.interval!==requestedInterval)return;
+        if(!Array.isArray(data.candles)||!data.candles.length)throw new Error('No valid candles returned.');
+        var snapshot={pair:requestedPair,interval:requestedInterval,source:data.source||'Market data',marketDataType:data.marketDataType||'UNKNOWN',fetchedAt:new Date().toISOString(),timezone:data.timezone||'UTC',candles:data.candles.slice(-250)};
+        localStorage.setItem('dagbo_chart_candle_snapshot',JSON.stringify(snapshot));
+        dumStatus.textContent='Connected · '+snapshot.candles.length+' candles loaded from '+snapshot.source+'. Last update '+new Date(snapshot.fetchedAt).toLocaleTimeString()+'.';
+      })
+      .catch(function(error){
+        dumStatus.textContent='Candle data unavailable: '+error.message+'. DUM must not infer chart candles from the TradingView image.';
+        try{localStorage.removeItem('dagbo_chart_candle_snapshot');}catch(e){}
+      });
+  }
+  function scheduleDumCandleRefresh(){
+    if(candleRefreshTimer)clearInterval(candleRefreshTimer);
+    refreshDumCandles();
+    candleRefreshTimer=setInterval(refreshDumCandles,60000);
+  }
   window.addEventListener('storage',function(event){if(event.key==='dagbo_chart_command')readQueuedCommand();});
   window.setInterval(readQueuedCommand,700);
   function renderTimeframes(){toolbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tf===state.interval));});}
@@ -120,9 +167,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     container.appendChild(script);
     window.setTimeout(function(){if(loading.textContent.indexOf('Loading ')===0)loading.classList.add('hidden');},7000);
   }
-  select.addEventListener('change',function(){state.pair=this.value;saveState();loadWidget();});
-  toolbar.addEventListener('click',function(event){var button=event.target.closest('button[data-tf]');if(!button)return;state.interval=button.dataset.tf;saveState();renderTimeframes();loadWidget();});
-  renderTimeframes();saveState();readQueuedCommand();loadWidget();
+  select.addEventListener('change',function(){state.pair=this.value;saveState();loadWidget();scheduleDumCandleRefresh();});
+  toolbar.addEventListener('click',function(event){var button=event.target.closest('button[data-tf]');if(!button)return;state.interval=button.dataset.tf;saveState();renderTimeframes();loadWidget();scheduleDumCandleRefresh();});
+  renderTimeframes();saveState();readQueuedCommand();loadWidget();scheduleDumCandleRefresh();
 })();
 </script>
 <script src="pwa.js" defer></script>
