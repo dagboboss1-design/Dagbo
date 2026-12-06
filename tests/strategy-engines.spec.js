@@ -155,3 +155,22 @@ test("independent News Spike scanner passes only closed candles and real market-
   expect(result.pairs[0].status).toBe("NO_TRADE");
   expect(result.pairs[0].trade).toBeNull();
 });
+
+const hedgeAssessment = require("../dagbo-hedge-assessment.js");
+
+test("hedging qualifies positive correlation only when leg directions oppose and exposure is controlled", () => {
+  expect(hedgeAssessment.assess(0.82, "BUY", "SELL", 0.30).valid).toBe(true);
+  expect(hedgeAssessment.assess(0.82, "BUY", "BUY", 0.30).valid).toBe(false);
+  expect(hedgeAssessment.assess(0.82, "BUY", "SELL", 0.80).valid).toBe(false);
+});
+
+test("hedging qualifies inverse correlation only when leg directions match", () => {
+  expect(hedgeAssessment.assess(-0.78, "SELL", "SELL", 0.40).valid).toBe(true);
+  expect(hedgeAssessment.assess(-0.78, "BUY", "SELL", 0.40).valid).toBe(false);
+});
+
+test("hedging fails closed for missing correlation, unconfirmed legs, and invalid exposure", () => {
+  expect(hedgeAssessment.assess(null, "BUY", "SELL", 0.2).status).toBe("NO VALID HEDGE");
+  expect(hedgeAssessment.assess(0.9, "WAIT", "SELL", 0.2).valid).toBe(false);
+  expect(hedgeAssessment.assess(0.9, "BUY", "SELL", NaN).valid).toBe(false);
+});
