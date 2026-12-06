@@ -342,6 +342,10 @@ body{background:#050b14!important;color:#edf4ff!important}
             direction === 'SELL' ? 'news-intel-pill news-intel-sell' : 'news-intel-pill';
           card.appendChild(intelNode('span', dirClass, '30M BIAS · ' + direction));
           card.appendChild(intelNode('div', 'news-intel-value', item.spikeLikelihood || 'INSUFFICIENT DATA'));
+          card.appendChild(intelNode('small', '', 'Evidence score: ' +
+            (Number.isFinite(Number(item.spikeScore)) ? item.spikeScore + '/100' : 'unavailable') +
+            ' · Evidence coverage: ' + (Number(item.spikeCoveragePct) || 0) + '%' +
+            ' · ' + (item.spikeStatus || 'INSUFFICIENT EVIDENCE')));
           card.appendChild(intelNode('small', '', 'Spike checks: ' + item.spikeConfirmations + '/' + item.spikeAvailableChecks +
             ' · Directional confirmations: ' + item.directionalConfirmations + '/5'));
           if (item.metrics) {
