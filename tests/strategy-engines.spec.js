@@ -1,17 +1,19 @@
 const { test, expect } = require("@playwright/test");
-const profileModule = require("../strategy-profiles.js");
-const profiles = profileModule.DagboStrategyProfiles.getProfiles();
 const spike = require("../spike-signal-engine.js");
 
-test("all core DAGBO trading departments are registered", () => {
-  const ids = new Set(profiles.map(profile => profile.id));
+test("all core DAGBO trading departments are registered", async ({ page }) => {
+  await page.goto("/");
+  await page.addScriptTag({ url: "/strategy-profiles.js" });
+  const ids = await page.evaluate(() => window.DagboStrategyProfiles.getProfiles().map(profile => profile.id));
   for (const id of ["scalping", "day", "swing", "position", "trend-following", "breakout", "hedging", "event"]) {
-    expect(ids.has(id), "Missing trading profile: " + id).toBe(true);
+    expect(ids, "Missing trading profile: " + id).toContain(id);
   }
 });
 
-test("hedging remains a basket profile and is not routed as a directional pair strategy", () => {
-  const hedge = profileModule.DagboStrategyProfiles.getProfile("hedging");
+test("hedging remains a basket profile and is not routed as a directional pair strategy", async ({ page }) => {
+  await page.goto("/");
+  await page.addScriptTag({ url: "/strategy-profiles.js" });
+  const hedge = await page.evaluate(() => window.DagboStrategyProfiles.getProfile("hedging"));
   expect(hedge.basketMode).toBe(true);
   expect(hedge.timeframes).toContain("1h");
   expect(hedge.objective).toMatch(/correlated instruments|currency exposure/i);
