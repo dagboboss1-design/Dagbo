@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F5F5F7" id="themeColor">
+<meta name="theme-color" content="#0A0A0A" id="themeColor">
 <title>Settings · DAGBO SIGNAL</title>
 
 <link rel="manifest" href="manifest.json">
@@ -128,7 +128,7 @@
     <label class="dg-field"><span class="dg-label">DUM Voice</span>
       <select id="selDumVoice" class="dg-input"><option value="male">Male Voice</option><option value="female">Female Voice</option><option value="robot">Robot Voice</option><option value="pidgin">Naija Pidgin Voice</option><option value="calm">Calm Voice</option></select>
     </label>
-    <label class="dg-field"><span class="dg-label">Font size</span><input id="rngDumFont" type="range" min="14" max="20" step="2" class="dg-input" style="padding:0"><span id="dumFontLabel" class="dg-help">16 px</span></label>
+    <label class="dg-field"><span class="dg-label">Font size</span><input id="rngDumFont" type="range" min="14" max="18" step="2" class="dg-input" style="padding:0"><span id="dumFontLabel" class="dg-help">16 px</span></label>
     <label class="dg-field"><span class="dg-label">DUM Memory · your saved preferences and context</span><textarea id="txtDumMemory" class="dg-input" rows="4" maxlength="1800" placeholder="Example: I prefer concise answers, Lagos time, and explanations in simple English or Pidgin."></textarea><span class="dg-help">This memory stays on this device and is sent with your DUM chat requests. Do not save passwords, API keys or private secrets here.</span></label>
   </div>
 
@@ -270,7 +270,7 @@
     document.getElementById('selDumTheme').value = state.dumTheme || 'midnight';
     document.getElementById('selDumVoice').value = state.dumVoice || 'calm';
     document.getElementById('rngDumFont').value = Number(state.dumFontSize) || 16;
-    document.getElementById('dumFontLabel').textContent = (Number(state.dumFontSize) || 16) + ' px';
+    document.getElementById('dumFontLabel').textContent = ({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[Number(state.dumFontSize)||16] || 'Medium · 16 px');
     document.documentElement.setAttribute('data-accent',state.dumTheme||'midnight');
     document.getElementById('txtDumMemory').value = state.dumMemory || '';
     document.getElementById('tgSound').checked = state.sound === true;
@@ -360,7 +360,7 @@
 
   document.getElementById('selDumTheme').addEventListener('change', function(e){ state.dumTheme=e.target.value; document.documentElement.setAttribute('data-accent',state.dumTheme); save(); });
   document.getElementById('selDumVoice').addEventListener('change', function(e){ state.dumVoice=e.target.value; save(); });
-  document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=state.dumFontSize+' px'; save(); });
+  document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[state.dumFontSize]||'Medium · 16 px'); save(); });
   document.getElementById('txtDumMemory').addEventListener('change', function(e){ state.dumMemory=e.target.value.slice(0,1800); save(); });
 
   document.getElementById('selLang').addEventListener('change', function(e){
