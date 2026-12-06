@@ -28,6 +28,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       success: true,
       source: visible.length ? visible[0].source : "FCS primary / FMP backup",
+      providerDiagnostics: events.providerDiagnostics || (visible[0] && visible[0].providerDiagnostics) || null,
       fetchedAt: new Date().toISOString(),
       events: visible
     });
