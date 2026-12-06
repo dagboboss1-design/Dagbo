@@ -37,6 +37,16 @@ for (const route of routes) {
   });
 }
 
+test('DUM identifies itself correctly and provides per-message read aloud', async ({ page }) => {
+  await page.goto('/ai.html', { waitUntil: 'domcontentloaded' });
+  const replies = await page.evaluate(() => [compose('Are you DUM?'), compose('What is your name?'), compose('How are you DUM?')]);
+  expect(replies[0]).toBe('I’m DUM, the DAGBO SIGNAL AI assistant.');
+  expect(replies[1]).toBe('I’m DUM, the DAGBO SIGNAL AI assistant.');
+  expect(replies[2]).toContain('I dey fine');
+  await page.evaluate(() => addMessage('ai', 'DUM read aloud test response.'));
+  await expect(page.locator('.chat-bubble.ai .dum-read-aloud').last()).toBeVisible();
+});
+
 test('TradingView chart exposes market and timeframe controls and persists selections', async ({ page }) => {
   await page.route('https://s3.tradingview.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await page.goto('/chart.html', { waitUntil: 'domcontentloaded' });
