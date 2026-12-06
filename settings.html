@@ -15,8 +15,9 @@
     try{
       var s = JSON.parse(localStorage.getItem('dagbo_settings')) || {};
       // Check if user manually set theme, otherwise use light
-      var dark = s.theme === 'dark';
+      var dark = s.theme !== 'light';
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-dum-theme',s.dumTheme||'midnight');
     }catch(e){}
   })();
 </script>
@@ -236,6 +237,7 @@
   function save() {
     localStorage.setItem(KEY, JSON.stringify(state));
     document.documentElement.setAttribute('data-dum-theme', state.dumTheme || 'midnight');
+    document.documentElement.style.setProperty('--dum-font-size',(Number(state.dumFontSize)||16)+'px');
     window.dispatchEvent(new Event('dagbo:settings-changed'));
     updateProfileUI();
   }
