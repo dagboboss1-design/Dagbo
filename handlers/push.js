@@ -418,9 +418,10 @@ module.exports = async function handler(req, res) {
           quotePair = walk(snapshot);
         } catch (_) {}
       }
-      const requestedStrategy = /\b(vwap|volume[ -]?weighted average price)\b/i.test(question) ? "vwap" :
-        /\b(smc|ict|smart money concepts?|inner circle trader)\b/i.test(question) ? "smc" :
-        /\btrend( following)?( strategy)?\b/i.test(question) ? "trend" : null;
+      const strategyCommand = /\b(use|run|apply|try|scan|find|look for|search for)\b/i.test(question);
+      const requestedStrategy = strategyCommand && /\b(vwap|volume[ -]?weighted average price)\b/i.test(question) ? "vwap" :
+        strategyCommand && /\b(smc|ict|smart money concepts?|inner circle trader)\b/i.test(question) ? "smc" :
+        strategyCommand && /\btrend( following)?( strategy)?\b/i.test(question) ? "trend" : null;
       let liveQuoteContext = "";
       let liveCandleContext = "";
       if (asksAnalysis && quotePair) {
@@ -433,7 +434,7 @@ module.exports = async function handler(req, res) {
           /\b(1d|daily|1 day)\b/i.test(question) ? "D" :
           /\b(1w|weekly|1 week)\b/i.test(question) ? "W" : snapshotTf;
         const timeframeMs = { "5":300000, "15":900000, "30":1800000, "60":3600000, "240":14400000, "D":86400000, "W":604800000 };
-        const minCandles = tf === "5" ? 30 : 60;
+        const minCandles = requestedStrategy ? 60 : (tf === "5" ? 30 : 60);
         try {
           const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace(/^https?:\/\//, "");
           const providerTf = tf === "D" ? "1day" : tf === "W" ? "1week" : tf;
