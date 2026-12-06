@@ -247,3 +247,30 @@ test("Journal TP/SL assessment fails closed on malformed trade data", () => {
   expect(evaluateTradeCandleHits({ direction: "WAIT", stopLoss: 95, takeProfit: 110 }, [], 1000).status).toBe("UNVERIFIABLE");
   expect(evaluateTradeCandleHits({ direction: "BUY", stopLoss: 0, takeProfit: 110 }, [], 1000).status).toBe("UNVERIFIABLE");
 });
+
+
+const aiRouting = require("../lib/ai-routing.js");
+
+test("DUM uses OpenAI as the default assistant and keeps Groq as a fallback", () => {
+  expect(aiRouting.chooseAIProvider("assistant")).toBe("openai");
+  expect(aiRouting.chooseAIProvider("boss1")).toBe("openai");
+  expect(aiRouting.chooseAIProvider("fast")).toBe("openai");
+  expect(aiRouting.getAIProviderOrder("openai", {
+    openai: true, groq: true, gemini: true, claude: true
+  })).toEqual(["openai", "groq", "gemini", "claude"]);
+});
+
+test("DUM keeps department-specific first-choice providers and falls back only to configured providers", () => {
+  expect(aiRouting.chooseAIProvider("signals")).toBe("claude");
+  expect(aiRouting.chooseAIProvider("journal")).toBe("openai");
+  expect(aiRouting.chooseAIProvider("news")).toBe("gemini");
+  expect(aiRouting.getAIProviderOrder("gemini", {
+    openai: true, groq: false, gemini: true, claude: false
+  })).toEqual(["gemini", "openai"]);
+});
+
+test("DUM provider routing safely returns no providers when none are configured", () => {
+  expect(aiRouting.getAIProviderOrder("openai", {
+    openai: false, groq: false, gemini: false, claude: false
+  })).toEqual([]);
+});
