@@ -591,6 +591,9 @@ function addMessage(role, text, imageUrl) {
     var rereadBtn = document.createElement("button"); rereadBtn.type = "button"; rereadBtn.textContent = "↻ Re-read"; rereadBtn.onclick = function(){ speak(text); };
     actions.appendChild(readBtn); actions.appendChild(rereadBtn); d.appendChild(actions);
   }
+  if (role === 'ai' && dumServerClockText && !/Lagos(?::| time:)/i.test(String(text))) {
+    var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);
+  }
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = time;
@@ -750,10 +753,13 @@ function speak(text) {
     var prefs = readSettings(), mode = prefs.dumVoice || 'calm';
     var clean = String(text).replace(/<[^>]*>/g, ' ');
     var u = new SpeechSynthesisUtterance(clean);
-    u.lang = 'en-NG'; u.rate = mode === 'calm' ? 0.88 : 0.96;
+    var languageMap={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'};
+    u.lang = languageMap[prefs.language||'en'] || 'en-NG'; u.rate = mode === 'calm' ? 0.88 : 0.96;
     u.pitch = mode === 'female' ? 1.18 : mode === 'male' ? 0.82 : mode === 'robot' ? 0.62 : 0.96;
     var voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    var english = voices.filter(function(v){ return /^en(-|_)/i.test(v.lang); });
+    var langPrefix=u.lang.split('-')[0].toLowerCase();
+    var languageVoices=voices.filter(function(v){ return String(v.lang||'').toLowerCase().indexOf(langPrefix)===0; });
+    var english = languageVoices.length ? languageVoices : voices.filter(function(v){ return /^en(-|_)/i.test(v.lang); });
     var wanted = mode === 'female' ? /female|woman|samantha|victoria|zira|aria/i : mode === 'male' ? /male|man|daniel|david|george/i : mode === 'pidgin' ? /nigeria|nigerian|en-ng/i : /natural|premium|enhanced/i;
     var chosen = english.find(function(v){ return wanted.test(v.name + ' ' + v.lang); });
     if (chosen) u.voice = chosen;
