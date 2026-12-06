@@ -230,7 +230,7 @@
     subscriptionPromise.then(function(subscription) {
       return fetch('/api/trades?action=close', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({deviceKey:getJournalDeviceKey(),subscription:subscription||undefined,tradeId:trade.serverTradeId,result:trade.result,pnl:Number(trade.pnl)||0})
+        body:JSON.stringify({deviceKey:getJournalDeviceKey(),subscription:subscription||undefined,tradeId:trade.serverTradeId,result:trade.result,pnl:Number(trade.pnl)||0,exit:Number.isFinite(Number(trade.exit))&&Number(trade.exit)>0?Number(trade.exit):undefined})
       }).then(function(response) {
         if (!response.ok) return response.json().then(function(data) {
           throw new Error(data.error || 'Server trade close sync failed');
