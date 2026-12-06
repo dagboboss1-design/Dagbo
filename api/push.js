@@ -231,6 +231,33 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    if (req.method === "POST" && action === "generate-image") {
+      const body = req.body || {};
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 900) : "";
+      if (!prompt) return res.status(400).json({ error: "Describe the image you want DUM to create." });
+      const key = process.env.OPENAI_API_KEY || process.env.OPEN_API_KEY;
+      if (!key) return res.status(503).json({ error: "Image creation is not configured. Add an OpenAI API key on the server." });
+      const rate = await checkAiRateLimit(req);
+      if (!rate.allowed) return res.status(429).json({ error: "DUM is receiving too many requests. Please wait before creating another image." });
+      const imageResponse = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-2", prompt: prompt, size: "1024x1024", quality: "medium", output_format: "jpeg" }),
+        signal: AbortSignal.timeout(50000)
+      });
+      const imageResult = await imageResponse.json();
+      if (!imageResponse.ok) {
+        const message = imageResult && imageResult.error && imageResult.error.message;
+        console.error("DUM image generation failed:", message || imageResponse.status);
+        return res.status(imageResponse.status === 429 ? 429 : 502).json({ error: message || "The image service could not create this image." });
+      }
+      const encoded = imageResult && imageResult.data && imageResult.data[0] && imageResult.data[0].b64_json;
+      if (typeof encoded !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+        return res.status(502).json({ error: "The image service returned no usable image." });
+      }
+      return res.status(200).json({ success: true, image: "data:image/jpeg;base64," + encoded, prompt: prompt });
+    }
+
     if (req.method === "GET" && action === "health") {
       const aiProviders = getConfiguredAIProviders();
       const checks = {
@@ -479,7 +506,7 @@ module.exports = async function handler(req, res) {
       const safeMarketContext = typeof marketContext === "string" ? marketContext.slice(0, 2500) : "";
       const safeName = typeof name === "string" ? name.replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 32) : "Oga";
       const safeMemory = typeof memory === "string" ? memory.replace(/[<>]/g, "").slice(0, 1800) : "";
-      const safeHistory = Array.isArray(history) ? history.slice(-10).filter(function(item) {
+      const safeHistory = Array.isArray(history) ? history.slice(-20).filter(function(item) {
         return item && (item.role === "user" || item.role === "assistant") &&
           typeof item.content === "string" && item.content.trim().length > 0;
       }).map(function(item) {
