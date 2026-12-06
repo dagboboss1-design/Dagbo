@@ -62,6 +62,31 @@ test('TradingView chart exposes market and timeframe controls and persists selec
   expect(widgetConfig.timezone).toBe('Africa/Lagos');
 });
 
+
+test('DUM can queue a TradingView market and timeframe command', async ({ page }) => {
+  await page.goto('/ai.html', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(() => compose('Switch chart to GBPUSD 30m'));
+  expect(result.type).toBe('chart-command');
+  const command = await page.evaluate(() => JSON.parse(localStorage.getItem('dagbo_chart_command')));
+  expect(command).toMatchObject({ pair: 'GBPUSD', interval: '30', source: 'DUM' });
+});
+
+test('TradingView chart applies a queued DUM command without changing its feed', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dagbo_chart_command', JSON.stringify({
+      id: 'test-command-1', pair: 'GBPUSD', interval: '30', source: 'DUM'
+    }));
+  });
+  await page.route('https://s3.tradingview.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.goto('/chart.html', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chartPair')).toHaveValue('GBPUSD');
+  await expect(page.locator('#chartTimeframes button[data-tf="30"]')).toHaveAttribute('aria-pressed', 'true');
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('dagbo_chart_state')));
+  expect(state).toMatchObject({ pair: 'GBPUSD', interval: '30', feed: 'TradingView' });
+  const result = await page.evaluate(() => JSON.parse(localStorage.getItem('dagbo_chart_command_result')));
+  expect(result.status).toBe('applied');
+});
+
 test('main navigation opens and exposes the app departments', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const menuButton = page.getByRole('button', { name: 'Open navigation' });
