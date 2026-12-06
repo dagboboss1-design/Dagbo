@@ -674,6 +674,11 @@ function addLessonMessage(lesson) {
   caption.style.cssText = 'font-size:11px;color:var(--dg-muted);margin-top:6px';
   figure.appendChild(caption);
   d.appendChild(figure);
+  if(dumServerClockText){var clockNode=document.createElement('span');clockNode.className='dum-answer-clock';clockNode.textContent=dumServerClockText;d.appendChild(clockNode);}
+  var actions=document.createElement('div');actions.className='dum-msg-actions';
+  var read=document.createElement('button');read.type='button';read.textContent='🔊 Read aloud';read.onclick=function(){speak(lesson.text);};
+  var reread=document.createElement('button');reread.type='button';reread.textContent='↻ Re-read';reread.onclick=function(){speak(lesson.text);};
+  actions.appendChild(read);actions.appendChild(reread);d.appendChild(actions);
   var timeNode = document.createElement('span');
   timeNode.className = 'chat-time';
   timeNode.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
