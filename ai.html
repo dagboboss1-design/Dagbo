@@ -592,7 +592,7 @@ function sendMessage() {
 
   setTimeout(function() {
     chatArea.removeChild(typing);
-    var reply = compose(text);
+    var reply = imageData ? { type: 'ai', query: text } : compose(text);
     if (reply && reply.type === 'lesson') {
       addLessonMessage(reply);
       if (getAutoRead()) speak(reply.text);
