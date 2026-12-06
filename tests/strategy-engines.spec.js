@@ -37,3 +37,28 @@ test("news event watch does not invent a direction without verified news", () =>
   expect(result.direction).toBe("NONE");
   expect(result.marketReactionConfirmed).toBe(false);
 });
+
+const hedgeCorrelation = require("../lib/hedge-correlation.js");
+
+test("hedge correlation matches identical return intervals, not just matching end timestamps", () => {
+  const start = Date.UTC(2026, 0, 1);
+  const full = [];
+  for (let i = 0; i < 40; i++) {
+    const price = 100 * Math.exp(i * 0.001 + Math.sin(i) * 0.002);
+    full.push({ datetime: new Date(start + i * 3600000).toISOString(), close: String(price) });
+  }
+  const withGap = full.filter((_, index) => index !== 12);
+  const a = hedgeCorrelation.returns(full);
+  const b = hedgeCorrelation.returns(withGap);
+  expect(hedgeCorrelation.correlation(a, b)).toBeCloseTo(1, 10);
+});
+
+test("hedge correlation refuses insufficient exact timestamp overlap", () => {
+  const start = Date.UTC(2026, 0, 1);
+  const a = [], b = [];
+  for (let i = 0; i < 20; i++) {
+    a.push({ fromTime: start + i * 3600000, toTime: start + (i + 1) * 3600000, value: i / 100 });
+    b.push({ fromTime: start + (i + 1) * 3600000, toTime: start + (i + 2) * 3600000, value: i / 100 });
+  }
+  expect(hedgeCorrelation.correlation(a, b)).toBeNull();
+});
