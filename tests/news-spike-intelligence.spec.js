@@ -46,6 +46,11 @@ test("economic surprise refuses to estimate without a historical baseline", () =
   expect(engine.economicSurprise(3.2, 2.5, 0.2).direction).toBe("BULLISH");
 });
 
+test("economic surprise does not treat blank actual or forecast as numeric zero", () => {
+  expect(engine.economicSurprise("", "2.5", 0.2).available).toBe(false);
+  expect(engine.economicSurprise("3.2", "", 0.2).available).toBe(false);
+});
+
 test("headline classification maps central-bank news to affected assets without inventing direction", () => {
   const result = engine.analyzeHeadline({ title: "Federal Reserve signals surprise interest rate decision" });
   expect(result.currency).toBe("USD");
