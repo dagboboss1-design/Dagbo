@@ -45,3 +45,27 @@ test("economic surprise refuses to estimate without a historical baseline", () =
   expect(engine.economicSurprise(3.2, 2.5, null).available).toBe(false);
   expect(engine.economicSurprise(3.2, 2.5, 0.2).direction).toBe("BULLISH");
 });
+
+test("headline classification maps central-bank news to affected assets without inventing direction", () => {
+  const result = engine.analyzeHeadline({ title: "Federal Reserve signals surprise interest rate decision" });
+  expect(result.currency).toBe("USD");
+  expect(result.mappedAssets).toContain("XAUUSD");
+  expect(result.mappedAssets).toContain("US100");
+  expect(result.eventCategory).toBe("CENTRAL_BANK");
+  expect(result.headlineImpactScore).toBeGreaterThanOrEqual(90);
+  expect(result.direction).toBe("UNKNOWN");
+  expect(result.spikeStatus).toBe("WAITING_FOR_MARKET_CONFIRMATION");
+});
+
+test("AUD and CHF news map to their own supported forex pairs", () => {
+  expect(engine.analyzeHeadline({ title: "RBA policy decision", currency: "AUD" }).mappedAssets)
+    .toEqual(["AUDUSD"]);
+  expect(engine.analyzeHeadline({ title: "SNB policy decision", currency: "CHF" }).mappedAssets)
+    .toEqual(["USDCHF"]);
+});
+
+test("headline impact score is explicitly not a spike probability", () => {
+  const result = engine.analyzeHeadline({ title: "Gold and Bitcoin market update" });
+  expect(result.scoreType).toBe("HEADLINE_IMPACT_SCORE_NOT_SPIKE_PROBABILITY");
+  expect(result.direction).toBe("UNKNOWN");
+});
