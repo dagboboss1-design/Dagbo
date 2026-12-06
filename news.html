@@ -98,16 +98,25 @@ body{background:#050b14!important;color:#edf4ff!important}
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <div class="dg-section" style="margin-top:0">Monitored News Spike Pairs</div>
-      <span class="news-scan-status">4 PAIRS</span>
+      <div class="dg-section" style="margin-top:0">Independent News Spike Department</div>
+      <span class="news-scan-status" id="newsSpikeStatus">CONNECTING</span>
     </div>
+    <p class="dg-muted" style="font-size:12px;line-height:1.5">This scanner runs independently of scalping, intraday, swing and position strategies. It reads breaking market headlines, classifies event impact, maps affected instruments, stores a 30-day deduplicated history and sends news alerts. Headline impact is not a price-spike probability or a buy/sell signal.</p>
+    <div id="newsSpikeHistory" class="news-intel-grid" aria-live="polite">
+      <div class="news-intel-item"><b>Waiting for independent news scan</b><small>News history will appear when the scheduled monitor receives a fresh, relevant headline.</small></div>
+    </div>
+    <div class="news-intel-meta" id="newsSpikeMeta">Independent scanner · Headline impact · Asset mapping · Redis history · Push notifications</div>
+    <button id="refreshNewsSpikes" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh news spike history</button>
+  </section>
+  <section class="dg-card" style="margin:18px 0;padding:16px">
+    <div class="dg-section" style="margin-top:0">News-to-Market Asset Universe</div>
     <div class="news-scanner">
-      <div class="news-scan-row"><b>🪙 XAUUSD · Gold</b><span class="news-scan-status">News events only</span></div>
-      <div class="news-scan-row"><b>💱 GBPUSD</b><span class="news-scan-status">News events only</span></div>
-      <div class="news-scan-row"><b>💱 GBPJPY</b><span class="news-scan-status">News events only</span></div>
-      <div class="news-scan-row"><b>💱 EURUSD</b><span class="news-scan-status">News events only</span></div>
+      <div class="news-scan-row"><b>Forex</b><span class="news-scan-status">EURUSD · GBPUSD · USDJPY · GBPJPY · AUDUSD · USDCHF</span></div>
+      <div class="news-scan-row"><b>Metals</b><span class="news-scan-status">XAUUSD · XAGUSD</span></div>
+      <div class="news-scan-row"><b>Indices</b><span class="news-scan-status">US30 · US100 · US500</span></div>
+      <div class="news-scan-row"><b>Crypto</b><span class="news-scan-status">BTCUSD · ETHUSD</span></div>
     </div>
-    <p class="dg-muted" style="font-size:11px;line-height:1.5;margin-bottom:0">This department monitors high-impact news reactions for these four instruments. It is not a full technical scanner.</p>
+    <p class="dg-muted" style="font-size:11px;line-height:1.5;margin-bottom:0">This is the event-to-asset mapping universe. Live price confirmation is shown only when the relevant market data source is available.</p>
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -310,6 +319,56 @@ body{background:#050b14!important;color:#edf4ff!important}
     return node;
   }
 
+  function loadNewsSpikeHistory() {
+    var status = document.getElementById('newsSpikeStatus');
+    var target = document.getElementById('newsSpikeHistory');
+    var meta = document.getElementById('newsSpikeMeta');
+    if (!status || !target) return;
+    fetch('/api/news-spikes', { cache: 'no-store' })
+      .then(function(res) {
+        if (!res.ok) throw new Error('News spike service unavailable (' + res.status + ')');
+        return res.json();
+      })
+      .then(function(data) {
+        target.replaceChildren();
+        if (!data.success || !data.available || !Array.isArray(data.history) || !data.history.length) {
+          status.textContent = data.degraded ? 'DEGRADED' : 'WAITING FOR HEADLINES';
+          target.appendChild(intelNode('div', 'news-intel-item',
+            data.reason === 'redis-not-configured' ? 'News history storage is not configured.' :
+            'No fresh, mapped breaking-news headlines have been stored yet. This is not a NO-TRADE result; the scanner is waiting for news.'));
+          meta.textContent = 'Independent scanner · ' + (data.reason || 'No stored headline history');
+          return;
+        }
+        status.textContent = 'INDEPENDENT SCAN READY';
+        data.history.slice(0, 8).forEach(function(item) {
+          var card = intelNode('article', 'news-intel-item');
+          card.appendChild(intelNode('b', '', item.title || 'Market headline'));
+          card.appendChild(intelNode('small', '', (item.source || 'News source') + ' · ' +
+            (item.eventCategory || 'MARKET NEWS') + ' · ' + (item.currency || 'UNMAPPED')));
+          card.appendChild(intelNode('div', 'news-intel-value',
+            (item.impactBand || 'GENERAL') + ' · ' + (Number(item.headlineImpactScore) || 0) + '/100 headline impact'));
+          card.appendChild(intelNode('small', '', 'Affected markets: ' + item.mappedAssets.join(', ')));
+          card.appendChild(intelNode('small', '', 'Direction: UNKNOWN · Spike confirmation: WAITING FOR MARKET DATA'));
+          if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
+            new Date(item.publishedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })));
+          if (item.url && /^https?:\\/\\//i.test(item.url)) {
+            var link = intelNode('a', '', 'Read original report');
+            link.href = item.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            card.appendChild(link);
+          }
+          target.appendChild(card);
+        });
+        meta.textContent = 'Engine: ' + data.engine + ' v' + data.engineVersion +
+          ' · Showing ' + data.history.length + ' stored headline records · Impact score is not a spike probability';
+      })
+      .catch(function(error) {
+        status.textContent = 'SERVICE UNAVAILABLE';
+        target.replaceChildren(intelNode('div', 'news-intel-item', error.message));
+      });
+  }
+
   function loadIntelligence() {
     var status = document.getElementById('newsIntelStatus');
     var summary = document.getElementById('newsIntelSummary');
@@ -343,7 +402,7 @@ body{background:#050b14!important;color:#edf4ff!important}
           card.appendChild(intelNode('span', dirClass, '30M BIAS · ' + direction));
           card.appendChild(intelNode('div', 'news-intel-value', item.spikeLikelihood || 'INSUFFICIENT DATA'));
           card.appendChild(intelNode('small', '', 'Evidence score: ' +
-            (Number.isFinite(Number(item.spikeScore)) ? item.spikeScore + '/100' : 'unavailable') +
+            (item.spikeScore !== null && item.spikeScore !== undefined && item.spikeScore !== '' && Number.isFinite(Number(item.spikeScore)) ? item.spikeScore + '/100' : 'unavailable') +
             ' · Evidence coverage: ' + (Number(item.spikeCoveragePct) || 0) + '%' +
             ' · ' + (item.spikeStatus || 'INSUFFICIENT EVIDENCE')));
           card.appendChild(intelNode('small', '', 'Spike checks: ' + item.spikeConfirmations + '/' + item.spikeAvailableChecks +
@@ -450,8 +509,11 @@ body{background:#050b14!important;color:#edf4ff!important}
 
 
   document.getElementById('refreshIntel').addEventListener('click', loadIntelligence);
+  document.getElementById('refreshNewsSpikes').addEventListener('click', loadNewsSpikeHistory);
   loadIntelligence();
+  loadNewsSpikeHistory();
   setInterval(loadIntelligence, 60000);
+  setInterval(loadNewsSpikeHistory, 60000);
   document.getElementById('refreshCalendar').addEventListener('click', loadCalendar);
   document.getElementById('openNewsAI').addEventListener('click', function(){ localStorage.setItem('dagbo_news_prefill','Explain the latest market-moving news and identify potentially affected forex pairs, metals, indices and crypto markets. Separate confirmed facts from possible market reactions.'); localStorage.setItem('dagbo_ai_task','news'); window.location.href='ai.html'; });
   loadCalendar();
