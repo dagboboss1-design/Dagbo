@@ -214,3 +214,11 @@ textarea.dg-input{min-height:110px;resize:vertical}
 .dg-chip.is-active,.dg-chip[aria-pressed="true"]{background:#55585d;color:#fff;box-shadow:none}
 .dg-seg__in:checked+.dg-seg__lb{box-shadow:none}
 .dg-stat{box-shadow:none;border:1px solid var(--dg-line);border-radius:12px}
+
+
+/* DUM theme accents */
+:root[data-accent="midnight"]{--dum-accent-a:#3478f6;--dum-accent-b:#7650e8}
+:root[data-accent="purple"]{--dum-accent-a:#7c3aed;--dum-accent-b:#c026d3;--dg-blue:#7c3aed;--dg-blue-ink:#9b72ff;--dg-blue-soft:rgba(124,58,237,.16)}
+:root[data-accent="ocean"]{--dum-accent-a:#087ea4;--dum-accent-b:#2563eb;--dg-blue:#087ea4;--dg-blue-ink:#38bdf8;--dg-blue-soft:rgba(8,126,164,.16)}
+:root[data-accent="naija"]{--dum-accent-a:#087f45;--dum-accent-b:#16a34a;--dg-blue:#087f45;--dg-blue-ink:#22c55e;--dg-blue-soft:rgba(8,127,69,.16)}
+:root[data-accent="midnight"] .dg-btn--primary,:root[data-accent="purple"] .dg-btn--primary,:root[data-accent="ocean"] .dg-btn--primary,:root[data-accent="naija"] .dg-btn--primary{background:var(--dum-accent-a);color:#fff}
