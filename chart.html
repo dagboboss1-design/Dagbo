@@ -21,7 +21,7 @@ body{min-height:100dvh;background:#000}
 .chart-bottom a.active,.chart-bottom a.active .nav-icon{color:#fff}
 .chart-bottom .boss-icon{font-size:29px}
 .chart-clock{margin-left:auto;white-space:nowrap;padding:0 10px 0 12px;color:#aeb0b8;font-size:15px;font-variant-numeric:tabular-nums}
-@media(max-width:420px){.chart-bottom a{min-width:66px}.chart-clock{font-size:12px;padding-left:5px;padding-right:3px}}
+@media(max-width:420px){.chart-bottom a{min-width:58px}.chart-bottom a .nav-icon{font-size:23px}.chart-clock{font-size:11px;padding-left:4px;padding-right:2px}}
 </style>
 </head>
 <body>
@@ -31,10 +31,10 @@ body{min-height:100dvh;background:#000}
   </div>
 </div>
 <nav class="chart-bottom" aria-label="Main navigation">
-<a href="news.html"><span class="nav-icon">▤</span>News</a>
+<a href="chart.html" class="active"><span class="nav-icon">▥</span>Chart</a>\n<a href="news.html"><span class="nav-icon">▤</span>News</a>
 <a href="boss1.html"><span class="nav-icon boss-icon">👑</span>BOSS1</a>
 <a href="journal.html"><span class="nav-icon">✎</span>Journal</a>
-<a href="ai.html" class="active"><span class="nav-icon">✦</span>AI</a>
+<a href="ai.html"><span class="nav-icon">✦</span>AI</a>
 <span class="chart-clock" id="chart-clock">--:--:-- UTC+1</span>
 </nav>
 <script>
@@ -57,9 +57,11 @@ body{min-height:100dvh;background:#000}
     return symbols[pair]?pair:null;
   }
   function normalizeInterval(value){
-    var raw=String(value==null?'':value).trim().toUpperCase().replace(/\s+/g,'');
+    var original=String(value==null?'':value).trim();
+    var raw=original.toUpperCase().replace(/\s+/g,'');
     if(!raw)return null;
-    if(/^(MN1|1MO|1MONTH|MONTHLY)$/.test(raw))return 'M';
+    if(original==='1M'||/^(MN1|1MO|1MONTH|MONTHLY)$/.test(raw))return 'M';
+    if(original==='1m')return '1';
     if(/^(W1|1W|1WK|1WEEK|WEEKLY)$/.test(raw))return 'W';
     if(/^(D1|1D|1DAY|DAILY)$/.test(raw))return 'D';
     var match=raw.match(/^(\d+)(M|MIN|MINUTE|H|HR|HOUR|D|DAY|W|WK|WEEK)?$/);
@@ -68,7 +70,7 @@ body{min-height:100dvh;background:#000}
     if(unit==='H'||unit==='HR'||unit==='HOUR')amount*=60;
     else if(unit==='D'||unit==='DAY')return 'D';
     else if(unit==='W'||unit==='WK'||unit==='WEEK')return 'W';
-    else if(unit==='M'&&amount===1)return '1';
+    else if(unit==='M'&&amount===1)return 'M';
     if([1,2,3,5,10,15,30,45,60,120,240].indexOf(amount)>=0)return String(amount);
     return null;
   }
