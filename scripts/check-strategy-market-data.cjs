@@ -33,7 +33,7 @@ const MARKETS = [
 
 function canonicalTimeframe(value) {
   const key = String(value || "").toLowerCase();
-  if (key === "5") return "5";
+  if (key === "5" || key === "5m") return "5";
   if (key === "15") return "15m";
   if (key === "30") return "30m";
   if (key === "60") return "1h";
