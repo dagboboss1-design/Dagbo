@@ -25,7 +25,7 @@ for (const [expected, examples] of templates) {
   }
 }
 const prompt = buildDumSystemPrompt("Oga", "assistant");
-for (const required of ["Your name is DUM", "Never fabricate", "NO TRADE", "uploaded image", "deployment completed"]) {
+for (const required of ["Your name is DUM", "Never fabricate", "NO TRADE", "uploaded image", "production deployment"]) {
   assert.ok(prompt.includes(required), "Missing brain rule: " + required);
 }
 assert.equal(count, 1000);
