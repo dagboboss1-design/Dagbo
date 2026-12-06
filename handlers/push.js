@@ -94,10 +94,27 @@ const aiRouting = require("../lib/ai-routing.js");
 const chooseAIProvider = aiRouting.chooseAIProvider;
 const getAIProviderOrder = aiRouting.getAIProviderOrder;
 
+function normalizeProviderConversation(messages) {
+  // Anthropic and Gemini require alternating user/model turns and a user-first conversation.
+  // Drop leading assistant history, then merge adjacent turns with the same role.
+  const turns = [];
+  (Array.isArray(messages) ? messages : []).forEach(function(message) {
+    if (!message || message.role === "system") return;
+    const role = message.role === "assistant" ? "assistant" : "user";
+    const content = typeof message.content === "string" ? message.content.trim() : "";
+    if (!content) return;
+    const previous = turns[turns.length - 1];
+    if (previous && previous.role === role) previous.content += "\n\n" + content;
+    else turns.push({ role: role, content: content });
+  });
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  return turns;
+}
+
 async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
   const outputLimit = Number.isInteger(maxTokens) ? Math.max(60, Math.min(500, maxTokens)) : 500;
   const systemMessage = messages.find(function(m) { return m.role === "system"; });
-  const conversation = messages.filter(function(m) { return m.role !== "system"; });
+  const conversation = normalizeProviderConversation(messages);
   let url, headers = { "Content-Type": "application/json" }, body, model;
 
   if (provider === "openai") {
