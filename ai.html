@@ -697,10 +697,41 @@ function addLessonMessage(lesson) {
   window.scrollTo({ top: document.body.scrollHeight, behavior:'smooth' });
 }
 
+function handleDumChartCommand(text) {
+  var raw = String(text || '').trim();
+  if (!/^DUM\\b/i.test(raw)) return false;
+  var symbols = ['XAUUSD','GOLD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','BTCUSD','ETHUSD','US30','US100','NAS100','US500'];
+  var upper = raw.toUpperCase();
+  var pair = symbols.find(function(symbol){ return new RegExp('\\\\b'+symbol+'\\\\b').test(upper); });
+  if (pair === 'GOLD') pair = 'XAUUSD';
+  var tfMatch = upper.match(/\\b(1|2|3|5|10|15|30|45|60|120|240|D|W|M)\\s*(M|MIN|H|HR|D|W)?\\b/);
+  if (!pair || !tfMatch) {
+    addMessage('ai', 'I can control the chart when you include a supported market and timeframe. Example: “DUM, open GBPJPY 30M.”');
+    return true;
+  }
+  var suffix = (tfMatch[2] || '').toUpperCase();
+  var timeframe = suffix === 'H' || suffix === 'HR' ? String(Number(tfMatch[1]) * 60) + 'm' :
+    suffix === 'D' || tfMatch[1] === 'D' ? '1D' :
+    suffix === 'W' || tfMatch[1] === 'W' ? '1W' :
+    suffix === 'M' || tfMatch[1] === 'M' ? '1M' : tfMatch[1] + 'm';
+  try {
+    localStorage.setItem('dagbo_chart_state', JSON.stringify({pair:pair, timeframe:timeframe, source:'DUM', updatedAt:new Date().toISOString()}));
+    localStorage.setItem('dagbo_chart_pinned_pair', pair);
+    localStorage.setItem('dagbo_dum_chart_command', JSON.stringify({command:raw, pair:pair, timeframe:timeframe, createdAt:new Date().toISOString()}));
+  } catch (e) {
+    addMessage('ai', 'I could not save the chart selection on this device. Please allow site storage and try again.');
+    return true;
+  }
+  addMessage('ai', 'Opening ' + pair + ' on ' + timeframe + ' in your Chart page. I can switch the chart market and timeframe; native drawing and direct reading of the embedded TradingView chart are not connected yet, so I will not pretend I have scanned or drawn on it.');
+  setTimeout(function(){ window.location.href = 'chart.html'; }, 450);
+  return true;
+}
+
 function sendMessage() {
   var text = chatInput.value.trim();
   var imageData = pendingDumImage;
   if (!text && !imageData) return;
+  if (!imageData && handleDumChartCommand(text)) { chatInput.value = ''; return; }
   if (!text && imageData) text = 'Please analyse this image and explain what is visible. If it is a chart, identify the market and timeframe only when legible, and separate visual observations from verified live data.';
   chatInput.value = '';
   pendingDumImage = null;
