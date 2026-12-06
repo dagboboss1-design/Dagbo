@@ -422,6 +422,17 @@ function askAI(userQ){
               var chart = JSON.parse(localStorage.getItem('dagbo_chart_state') || '{}');
               return JSON.stringify({ savedAt: new Date().toISOString(), chart: chart, timeframes: saved }).slice(0, 2500);
             } catch(e) { return ''; }
+          })(),
+          chartSnapshot: (function(){
+            try {
+              var snapshot = JSON.parse(localStorage.getItem('dagbo_chart_candle_snapshot') || 'null');
+              if (!snapshot || !Array.isArray(snapshot.candles)) return null;
+              return snapshot;
+            } catch(e) { return null; }
+          })(),
+          chartDrawings: (function(){
+            try { return String(localStorage.getItem('dagbo_chart_drawing_notes') || '').slice(0, 2500); }
+            catch(e) { return ''; }
           })()
         })
       });
