@@ -37,6 +37,21 @@ for (const route of routes) {
   });
 }
 
+test('TradingView chart exposes market and timeframe controls and persists selections', async ({ page }) => {
+  await page.route('https://s3.tradingview.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.goto('/chart.html', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chartPair')).toBeVisible();
+  await expect(page.locator('#chartTimeframes button')).toHaveCount(7);
+  await page.locator('#chartPair').selectOption('EURUSD');
+  await page.locator('#chartTimeframes button[data-tf="30"]').click();
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('dagbo_chart_state')));
+  expect(state).toMatchObject({ pair: 'EURUSD', interval: '30' });
+  const widgetConfig = await page.locator('#tradingview_chart script').evaluate(el => JSON.parse(el.textContent));
+  expect(widgetConfig.symbol).toBe('OANDA:EURUSD');
+  expect(widgetConfig.interval).toBe('30');
+  expect(widgetConfig.timezone).toBe('Africa/Lagos');
+});
+
 test('main navigation opens and exposes the app departments', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const menuButton = page.getByRole('button', { name: 'Open navigation' });
