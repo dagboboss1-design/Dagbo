@@ -699,12 +699,12 @@ function addLessonMessage(lesson) {
 
 function handleDumChartCommand(text) {
   var raw = String(text || '').trim();
-  if (!/^DUM\\b/i.test(raw)) return false;
+  if (!/^DUM\b/i.test(raw)) return false;
   var symbols = ['XAUUSD','GOLD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','BTCUSD','ETHUSD','US30','US100','NAS100','US500'];
   var upper = raw.toUpperCase();
-  var pair = symbols.find(function(symbol){ return new RegExp('\\\\b'+symbol+'\\\\b').test(upper); });
+  var pair = symbols.find(function(symbol){ return new RegExp('\\b'+symbol+'\\b').test(upper); });
   if (pair === 'GOLD') pair = 'XAUUSD';
-  var tfMatch = upper.match(/\\b(1|2|3|5|10|15|30|45|60|120|240|D|W|M)\\s*(M|MIN|H|HR|D|W)?\\b/);
+  var tfMatch = upper.match(/\b(1|2|3|5|10|15|30|45|60|120|240|D|W|M)\s*(M|MIN|H|HR|D|W)?\b/);
   if (!pair || !tfMatch) {
     addMessage('ai', 'I can control the chart when you include a supported market and timeframe. Example: “DUM, open GBPJPY 30M.”');
     return true;
