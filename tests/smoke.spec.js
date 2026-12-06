@@ -164,3 +164,26 @@ test("News department displays independent 5M market spike scan separately from 
   await expect(page.getByText(/Entry 1\.08 · SL 1\.07 · TP1 1\.09/)).toBeVisible();
   await expect(page.getByText(/Direction: UNKNOWN until verified market reaction confirms it/)).toBeVisible();
 });
+
+test("Sentry initializes once on every app page and captures a verification exception", async ({ page, baseURL }) => {
+  await page.route("https://browser.sentry-cdn.com/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.Sentry={client:null,init:function(options){window.__SENTRY_INIT_COUNT__=(window.__SENTRY_INIT_COUNT__||0)+1;window.__SENTRY_OPTIONS__=options;this.client={};},getClient:function(){return this.client;},captureException:function(){window.__SENTRY_CAPTURE_COUNT__=(window.__SENTRY_CAPTURE_COUNT__||0)+1;}};"
+  }));
+
+  for (const route of routes) {
+    await page.goto(new URL(route + (route === "/" ? "?sentry_test=1" : ""), baseURL).toString(), { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.evaluate(() => window.__DAGBO_SENTRY_READY__ === true)).toBe(true);
+    const result = await page.evaluate(() => ({
+      initCount: window.__SENTRY_INIT_COUNT__ || 0,
+      dsn: window.__SENTRY_OPTIONS__ && window.__SENTRY_OPTIONS__.dsn,
+      sendDefaultPii: window.__SENTRY_OPTIONS__ && window.__SENTRY_OPTIONS__.sendDefaultPii,
+      captures: window.__SENTRY_CAPTURE_COUNT__ || 0
+    }));
+    expect(result.initCount, "Sentry must initialize exactly once on " + route).toBe(1);
+    expect(result.dsn).toContain("sentry.io/4512551139082240");
+    expect(result.sendDefaultPii).toBe(false);
+    if (route === "/") expect(result.captures).toBe(1);
+  }
+});
