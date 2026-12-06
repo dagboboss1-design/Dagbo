@@ -491,7 +491,7 @@ function askAI(userQ, imageData){
           image: imageData || null,
           task: (function(){ try { return localStorage.getItem('dagbo_ai_task') || 'assistant'; } catch(e) { return 'assistant'; } })(),
           name: name,
-          memory: (function(){ try { var settings = JSON.parse(localStorage.getItem("dagbo_settings") || "{}"); return String(settings.dumMemory || "").slice(0,1800); } catch(e) { return ""; } })(),
+          memory: (function(){ try { var settings = JSON.parse(localStorage.getItem("dagbo_settings") || "{}"); var languages={en:"English",pidgin:"Nigerian Pidgin",yo:"Yoruba",ig:"Igbo",ha:"Hausa"}; var parts=["Preferred response language: "+(languages[settings.language]||"English"),"Preferred voice: "+(settings.dumVoice||"calm"),"Preferred theme: "+(settings.dumTheme||"midnight"),"Preferred text size: "+(Number(settings.dumFontSize)||16)+"px"]; if(settings.dumMemory)parts.push("User-written memory: "+String(settings.dumMemory)); return parts.join(". ").slice(0,1800); } catch(e) { return ""; } })(),
           history: _hist.slice(-21, -1).map(function(item){ return { role: item.role === 'me' ? 'user' : 'assistant', content: item.text }; }),
           subscription: subscription,
           marketContext: (function(){
