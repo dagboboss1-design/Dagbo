@@ -48,24 +48,48 @@ body{min-height:100dvh;background:#000}
     BTCUSD:'BINANCE:BTCUSDT',ETHUSD:'BINANCE:ETHUSDT',
     US30:'TVC:DJI',US100:'NASDAQ:NDX',NAS100:'NASDAQ:NDX',US500:'SP:SPX'
   };
-  var selected='XAGUSD';
+  var selected='XAUUSD';
   var interval='30';
+  function normalizePair(value){
+    var pair=String(value||'').trim().toUpperCase();
+    if(pair==='GOLD')pair='XAUUSD';
+    if(pair==='SILVER')pair='XAGUSD';
+    return symbols[pair]?pair:null;
+  }
+  function normalizeInterval(value){
+    var raw=String(value==null?'':value).trim().toUpperCase().replace(/\s+/g,'');
+    if(!raw)return null;
+    if(/^(MN1|1MO|1MONTH|MONTHLY)$/.test(raw))return 'M';
+    if(/^(W1|1W|1WK|1WEEK|WEEKLY)$/.test(raw))return 'W';
+    if(/^(D1|1D|1DAY|DAILY)$/.test(raw))return 'D';
+    var match=raw.match(/^(\d+)(M|MIN|MINUTE|H|HR|HOUR|D|DAY|W|WK|WEEK)?$/);
+    if(!match)return null;
+    var amount=Number(match[1]),unit=match[2]||'';
+    if(unit==='H'||unit==='HR'||unit==='HOUR')amount*=60;
+    else if(unit==='D'||unit==='DAY')return 'D';
+    else if(unit==='W'||unit==='WK'||unit==='WEEK')return 'W';
+    else if(unit==='M'&&amount===1)return '1';
+    if([1,2,3,5,10,15,30,45,60,120,240].indexOf(amount)>=0)return String(amount);
+    return null;
+  }
   try{
     var saved=JSON.parse(localStorage.getItem('dagbo_chart_state')||'{}');
-    if(saved&&saved.pair&&symbols[String(saved.pair).toUpperCase()])selected=String(saved.pair).toUpperCase();
-    var savedInterval=saved&&(saved.timeframe||saved.interval||saved.timeFrame);
-    if(savedInterval){
-      var match=String(savedInterval).toLowerCase().match(/^(\d+)(m|min|h|d|w)?$/);
-      if(match)interval=match[2]==='h'?String(Number(match[1])*60):match[2]==='d'?'D':match[2]==='w'?'W':match[1];
-    }
-    var pinned=localStorage.getItem('dagbo_chart_pinned_pair');
-    if(pinned&&symbols[String(pinned).toUpperCase()])selected=String(pinned).toUpperCase();
+    var dumRequest=JSON.parse(localStorage.getItem('dagbo_dum_chart_command')||'null');
+    // A fresh DUM request takes priority over older pinned preferences.
+    var preferredPair=normalizePair(dumRequest&&dumRequest.pair)||normalizePair(saved&&saved.pair)||normalizePair(localStorage.getItem('dagbo_chart_pinned_pair'));
+    if(preferredPair)selected=preferredPair;
+    var preferredInterval=normalizeInterval(dumRequest&&dumRequest.timeframe)||normalizeInterval(saved&&(saved.timeframe||saved.interval||saved.timeFrame));
+    if(preferredInterval)interval=preferredInterval;
   }catch(e){}
+  // User pair preferences are defaults only; never override an explicit chart/DUM selection.
   try{
-    var settings=JSON.parse(localStorage.getItem('dagbo_settings')||'{}');
-    var pairs=Array.isArray(settings.pairs)?settings.pairs:[];
-    var normalized=pairs.map(function(p){return String(p||'').toUpperCase()==='GOLD'?'XAUUSD':String(p||'').toUpperCase();});
-    if(normalized.length&&normalized.indexOf(selected)<0)selected=normalized.indexOf('XAUUSD')>=0?'XAUUSD':normalized[0];
+    var hasExplicitSelection=!!localStorage.getItem('dagbo_dum_chart_command')||!!localStorage.getItem('dagbo_chart_state');
+    if(!hasExplicitSelection){
+      var settings=JSON.parse(localStorage.getItem('dagbo_settings')||'{}');
+      var pairs=Array.isArray(settings.pairs)?settings.pairs:[];
+      var preferred=pairs.map(normalizePair).filter(Boolean);
+      if(preferred.length)selected=preferred[0];
+    }
   }catch(e){}
   var container=document.querySelector('#tv-full-chart .tradingview-widget-container');
   var script=document.createElement('script');
