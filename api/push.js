@@ -2,7 +2,7 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
-const { getForexMarketStatus, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus } = require("../lib/market-hours.js");
+const { getForexMarketStatus, isForexWeekendQuestion, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus, formatForexSundayGuidance } = require("../lib/market-hours.js");
 
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
 const aiRateFallback = new Map();
@@ -377,6 +377,14 @@ module.exports = async function handler(req, res) {
           success: true,
           answer: formatCurrentTime(now),
           currentTime: { utc: now.toISOString(), timeZone: "Africa/Lagos" }
+        });
+      }
+      if (isForexWeekendQuestion(question)) {
+        const now = new Date();
+        return res.status(200).json({
+          success: true,
+          answer: formatForexSundayGuidance(now),
+          marketStatus: getForexMarketStatus(now)
         });
       }
       if (isMarketHoursQuestion(question)) {
