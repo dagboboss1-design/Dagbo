@@ -11,11 +11,17 @@
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;padding:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#000;color:#fff}
-body{min-height:100dvh}
-#tv-full-chart{position:fixed;inset:0 0 72px;width:100%;height:calc(100dvh - 72px);background:#000}
+body{min-height:100dvh;background:#000}
+#tv-full-chart{position:fixed;inset:0 0 76px;width:100%;height:calc(100dvh - 76px);background:#000}
 #tv-full-chart .tradingview-widget-container,#tv-full-chart .tradingview-widget-container__widget{width:100%;height:100%}
-#tv-full-chart iframe{width:100%!important;height:100%!important;border:0!important}
-.dg-tabbar{position:fixed!important;left:0;right:0;bottom:0;z-index:50;background:#000!important;border-top:1px solid #252525!important}
+#tv-full-chart iframe{display:block;width:100%!important;height:100%!important;border:0!important}
+.chart-bottom{position:fixed;left:0;right:0;bottom:0;height:76px;z-index:50;display:flex;align-items:center;gap:0;padding:5px 8px max(5px,env(safe-area-inset-bottom));background:#000;border-top:1px solid #252525;color:#aaa;overflow:hidden}
+.chart-bottom a{flex:0 0 auto;min-width:78px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#aaa;text-decoration:none;font-size:13px;font-weight:600}
+.chart-bottom .nav-icon{font-size:26px;line-height:1.1;color:#c5c5c9}
+.chart-bottom a.active,.chart-bottom a.active .nav-icon{color:#fff}
+.chart-bottom .boss-icon{font-size:29px}
+.chart-clock{margin-left:auto;white-space:nowrap;padding:0 10px 0 12px;color:#aeb0b8;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.chart-bottom a{min-width:66px}.chart-clock{font-size:12px;padding-left:5px;padding-right:3px}}
 </style>
 </head>
 <body>
@@ -24,14 +30,12 @@ body{min-height:100dvh}
     <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
   </div>
 </div>
-<nav class="dg-tabbar" aria-label="Main">
-<a class="dg-tab" href="index.html"><span class="dg-tab__icon">◈</span>Home</a>
-<a class="dg-tab" href="signals.html"><span class="dg-tab__icon">⚡︎</span>Signals</a>
-<a class="dg-tab" aria-current="page" href="chart.html"><span class="dg-tab__icon">▥</span>Chart</a>
-<a class="dg-tab" href="news.html"><span class="dg-tab__icon">📰</span>News</a>
-<a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a>
-<a class="dg-tab" href="journal.html"><span class="dg-tab__icon">✎</span>Journal</a>
-<a class="dg-tab" href="ai.html"><span class="dg-tab__icon">✦</span>AI</a>
+<nav class="chart-bottom" aria-label="Main navigation">
+<a href="news.html"><span class="nav-icon">▤</span>News</a>
+<a href="boss1.html"><span class="nav-icon boss-icon">👑</span>BOSS1</a>
+<a href="journal.html"><span class="nav-icon">✎</span>Journal</a>
+<a href="ai.html" class="active"><span class="nav-icon">✦</span>AI</a>
+<span class="chart-clock" id="chart-clock">--:--:-- UTC+1</span>
 </nav>
 <script>
 (function(){
@@ -92,6 +96,14 @@ body{min-height:100dvh}
     support_host:'https://www.tradingview.com'
   });
   container.appendChild(script);
+  function updateClock(){
+    var now=new Date();
+    var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+    var node=document.getElementById('chart-clock');
+    if(node)node.textContent=parts+' UTC+1';
+  }
+  updateClock();
+  setInterval(updateClock,1000);
 })();
 </script>
 <script src="pwa.js" defer></script>
