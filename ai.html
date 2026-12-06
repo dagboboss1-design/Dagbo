@@ -13,11 +13,11 @@
   body{background:#0A0A0A;color:#F5F5F7}
   .dg-page{max-width:760px}
   .ai-header-card { background:linear-gradient(135deg,#15151d,#101018);border:1px solid rgba(135,115,255,.24);border-radius:22px;box-shadow:0 12px 42px rgba(75,55,180,.12)}
-  .ai-avatar{background:radial-gradient(circle at 35% 30%,#8f7bff,#3c35a6 55%,#111);border:1px solid #9585ff;box-shadow:0 0 22px rgba(117,92,255,.55);color:#fff}
+  .ai-avatar{background:radial-gradient(circle at 35% 30%,var(--dum-accent-b,#8f7bff),var(--dum-accent-a,#3c35a6) 55%,#111);border:1px solid #9585ff;box-shadow:0 0 22px rgba(117,92,255,.55);color:#fff}
   .chat-container{gap:18px;padding:8px 0}
   .chat-bubble{max-width:90%;padding:14px 17px;border-radius:20px;font-size:16px;line-height:1.58;box-shadow:0 8px 25px rgba(0,0,0,.22)}
   .chat-bubble.ai{background:#1B1B22;border:1px solid rgba(255,255,255,.07);color:#F3F3F7;border-bottom-left-radius:7px}
-  .chat-bubble.me{background:linear-gradient(135deg,#2868f5,#7548df);border:0;color:#fff;border-bottom-right-radius:7px;box-shadow:0 8px 24px rgba(65,91,235,.22)}
+  .chat-bubble.me{background:linear-gradient(135deg,var(--dum-accent-a,#2868f5),var(--dum-accent-b,#7548df));border:0;color:#fff;border-bottom-right-radius:7px;box-shadow:0 8px 24px rgba(65,91,235,.22)}
   .chat-bubble.ai b{color:#b9adff}
   .input-row{background:#17171e;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:7px;box-shadow:0 10px 32px rgba(0,0,0,.32)}
   .input-row input{color:#fff}
@@ -711,7 +711,7 @@ function generateDumImage(prompt){
     .then(function(r){return r.json().then(function(data){if(!r.ok||!data.success)throw new Error(data.error||'Image generation failed');return data;});})
     .then(function(data){
       if(typing.parentNode)typing.parentNode.removeChild(typing);
-      var url='data:'+(data.mimeType||'image/png')+';base64,'+data.image;
+      var url=String(data.image||'');if(url.indexOf('data:image/')!==0)url='data:'+(data.mimeType||'image/png')+';base64,'+url;
       addMessage('ai','Here is the image you asked me to create.',url);
     })
     .catch(function(err){if(typing.parentNode)typing.parentNode.removeChild(typing);addMessage('ai',err.message||'I could not create the image right now.');});
