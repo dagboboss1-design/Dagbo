@@ -9,9 +9,13 @@ on:
       - main
     paths:
       - ".github/workflows/dagbo-news-monitor.yml"
-      - "api/news-monitor.js"
+      - "handlers/news-monitor.js"
+      - "handlers/news-spikes.js"
       - "lib/news-monitor.js"
+      - "lib/news-spike-scanner.js"
+      - "lib/news-spike-intelligence.js"
       - "lib/fcs-calendar.js"
+      - "spike-signal-engine.js"
 
 permissions:
   contents: read
