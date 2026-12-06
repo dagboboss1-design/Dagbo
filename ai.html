@@ -365,7 +365,8 @@ function askAI(userQ){
     var name = getName();
 
     function getSubscription(){
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker ||
+          !navigator.serviceWorker.ready || !('PushManager' in window)) {
         return Promise.resolve(null);
       }
       return navigator.serviceWorker.ready
