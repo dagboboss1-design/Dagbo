@@ -713,7 +713,8 @@ function sendMessage() {
 
   setTimeout(function() {
     chatArea.removeChild(typing);
-    var reply = imageData ? { type: 'ai', query: text } : compose(text);
+    var followUp = _hist.length > 1 && /\b(it|that|this|those|them|same|again|why|how so|what about|and then|continue|elaborate|explain more)\b/i.test(text);
+    var reply = (imageData || followUp) ? { type: 'ai', query: text } : compose(text);
     if (reply && reply.type === 'lesson') {
       addLessonMessage(reply);
       if (getAutoRead()) speak(reply.text);
