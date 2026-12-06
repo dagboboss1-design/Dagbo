@@ -699,30 +699,54 @@ function addLessonMessage(lesson) {
 
 function handleDumChartCommand(text) {
   var raw = String(text || '').trim();
-  if (!/^DUM\b/i.test(raw) || !/\b(open|switch|use|analyse|analyze|scan|draw|find|look for)\b/i.test(raw)) return false;
-  var symbols = ['XAUUSD','GOLD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','BTCUSD','ETHUSD','US30','US100','NAS100','US500'];
+  if (!raw) return false;
   var upper = raw.toUpperCase();
+  var symbols = ['XAUUSD','GOLD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','BTCUSD','ETHUSD','US30','US100','NAS100','US500'];
   var pair = symbols.find(function(symbol){ return new RegExp('\\b'+symbol+'\\b').test(upper); });
   if (pair === 'GOLD') pair = 'XAUUSD';
-  var tfMatch = upper.match(/\b(1|2|3|5|10|15|30|45|60|120|240|D|W|M)\s*(M|MIN|H|HR|D|W)?\b/);
-  if (!pair || !tfMatch) {
-    addMessage('ai', 'I can control the chart when you include a supported market and timeframe. Example: “DUM, open GBPJPY 30M.”');
-    return true;
+  var chartIntent = /\b(chart|timeframe|candles?|technical|setup|trade setup|support|resistance|trendline|trend line|order block|smc|ict|vwap|rsi|macd|scan|analyse|analyze|analysis|draw|mark|plot|switch|change|open|compare|find)\b/i.test(raw);
+  if (!chartIntent || !pair) return false;
+
+  var tfPattern = /\b(1|2|3|5|10|15|30|45|60|120|240)\s*(MIN(?:UTE)?S?|MINS?|M|H(?:R|OUR)?S?|D(?:AY)?S?|W(?:EEK)?S?)\b|\b(1D|1W|1M|D1|W1|MN1)\b/gi;
+  var timeframes = [], match;
+  while ((match = tfPattern.exec(upper)) !== null) {
+    var token = (match[0] || '').replace(/\s+/g,'').toUpperCase();
+    var n = Number(match[1] || 1), unit = (match[2] || match[3] || '').toUpperCase();
+    var tf = '';
+    if (/^(D1|1D|DAYS?)$/.test(unit) || /D/.test(unit)) tf = '1D';
+    else if (/^(W1|1W|WEEKS?)$/.test(unit) || /W/.test(unit)) tf = '1W';
+    else if (/^(1M|MN1)$/.test(token) || /^MN1$/.test(unit)) tf = '1M';
+    else if (/H|HR|HOUR/.test(unit)) tf = String(n * 60) + 'm';
+    else tf = String(n) + 'm';
+    if (timeframes.indexOf(tf) < 0) timeframes.push(tf);
   }
-  var suffix = (tfMatch[2] || '').toUpperCase();
-  var timeframe = suffix === 'H' || suffix === 'HR' ? String(Number(tfMatch[1]) * 60) + 'm' :
-    suffix === 'D' || tfMatch[1] === 'D' ? '1D' :
-    suffix === 'W' || tfMatch[1] === 'W' ? '1W' :
-    suffix === 'M' && tfMatch[1] === '1' ? 'M' : tfMatch[1] + 'm';
+  if (!timeframes.length) return false;
+  var timeframe = timeframes[0];
+  var strategyMatch = raw.match(/\b(SMC|ICT|VWAP|RSI|MACD|EMA|Bollinger|price action|trend|breakout|scalping|swing|momentum|support and resistance)\b/i);
+  var directionMatch = raw.match(/\b(buy|sell|long|short|bullish|bearish)\b/i);
+  var action = /\b(draw|mark|plot)\b/i.test(raw) ? 'draw-request' :
+    /\b(compare|multi.?timeframe|higher timeframe|lower timeframe)\b/i.test(raw) ? 'compare' :
+    /\b(scan|find|look for|setup|analyse|analyze|analysis)\b/i.test(raw) ? 'analysis-request' : 'chart-navigation';
+  var request = {
+    command: raw, pair: pair, timeframe: timeframe, timeframes: timeframes,
+    strategy: strategyMatch ? strategyMatch[1] : null,
+    direction: directionMatch ? directionMatch[1].toUpperCase() : null,
+    action: action, source: 'DUM-natural-language', createdAt: new Date().toISOString()
+  };
   try {
-    localStorage.setItem('dagbo_chart_state', JSON.stringify({pair:pair, timeframe:timeframe, source:'DUM', updatedAt:new Date().toISOString()}));
+    localStorage.setItem('dagbo_chart_state', JSON.stringify({pair:pair, timeframe:timeframe, source:'DUM', updatedAt:request.createdAt}));
     localStorage.setItem('dagbo_chart_pinned_pair', pair);
-    localStorage.setItem('dagbo_dum_chart_command', JSON.stringify({command:raw, pair:pair, timeframe:timeframe, createdAt:new Date().toISOString()}));
+    localStorage.setItem('dagbo_dum_chart_command', JSON.stringify(request));
   } catch (e) {
-    addMessage('ai', 'I could not save the chart selection on this device. Please allow site storage and try again.');
+    addMessage('ai', 'I could not save the chart request on this device. Please allow site storage and try again.');
     return true;
   }
-  addMessage('ai', 'Opening ' + pair + ' on ' + timeframe + ' in your Chart page. I can switch the chart market and timeframe; native drawing and direct reading of the embedded TradingView chart are not connected yet, so I will not pretend I have scanned or drawn on it.');
+  var note = action === 'draw-request'
+    ? ' I have passed your drawing request to the Chart page, but native TradingView drawing control is not connected yet.'
+    : action === 'analysis-request'
+    ? ' I have passed the full analysis request to the Chart page. Live candle reading by DUM is not connected to the embedded chart yet, so I will not claim a completed scan.'
+    : '';
+  addMessage('ai', 'Opening ' + pair + ' on ' + timeframe + ' in your Chart page.' + (timeframes.length > 1 ? ' Your requested timeframes: ' + timeframes.join(', ') + '.' : '') + note);
   setTimeout(function(){ window.location.href = 'chart.html'; }, 450);
   return true;
 }
