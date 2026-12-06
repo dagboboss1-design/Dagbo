@@ -132,8 +132,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
         if(!Array.isArray(data.values)||!data.values.length)throw new Error('No valid candles returned.');
         var candles=data.values.map(function(bar){
           var raw=String(bar.datetime||'');
-          var stamp=Date.parse(raw.replace(' ','T')+(/(Z|[+-]\\d\\d:\\d\\d)$/.test(raw)?'':'Z'));
-          var intervalMs=({5:300000,15:900000,30:1800000,60:3600000,240:14400000,D:86400000,W:604800000})[requestedInterval]||900000;\n          return {time:Math.floor(stamp/1000),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close),volume:Number(bar.volume||0),isClosed:Number.isFinite(stamp)&&stamp+intervalMs<=Date.now()};
+          var stamp=Date.parse(raw.replace(' ','T')+(/(Z|[+-]\d\d:\d\d)$/.test(raw)?'':'Z'));
+          var intervalMs=({5:300000,15:900000,30:1800000,60:3600000,240:14400000,D:86400000,W:604800000})[requestedInterval]||900000;
+          return {time:Math.floor(stamp/1000),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close),volume:Number(bar.volume||0),isClosed:Number.isFinite(stamp)&&stamp+intervalMs<=Date.now()};
         }).filter(function(bar){return Number.isFinite(bar.time)&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)&&bar.open>0&&bar.high>=Math.max(bar.open,bar.close)&&bar.low<=Math.min(bar.open,bar.close)&&bar.low>0&&bar.high>=bar.low;}).sort(function(a,b){return a.time-b.time;});
         if(!candles.length)throw new Error('Provider returned no valid OHLC candles.');
         var snapshot={pair:requestedPair,interval:requestedInterval,source:data.provider||'DAGBO market-data service',marketDataType:data.assetType|| (data.failover?'BACKUP':'DIRECT'),fetchedAt:new Date().toISOString(),timezone:'UTC',candles:candles.slice(-250)};
