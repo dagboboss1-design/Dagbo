@@ -68,7 +68,36 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   var select=document.getElementById('chartPair'),toolbar=document.getElementById('chartTimeframes');
   pairs.forEach(function(pair){var option=document.createElement('option');option.value=pair;option.textContent=pair;select.appendChild(option);});
   select.value=state.pair;
-  function saveState(){try{localStorage.setItem('dagbo_chart_state',JSON.stringify({pair:state.pair,interval:state.interval}));}catch(e){}}
+  function saveState(){try{localStorage.setItem('dagbo_chart_state',JSON.stringify({pair:state.pair,interval:state.interval,feed:'TradingView',updatedAt:new Date().toISOString()}));}catch(e){}}
+  function applyCommand(command){
+    if(!command||typeof command!=='object')return false;
+    var pair=String(command.pair||state.pair).toUpperCase();
+    var interval=String(command.interval||state.interval);
+    if(pair==='GOLD')pair='XAUUSD';
+    if(!symbols[pair]||['5','15','30','60','240','D','W'].indexOf(interval)<0)return false;
+    var changed=pair!==state.pair||interval!==state.interval;
+    state.pair=pair;state.interval=interval;select.value=pair;saveState();renderTimeframes();
+    if(changed)loadWidget();
+    return true;
+  }
+  function readQueuedCommand(){
+    try{
+      var raw=localStorage.getItem('dagbo_chart_command');if(!raw)return;
+      var command=JSON.parse(raw);
+      if(command&&command.id!==lastCommandId&&applyCommand(command)){
+        lastCommandId=command.id;
+        localStorage.setItem('dagbo_chart_command_result',JSON.stringify({id:command.id,status:'applied',pair:state.pair,interval:state.interval,at:new Date().toISOString()}));
+      }
+    }catch(e){}
+  }
+  var lastCommandId='';
+  window.DAGBO_CHART_BRIDGE={
+    getState:function(){return {pair:state.pair,interval:state.interval,feed:'TradingView',updatedAt:new Date().toISOString()};},
+    setMarket:function(pair,interval){return applyCommand({pair:pair,interval:interval});},
+    capabilities:{symbolControl:true,timeframeControl:true,embeddedChartDataReadable:false,reason:'TradingView Advanced Chart embed does not expose its internal OHLCV series to the host page.'}
+  };
+  window.addEventListener('storage',function(event){if(event.key==='dagbo_chart_command')readQueuedCommand();});
+  window.setInterval(readQueuedCommand,700);
   function renderTimeframes(){toolbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tf===state.interval));});}
   function loadWidget(){
     var loading=document.getElementById('chartLoading'),container=document.getElementById('tradingview_chart');
@@ -91,7 +120,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   }
   select.addEventListener('change',function(){state.pair=this.value;saveState();loadWidget();});
   toolbar.addEventListener('click',function(event){var button=event.target.closest('button[data-tf]');if(!button)return;state.interval=button.dataset.tf;saveState();renderTimeframes();loadWidget();});
-  renderTimeframes();saveState();loadWidget();
+  renderTimeframes();saveState();readQueuedCommand();loadWidget();
 })();
 </script>
 <script src="pwa.js" defer></script>
