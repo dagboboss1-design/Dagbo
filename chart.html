@@ -128,6 +128,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     capabilities:{symbolControl:true,timeframeControl:true,embeddedChartDataReadable:false,externalCandleSnapshot:true,drawingObjectsReadable:false,reason:'TradingView Advanced Chart embed does not expose its private OHLCV series or drawing objects. DUM receives a parallel timestamped candle snapshot from the existing DAGBO chart data endpoint; user-described drawing notes are passed separately.'}
   };
 
+  var lastDrawCommandId='';
+  function readDumDrawCommand(){
+    try{
+      var raw=localStorage.getItem('dagbo_chart_draw_command');if(!raw)return;
+      var command=JSON.parse(raw);if(!command||!command.id||command.id===lastDrawCommandId)return;
+      if(command.pair&&String(command.pair).toUpperCase()!==state.pair)return;
+      if(command.interval&&String(command.interval)!==state.interval)return;
+      if(window.DAGBO_CHART_BRIDGE&&typeof window.DAGBO_CHART_BRIDGE.drawAnalysis==='function'){
+        var made=window.DAGBO_CHART_BRIDGE.drawAnalysis(command.analysis||command);
+        lastDrawCommandId=command.id;
+        localStorage.setItem('dagbo_chart_draw_command_result',JSON.stringify({id:command.id,status:'drawn',count:made.length,at:new Date().toISOString()}));
+      }
+    }catch(e){}
+  }
   var candleRefreshTimer=null;
   var dumStatus=document.getElementById('dumChartStatus');
   var drawingInput=document.getElementById('dumDrawingNotes');
@@ -168,6 +182,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   }
   window.addEventListener('storage',function(event){if(event.key==='dagbo_chart_command')readQueuedCommand();});
   window.setInterval(readQueuedCommand,700);
+  window.setInterval(readDumDrawCommand,700);
   function renderTimeframes(){toolbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tf===state.interval));});}
   function loadWidget(){
     if(window.DAGBO_NATIVE_CHART&&window.DAGBO_NATIVE_CHART.mount){
