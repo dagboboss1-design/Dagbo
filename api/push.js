@@ -2,6 +2,7 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
+const { getForexMarketStatus, isMarketHoursQuestion, formatForexStatus } = require("../lib/market-hours.js");
 
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
 const aiRateFallback = new Map();
@@ -344,6 +345,33 @@ module.exports = async function handler(req, res) {
       const { question, name, subscription, marketContext, history, task } = req.body || {};
       if (typeof question !== "string" || !question.trim() || question.length > 2000) {
         return res.status(400).json({ error: "A valid question is required" });
+      }
+
+      // Market-session facts are deterministic and must not be delegated to an LLM.
+      if (isMarketHoursQuestion(question)) {
+        const q = question.toLowerCase();
+        if (/\b(crypto|bitcoin|btc|ethereum|eth)\b/.test(q)) {
+          const now = new Date();
+          return res.status(200).json({
+            success: true,
+            answer: "Crypto markets trade 24/7, including weekends. Current UTC: " + now.toISOString() + ".",
+            marketStatus: { market: "CRYPTO", status: "OPEN", isOpen: true, utcTime: now.toISOString() }
+          });
+        }
+        if (/\b(gold|xauusd|silver|xagusd|us30|us100|nas100|us500|index|indices)\b/.test(q)) {
+          const now = new Date();
+          return res.status(200).json({
+            success: true,
+            answer: "I can’t safely confirm that instrument’s session from generic forex hours. Its broker or exchange schedule is required. Current UTC: " + now.toISOString() + ".",
+            marketStatus: { market: "INSTRUMENT_SPECIFIC", status: "UNVERIFIED", isOpen: null, utcTime: now.toISOString() }
+          });
+        }
+        const marketStatus = getForexMarketStatus(new Date());
+        return res.status(200).json({
+          success: true,
+          answer: formatForexStatus(marketStatus),
+          marketStatus: marketStatus
+        });
       }
 
       const rate = await checkAiRateLimit(req);
