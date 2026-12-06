@@ -90,22 +90,9 @@ function getConfiguredAIProviders() {
   };
 }
 
-function chooseAIProvider(task) {
-  const section = String(task || "assistant").toLowerCase();
-  if (section === "signals") return "claude";
-  if (section === "journal") return "openai";
-  if (section === "news") return "gemini";
-  if (section === "assistant" || section === "boss1" || section === "fast") return "groq";
-  return "openai";
-}
-
-function getAIProviderOrder(primary, configured) {
-  // Use the configured first-choice provider, then fall back without exposing provider names.
-  const order = [primary, "groq", "openai", "gemini", "claude"];
-  return order.filter(function(name, index, all) {
-    return !!configured[name] && all.indexOf(name) === index;
-  });
-}
+const aiRouting = require("../lib/ai-routing.js");
+const chooseAIProvider = aiRouting.chooseAIProvider;
+const getAIProviderOrder = aiRouting.getAIProviderOrder;
 
 async function callAIProvider(provider, messages, maxTokens, timeoutMs) {
   const outputLimit = Number.isInteger(maxTokens) ? Math.max(60, Math.min(500, maxTokens)) : 500;
@@ -521,7 +508,7 @@ module.exports = async function handler(req, res) {
       const userContent = question.trim() +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
-        (safeMarketContext && (selectedTask === "journal" || ((asksAnalysis || asksPrice) && !!quotePair)) ? "\n\nLatest saved DAGBO signal context (device snapshot; may be stale): " + safeMarketContext : "");
+        (safeMarketContext && (selectedTask === "journal" || selectedTask === "signals" || asksAnalysis || asksPrice) ? "\n\nLatest saved DAGBO signal context (device snapshot; may be stale): " + safeMarketContext : "");
       const messages = [{ role: "system", content: systemPrompt }]
         .concat(safeHistory)
         .concat([{ role: "user", content: userContent }]);
@@ -597,7 +584,9 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         success: true,
         answer: result.answer,
-        task: selectedTask
+        task: selectedTask,
+        // Provider identity stays server-side; the UI presents one consistent DUM assistant.
+        fallbackUsed: attempts.length > 1
       });
     }
 
