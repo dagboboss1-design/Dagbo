@@ -229,12 +229,13 @@
     if (state.accountSize === undefined) state.accountSize = 100;
     if (state.defaultPair === undefined) state.defaultPair = 'XAUUSD';
     if (state.language === undefined) state.language = 'en';
-    if (state.theme === undefined) state.theme = 'light';
+    if (state.theme === undefined) state.theme = 'dark';
     if (state.notify === undefined) state.notify = false;
   }
 
   function save() {
     localStorage.setItem(KEY, JSON.stringify(state));
+    document.documentElement.setAttribute('data-dum-theme', state.dumTheme || 'midnight');
     window.dispatchEvent(new Event('dagbo:settings-changed'));
     updateProfileUI();
   }
@@ -350,7 +351,7 @@
   document.getElementById('selLang').addEventListener('change', function(e){
     state.language = e.target.value;
     save();
-    alert('Language set to: ' + (state.language === 'pidgin' ? 'Pidgin' : 'English'));
+    alert('Language set to: ' + ({en:'English',pidgin:'Pidgin',yo:'Yoruba',ig:'Igbo',ha:'Hausa'}[state.language] || 'English'));
   });
   
   function refreshPushUI() {
