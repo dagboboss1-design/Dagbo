@@ -773,7 +773,7 @@ function startVoice() {
   if (!SR) { alert("Voice not supported on this browser."); return; }
   if (_rec) { _rec.stop(); return; }
   _rec = new SR();
-  _rec.lang = 'en-NG'; _rec.interimResults = false;
+  var prefs=readSettings(),speechLang={en:'en-NG',pidgin:'en-NG',yo:'yo-NG',ig:'ig-NG',ha:'ha-NG'}; _rec.lang=speechLang[prefs.language||'en']||'en-NG'; _rec.interimResults = false;
   _rec.onstart = function() { chatInput.placeholder = "Listening..."; };
   _rec.onend = function() { chatInput.placeholder = "Type your message..."; _rec = null; };
   _rec.onresult = function(e) { chatInput.value = e.results[0][0].transcript; sendMessage(); };
