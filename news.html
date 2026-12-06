@@ -241,6 +241,7 @@ body{background:#050b14!important;color:#edf4ff!important}
   var calendarEvents = [];
   var nextCalendarEvent = null;
   var calendarFetchedAt = null;
+  var calendarProviderDiagnostics = null;
 
   function updateNewsCountdown() {
     var title = document.getElementById('newsEventTitle');
@@ -277,10 +278,15 @@ body{background:#050b14!important;color:#edf4ff!important}
         info.textContent = 'Scheduled: ' + new Date(nextCalendarEvent.date).toLocaleString('en-NG', {dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}) + ' WAT. Confirm the time with the official calendar.';
       }
     }
-    meta.textContent = 'Calendar source: FCS calendar · FMP backup · Updated ' +
+    var providerNote = calendarProviderDiagnostics
+      ? ' · FCS: ' + String(calendarProviderDiagnostics.fcs || 'unknown').slice(0, 90) +
+        ' · FMP: ' + String(calendarProviderDiagnostics.fmp || 'unknown').slice(0, 90) +
+        ' · Fallback: ' + String(calendarProviderDiagnostics.fallback || 'active')
+      : '';
+    meta.textContent = 'Calendar source: ' + (nextCalendarEvent.source || 'FCS / FMP') + ' · Updated ' +
       (calendarFetchedAt ? new Date(calendarFetchedAt).toLocaleTimeString('en-NG') : 'just now') +
       ' · Forecast: ' + (nextCalendarEvent.forecast || '—') +
-      ' · Previous: ' + (nextCalendarEvent.previous || '—');
+      ' · Previous: ' + (nextCalendarEvent.previous || '—') + providerNote;
   }
 
   function loadCalendar() {
@@ -300,6 +306,7 @@ body{background:#050b14!important;color:#edf4ff!important}
         });
         nextCalendarEvent = calendarEvents[0] || null;
         calendarFetchedAt = data.fetchedAt || new Date().toISOString();
+        calendarProviderDiagnostics = data.providerDiagnostics || null;
         updateNewsCountdown();
       })
       .catch(function(error) {
