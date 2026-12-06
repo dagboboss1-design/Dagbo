@@ -2,7 +2,7 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
-const { getForexMarketStatus, isMarketHoursQuestion, formatForexStatus } = require("../lib/market-hours.js");
+const { getForexMarketStatus, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus } = require("../lib/market-hours.js");
 
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
 const aiRateFallback = new Map();
@@ -347,7 +347,15 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "A valid question is required" });
       }
 
-      // Market-session facts are deterministic and must not be delegated to an LLM.
+      // Current time and market-session facts are deterministic; never delegate them to an LLM.
+      if (isCurrentTimeQuestion(question)) {
+        const now = new Date();
+        return res.status(200).json({
+          success: true,
+          answer: formatCurrentTime(now),
+          currentTime: { utc: now.toISOString(), timeZone: "Africa/Lagos" }
+        });
+      }
       if (isMarketHoursQuestion(question)) {
         const q = question.toLowerCase();
         if (/\b(crypto|bitcoin|btc|ethereum|eth)\b/.test(q)) {
