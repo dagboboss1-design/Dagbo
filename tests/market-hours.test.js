@@ -28,6 +28,6 @@ assert.equal(isCurrentTimeQuestion("So now what is the time?"), true);
 assert.equal(isCurrentTimeQuestion("What time is it now?"), true);
 assert.equal(isCurrentTimeQuestion("What is the current time?"), true);
 assert.equal(isCurrentTimeQuestion("What is an order block?"), false);
-assert.match(formatCurrentTime(new Date("2026-12-06T11:28:00.000Z")), /Nigeria/);
+assert.match(formatCurrentTime(new Date("2026-12-06T11:28:00.000Z")), /Lagos/);
 assert.match(formatForexStatus(status("2026-12-06T22:00:00.000Z")), /OPEN/);
 console.log("Market-hours tests passed (9 assertions).");
