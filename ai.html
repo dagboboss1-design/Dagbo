@@ -107,6 +107,16 @@ body{background:#0A0A0A!important;color:#F5F5F7!important}
 <script>
   (function(){ try{ var s = JSON.parse(localStorage.getItem('dagbo_settings')) || {}; var dark = s.theme !== 'light'; document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light'); document.documentElement.setAttribute('data-dum-theme',s.dumTheme||'midnight'); document.documentElement.style.setProperty('--dum-font-size',(Number(s.dumFontSize)||16)+'px'); }catch(e){ document.documentElement.setAttribute('data-theme','dark'); document.documentElement.setAttribute('data-dum-theme','midnight'); } })();
 </script>
+<style>
+:root[data-theme="light"] body{background:#F5F5F7!important;color:#1D1D1F!important}
+:root[data-theme="light"] .ai-header-card,:root[data-theme="light"] .dum-live-strip{background:#fff!important;color:#202027!important;border-color:rgba(0,0,0,.09)!important}
+:root[data-theme="light"] .chat-bubble.ai{background:#fff!important;color:#202027!important;border-color:rgba(0,0,0,.08)!important}
+:root[data-theme="light"] .input-row{background:#fff!important;border-color:rgba(0,0,0,.12)!important}
+:root[data-theme="light"] .input-row input{color:#202027!important}
+:root[data-theme="light"] .quick-chip{background:#fff!important;color:#202027!important;border-color:rgba(0,0,0,.1)!important}
+.chat-bubble.me,.input-row .send-btn{background:linear-gradient(135deg,var(--dum-accent-a,#2868f5),var(--dum-accent-b,#7548df))!important}
+.ai-avatar{background:radial-gradient(circle at 35% 30%,var(--dum-accent-b,#8f7bff),var(--dum-accent-a,#3c35a6) 55%,#111)!important}
+</style>
 </head>
 <body>
 
