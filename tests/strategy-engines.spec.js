@@ -173,4 +173,6 @@ test("hedging fails closed for missing correlation, unconfirmed legs, and invali
   expect(hedgeAssessment.assess(null, "BUY", "SELL", 0.2).status).toBe("NO VALID HEDGE");
   expect(hedgeAssessment.assess(0.9, "WAIT", "SELL", 0.2).valid).toBe(false);
   expect(hedgeAssessment.assess(0.9, "BUY", "SELL", NaN).valid).toBe(false);
+  expect(hedgeAssessment.assess(0.9, "BUY", "SELL", null).valid).toBe(false);
+  expect(hedgeAssessment.assess(1.2, "BUY", "SELL", 0.2).valid).toBe(false);
 });
