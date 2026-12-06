@@ -31,7 +31,7 @@
   .dum-msg-actions button{background:transparent;border:0;color:#b7b0d7;font-size:12px;padding:5px 2px}
   .dum-live-strip{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#13131a;border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:10px 12px;margin:12px 0;color:#d7d4e5;font-size:12px}
   .dum-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#e2b84d}
-  .dum-status-dot.open{background:#20c77a}.dum-status-dot.closed{background:#ff5757}
+  .dum-status-dot.open{background:#20c77a}.dum-status-dot.closed{background:#ff5757}.dum-status-dot.soon{background:#e2b84d}
   .dum-live-strip button{background:#252536;color:#eee;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 10px;font-size:12px}
   .dum-answer-clock{display:block;margin-top:7px;color:#a8a3bb;font-size:10px;letter-spacing:.01em}
   .chat-bubble.ai .chat-image{max-width:100%;max-height:420px}
@@ -747,7 +747,7 @@ function refreshDumLiveStrip(){
     if(lagos)lagos.textContent='Lagos · '+data.serverTime.lagos;
     if(utc)utc.textContent='UTC · '+new Date(data.serverTime.utc).toISOString().slice(11,19);
     dumServerClockText='Lagos '+data.serverTime.lagos+' · UTC '+new Date(data.serverTime.utc).toISOString().slice(11,19);
-    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;forex.innerHTML='<i class="dum-status-dot '+(f.isOpen?'open':'closed')+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
+    if(forex){var f=data.markets.find(function(m){return m.market==='FOREX';});var label=f.status==='OPENING_SOON'?'CLOSED · OPENING SOON':f.status;var dot=f.isOpen?'open':f.status==='OPENING_SOON'?'soon':'closed';forex.innerHTML='<i class="dum-status-dot '+dot+'"></i>Forex · '+label;} var crypto=document.getElementById('dumCryptoStatus'),other=document.getElementById('dumMetalsStatus'); if(crypto)crypto.innerHTML='<i class="dum-status-dot open"></i>Crypto · OPEN'; if(other)other.innerHTML='<i class="dum-status-dot"></i>Gold / indices · verify broker';
   }).catch(function(){
     var lagos=document.getElementById('dumLagosClock'),utc=document.getElementById('dumUtcClock'),forex=document.getElementById('dumForexStatus');
     if(lagos)lagos.textContent='Lagos · time unavailable';if(utc)utc.textContent='UTC · unavailable';if(forex)forex.textContent='Forex · status unavailable';
