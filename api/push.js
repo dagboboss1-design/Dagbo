@@ -419,7 +419,7 @@ module.exports = async function handler(req, res) {
       const clockFooter = "Lagos: " + lagosClock + " | " + utcClock;
 
       // DUM identity and simple greetings are deterministic to prevent contradictory self-identification.
-      const identityQuestion = question.trim().toLowerCase().replace(/[?!.,]/g, "").replace(/\\s+/g, " ");
+      const identityQuestion = question.trim().toLowerCase().replace(/[?!.,]/g, "").replace(/\s+/g, " ");
       if (/^(are you dum|are you the dum|are you dagbo|are you the dagbo ai)$/.test(identityQuestion)) {
         return res.status(200).json({ success: true, answer: "Yes, I'm DUM — the AI assistant for DAGBO SIGNAL.\n\n" + clockFooter });
       }
