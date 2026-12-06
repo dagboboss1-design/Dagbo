@@ -2,7 +2,7 @@ const webpush = require("web-push");
 const { Redis } = require("@upstash/redis");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
-const { buildDumSystemPrompt } = require("../lib/dum-brain");
+const { buildDumSystemPrompt, buildDumQuestionGuidance } = require("../lib/dum-brain");
 const { getForexMarketStatus, isForexWeekendQuestion, isMarketHoursQuestion, isCurrentTimeQuestion, formatCurrentTime, formatForexStatus, formatForexSundayGuidance } = require("../lib/market-hours.js");
 
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
@@ -599,7 +599,7 @@ module.exports = async function handler(req, res) {
       const imageInstructions = image
         ? " The user attached a chart image. Inspect only what is visible: identify instrument and timeframe only if legible; describe visible trend, candle structure, zones and indicators with uncertainty. Separate visual observations from live verified market data. A screenshot is not a live quote. Never invent exact prices or claim an order has been placed. Only provide Entry/SL/TP if verified fresh candle data and the supplied DAGBO EDGE ENGINE result support it; otherwise say NO TRADE and explain what is missing."
         : "";
-      const systemPrompt = buildDumSystemPrompt(safeName, selectedTask) + "\\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
+      const questionGuidance = buildDumQuestionGuidance(question);\n      const systemPrompt = buildDumSystemPrompt(safeName, selectedTask) + "\\nINTENT: " + questionGuidance.intent + "\\nQUESTION GUIDANCE: " + questionGuidance.guidance + "\\n" + (taskInstructions[selectedTask] || "Help the user with clear, accurate answers and analysis.");
       const userContent = question.trim() +
         (liveQuoteContext ? "\n\nLIVE QUOTE CONTEXT: " + liveQuoteContext : "") +
         (liveCandleContext ? "\n\nLIVE CHART CONTEXT: " + liveCandleContext : "") +
