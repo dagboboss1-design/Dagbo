@@ -21,7 +21,7 @@ module.exports = async function handler(req,res){
   if(req.method!=='GET')return res.status(405).json({error:'Method not allowed'});
   const pair=String(req.query.pair||'XAUUSD').toUpperCase();
   const interval=String(req.query.interval||'15');
-  if(['US30','US100','NAS100','US500'].includes(pair))return res.status(503).json({error:'DIRECT INDEX DATA UNAVAILABLE · This index has no connected direct price feed. ETF proxy prices are not valid substitutes.',pair,marketDataType:'UNAVAILABLE'});
+  if(['US30','US100','NAS100','US500'].includes(pair))return res.status(503).json({error:'DIRECT INDEX DATA UNAVAILABLE · A verified index/CFD feed is not configured. ETF proxy prices are not valid substitutes.',pair,marketDataType:'UNAVAILABLE'});
   if(!SYMBOLS[pair]||!INTERVALS[interval])return res.status(400).json({error:'Unsupported market or timeframe'});
   const cacheKey='dagbo:chart:'+pair+':'+interval;
   const memory=memoryCache.get(cacheKey);
@@ -38,16 +38,37 @@ module.exports = async function handler(req,res){
     }
     const allowed=await claimTwelveDataSlot(redis);
     if(!allowed)return res.status(429).json({error:'Shared Twelve Data minute quota is busy. Wait a moment and retry.'});
-    const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(SYMBOLS[pair])+
-      '&interval='+encodeURIComponent(INTERVALS[interval])+'&timezone=UTC&outputsize=250&apikey='+encodeURIComponent(process.env.TWELVE_DATA_API_KEY||'');
-    if(!process.env.TWELVE_DATA_API_KEY)return res.status(503).json({error:'Twelve Data chart key is not configured.'});
-    const upstream=await fetch(url,{signal:AbortSignal.timeout(7000)});
-    const data=await upstream.json();
-    if(!upstream.ok||data.status==='error'||!Array.isArray(data.values))return res.status(502).json({error:data.message||'Live candles are unavailable for this market'});
+    const isCrypto=['BTCUSD','ETHUSD'].includes(pair);
+    const apiKey=process.env.TWELVE_DATA_API_KEY||process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY||'';
+    let data=null, source='Twelve Data', primaryError=null;
+    if(apiKey){
+      const allowed=await claimTwelveDataSlot(redis);
+      if(allowed){
+        const upstream=await fetch('https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(SYMBOLS[pair])+
+          '&interval='+encodeURIComponent(INTERVALS[interval])+'&timezone=UTC&outputsize=250&apikey='+encodeURIComponent(apiKey),
+          {signal:AbortSignal.timeout(7000)});
+        const payload=await upstream.json();
+        if(upstream.ok&&payload.status!=='error'&&Array.isArray(payload.values)&&payload.values.length){data=payload;}
+        else primaryError=payload.message||'Twelve Data returned no chart candles';
+      }else primaryError='Twelve Data shared request quota is busy';
+    }else primaryError='Twelve Data API key is not configured';
+    if(!data&&isCrypto){
+      const binanceSymbol=pair==='BTCUSD'?'BTCUSDT':'ETHUSDT';
+      const intervalMap={'5':'5m','15':'15m','30':'30m','60':'1h','240':'4h','D':'1d','W':'1w'};
+      const upstream=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+binanceSymbol+
+        '&interval='+intervalMap[interval]+'&limit=250',{signal:AbortSignal.timeout(7000)});
+      const rows=await upstream.json();
+      if(upstream.ok&&Array.isArray(rows)&&rows.length){
+        data={values:rows.map(r=>({datetime:new Date(Number(r[0])).toISOString().slice(0,19).replace('T',' '),
+          open:String(r[1]),high:String(r[2]),low:String(r[3]),close:String(r[4]),volume:String(r[5])}))};
+        source='Binance Spot · Backup';
+      }else return res.status(502).json({error:'Twelve Data and Binance both failed to return crypto chart candles.',primaryError,backupError:rows&&rows.msg||'Binance returned no candles'});
+    }
+    if(!data)return res.status(503).json({error:primaryError||'Live candles are unavailable for this market'});
     const candles=data.values.map(c=>({time:Math.floor(Date.parse(c.datetime.replace(' ','T')+'Z')/1000),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:Number(c.volume||0)}))
       .filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time);
     if(!candles.length)return res.status(502).json({error:'The market provider returned no valid candles.'});
-    const result={pair,interval,candles,source:'Twelve Data',marketDataType:'DIRECT',timezone:'UTC'};
+    const result={pair,interval,candles,source,marketDataType:'DIRECT',timezone:'UTC',...(source!=='Twelve Data'?{failover:true,primaryProvider:'Twelve Data',primaryError}:{})};
     try{await redis.set(cacheKey,JSON.stringify(result),{ex:CACHE_SECONDS});}
     catch(cacheError){console.warn('DAGBO chart cache write failed:',cacheError.message);}
     memoryCache.set(cacheKey,{data:result,expiresAt:Date.now()+CACHE_SECONDS*1000});
