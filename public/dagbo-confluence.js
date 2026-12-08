@@ -125,12 +125,22 @@ var departmentReports=[
    source:"External verified macro/news feeds"}
 ];
 var score={BUY:0,SELL:0},active={BUY:0,SELL:0},evidence=[];groups.forEach(function(g){if(g.dir==="BUY"||g.dir==="SELL"){score[g.dir]+=2;active[g.dir]++;evidence.push(g.name+": "+g.detail+" ("+g.dir+")");}});
-var maxScore=groups.length*2,confidence={BUY:Math.min(100,Math.round(score.BUY/maxScore*100+(isScalp&&active.BUY>=3?15:active.BUY>=4?4:0))),SELL:Math.min(100,Math.round(score.SELL/maxScore*100+(isScalp&&active.SELL>=3?15:active.SELL>=4?4:0)))};
-var threshold=(profile==="swing"||profile==="position"||isH4)?55:50,
-minGroups=Math.min(2,groups.length);
+// Flexible confluence: two independent analysis groups may qualify a setup.
+// Confidence is directional consensus among methods that actually voted, not
+// the percentage of every possible group (WAIT/unavailable groups are neutral).
+var totalVotes=active.BUY+active.SELL;
+var confidence={BUY:totalVotes?Math.round(active.BUY/totalVotes*100):0,
+  SELL:totalVotes?Math.round(active.SELL/totalVotes*100):0};
+var threshold=options&&Number.isFinite(Number(options.confidenceThreshold))
+  ?Math.max(50,Math.min(100,Number(options.confidenceThreshold))):65;
+var minGroups=options&&Number.isFinite(Number(options.minConfirmations))
+  ?Math.max(2,Math.min(groups.length,Math.floor(Number(options.minConfirmations)))):2;
 var lead=score.BUY>score.SELL?"BUY":score.SELL>score.BUY?"SELL":"WAIT";
 var leadScore=lead==="WAIT"?0:score[lead],leadGroups=lead==="WAIT"?0:active[lead],leadConfidence=lead==="WAIT"?0:confidence[lead];
-var dir=atrOk&&lead!=="WAIT"&&leadConfidence>=threshold&&leadGroups>=minGroups?lead:"WAIT";
+// An opposing market-structure vote is a veto; WAIT/unavailable structure is neutral.
+var structureVote=groups.filter(function(g){return g.name==="Market structure";})[0];
+var structureConflict=!!(structureVote&&structureVote.dir!=="WAIT"&&lead!=="WAIT"&&structureVote.dir!==lead);
+var dir=atrOk&&lead!=="WAIT"&&leadGroups>=minGroups&&leadConfidence>=threshold&&!structureConflict?lead:"WAIT";
 if(isContrarian&&(trendDir==="WAIT"||trendDir===dir))dir="WAIT";
 var source="MAIN CONFLUENCE",momentumTrigger=null,wrNow=null,wrPrev=null;
 if(!dir&&isScalp&&atrOk){
@@ -145,7 +155,7 @@ var signal=dir==="WAIT"?"NO TRADE":(leadConfidence>=85&&source==="MAIN CONFLUENC
 var confidenceValue=source==="FAST MOMENTUM CHANNEL"?65:leadConfidence;
 var quality=confidenceValue>=85?"HIGH":confidenceValue>=70?"MEDIUM":"LOW";
 var buy=dir==="BUY";
-return {pair:pair,profile:profile,signal:signal,direction:dir,source:source,confidence:confidenceValue,quality:quality,threshold:threshold,departmentReports:departmentReports,methodReports:methodReports,entry:close,stopLoss:buy?close-atr*1.5:close+atr*1.5,takeProfit:buy?close+atr*2:close-atr*2,tp2:buy?close+atr*3.5:close-atr*3.5,atr:atr,atrPct:atrPct,atrOk:atrOk,rsi:Number(rv.toFixed(1)),stochasticK:Number(stoch.k.toFixed(1)),williamsR:wrNow===null?null:Number(wrNow.toFixed(1)),momentumTrigger:momentumTrigger,evidence:evidence,buyScore:score.BUY,sellScore:score.SELL,totalMethods:groups.length*2,groups:groups,pattern:pattern.name,patternDirection:pattern.direction,patternConfirmed:pattern.confirmed,candlePattern:candleName,candleDirection:candleDir,indicatorCombo:indicatorComboDir,keyLevel:levelDir,structure:structureDir,sweep:sweepDir,fvg:fvgDir,bb:bbDir,volume:volumeDir,candleHigh:high,candleLow:low,candleTime:last.datetime||null,macd:macd,emaTrend:trendDir};}
+return {pair:pair,profile:profile,signal:signal,direction:dir,source:source,confidence:confidenceValue,quality:quality,threshold:threshold,minConfirmations:minGroups,confirmationCount:leadGroups,opposingCount:lead==="WAIT"?0:active[lead==="BUY"?"SELL":"BUY"],directionalConsensus:leadConfidence,structureConflict:structureConflict,departmentReports:departmentReports,methodReports:methodReports,entry:close,stopLoss:buy?close-atr*1.5:close+atr*1.5,takeProfit:buy?close+atr*2:close-atr*2,tp2:buy?close+atr*3.5:close-atr*3.5,atr:atr,atrPct:atrPct,atrOk:atrOk,rsi:Number(rv.toFixed(1)),stochasticK:Number(stoch.k.toFixed(1)),williamsR:wrNow===null?null:Number(wrNow.toFixed(1)),momentumTrigger:momentumTrigger,evidence:evidence,buyScore:score.BUY,sellScore:score.SELL,totalMethods:groups.length*2,groups:groups,pattern:pattern.name,patternDirection:pattern.direction,patternConfirmed:pattern.confirmed,candlePattern:candleName,candleDirection:candleDir,indicatorCombo:indicatorComboDir,keyLevel:levelDir,structure:structureDir,sweep:sweepDir,fvg:fvgDir,bb:bbDir,volume:volumeDir,candleHigh:high,candleLow:low,candleTime:last.datetime||null,macd:macd,emaTrend:trendDir};}
 
 return {analyze:analyze,patternScan:patternScan};
 });
