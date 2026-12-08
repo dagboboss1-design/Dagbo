@@ -300,7 +300,7 @@ async function fetchLiveQuote(pair) {
   }
   const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace("https://", "").replace("http://", "");
   const url = "https://" + host + "/api/market-data?pair=" + encodeURIComponent(pair) + "&tf=15&quote=1";
-  const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
+  const response = await fetch(url, { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) });
   const data = await response.json();
   const price = num(data && data.price);
   if (!response.ok || price === null || price <= 0) {
@@ -889,6 +889,16 @@ module.exports = async function handler(req, res) {
       }
     }));
 
+    // Resolve all required live quotes concurrently; the previous loop fetched them one by one.
+    // This keeps the scanner bounded by the slowest quote provider response, not the sum of all quote latencies.
+    const liveQuoteResults = await Promise.all(fetched
+      .filter(item => !item.error && !item.closed && item.analysis && item.analysis.signal && item.analysis.signal !== "NO TRADE")
+      .map(async item => {
+        try { return [item.pair, await fetchLiveQuote(item.pair)]; }
+        catch (error) { return [item.pair, { error: error && error.message ? error.message : String(error) }]; }
+      }));
+    const liveQuotes = new Map(liveQuoteResults);
+
     for (const item of fetched) {
       if (item.closed) {
         results[item.pair] = {
@@ -916,7 +926,9 @@ module.exports = async function handler(req, res) {
       // the candle-close reference to the live quote without changing risk size.
       if (analysis.signal && analysis.signal !== "NO TRADE") {
         try {
-          const live = await fetchLiveQuote(pair);
+          const liveResult = liveQuotes.get(pair);
+          if (!liveResult || liveResult.error) throw new Error(liveResult && liveResult.error || "Parallel live quote unavailable.");
+          const live = liveResult;
           const candleEntry = num(analysis.entry);
           const stop = num(analysis.stopLoss), target = num(analysis.takeProfit);
           if (candleEntry === null || stop === null || target === null) throw new Error("Signal levels are incomplete.");
