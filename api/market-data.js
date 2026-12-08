@@ -198,11 +198,25 @@ module.exports = async function handler(req, res) {
     try {
       const cryptoSymbol = BINANCE_SYMBOLS[pair];
       if (cryptoSymbol) {
+        const twelveSymbol = pair.startsWith("ETH") ? "ETH/USD" : "BTC/USD";
+        const twelveKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+        let twelveError = null;
+        if (twelveKey && await claimTwelveDataSlot()) {
+          try {
+            const url = "https://api.twelvedata.com/price?symbol=" + encodeURIComponent(twelveSymbol) + "&apikey=" + encodeURIComponent(twelveKey);
+            const result = await fetchJsonWithTimeout(url, {}, 6500);
+            const price = Number(result.data && result.data.price);
+            if (result.response.ok && result.data.status !== "error" && Number.isFinite(price) && price > 0) {
+              return res.status(200).json({ pair, symbol:twelveSymbol, price, provider:"Twelve Data · Live Quote", quoteTime:new Date().toISOString(), marketDataType:"DIRECT" });
+            }
+            twelveError = result.data && result.data.message || "Twelve Data returned no valid crypto quote";
+          } catch (error) { twelveError = error.message || String(error); }
+        } else if (!twelveKey) twelveError = "Twelve Data key is not configured";
         const url = "https://data-api.binance.vision/api/v3/ticker/price?symbol=" + encodeURIComponent(cryptoSymbol);
         const result = await fetchJsonWithTimeout(url, { headers: { "Accept":"application/json" } }, 7000);
         const price = Number(result.data && result.data.price);
-        if (!result.response.ok || !Number.isFinite(price) || price <= 0) throw new Error("Binance returned no valid live quote");
-        return res.status(200).json({ pair, symbol: cryptoSymbol, price, provider:"Binance Spot · Live Quote", quoteTime:new Date().toISOString(), marketDataType:"DIRECT" });
+        if (!result.response.ok || !Number.isFinite(price) || price <= 0) throw new Error("Twelve Data failed (" + twelveError + "); Binance backup returned no valid live quote");
+        return res.status(200).json({ pair, symbol:cryptoSymbol, price, provider:"Binance Spot · Backup Live Quote", primaryProvider:"Twelve Data", primaryError:twelveError, quoteTime:new Date().toISOString(), marketDataType:"DIRECT" });
       }
       const symbol = SYMBOLS[pair];
       if (!symbol) return res.status(400).json({ error:"Unsupported market pair" });
@@ -222,41 +236,56 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // Crypto is served directly from Binance's free, unauthenticated public market-data API.
-  // This keeps BTC/ETH requests completely outside the Twelve Data credit quota.
+  // Crypto: Twelve Data is primary; Binance public spot candles are the no-key backup.
   const binanceSymbol = BINANCE_SYMBOLS[pair];
   if (binanceSymbol) {
     res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
+    const twelveSymbol = pair.startsWith("ETH") ? "ETH/USD" : "BTC/USD";
+    const apiKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+    let primaryFailure = null;
+    if (apiKey) {
+      const allowed = await claimTwelveDataSlot();
+      if (allowed) {
+        try {
+          const url = "https://api.twelvedata.com/time_series?symbol=" + encodeURIComponent(twelveSymbol) +
+            "&interval=" + interval.twelve + "&outputsize=100&timezone=UTC&apikey=" + encodeURIComponent(apiKey);
+          const result = await fetchJsonWithTimeout(url, {}, 9000);
+          const data = result.data;
+          if (!result.response.ok || data.status === "error" || !Array.isArray(data.values) || data.values.length < 30) {
+            primaryFailure = data.message || "Twelve Data returned fewer than 30 crypto candles";
+          } else {
+            return res.status(200).json({
+              pair, symbol:twelveSymbol, timeframe:tf, provider:"Twelve Data",
+              providerExchange:data.meta && data.meta.exchange || "Twelve Data",
+              marketDataType:"DIRECT", values:data.values, cache:"miss"
+            });
+          }
+        } catch (error) { primaryFailure = error.message || "Twelve Data crypto request failed"; }
+      } else primaryFailure = "Twelve Data shared request quota is busy";
+    } else primaryFailure = "Twelve Data API key is not configured";
+
     try {
       const url = "https://data-api.binance.vision/api/v3/klines?symbol=" +
         encodeURIComponent(binanceSymbol) + "&interval=" + interval.binance + "&limit=100";
-      const result = await fetchJsonWithTimeout(url, { headers: { "Accept": "application/json" } }, 9000);
-      const response = result.response;
+      const result = await fetchJsonWithTimeout(url, { headers: { "Accept":"application/json" } }, 9000);
       const rows = result.data;
-      if (!response.ok || !Array.isArray(rows)) {
-        const message = rows && rows.msg ? rows.msg : "Binance did not return market candles";
-        return res.status(response.status >= 400 && response.status < 500 ? response.status : 502)
-          .json({ error: message, provider: "Binance" });
-      }
-      const values = rows.map(function(row) {
-        return {
-          datetime: new Date(Number(row[0])).toISOString().slice(0, 19).replace("T", " "),
-          open: String(row[1]), high: String(row[2]), low: String(row[3]),
-          close: String(row[4]), volume: String(row[5])
-        };
-      });
-      if (values.length < 30) {
-        return res.status(502).json({ error: "Binance returned fewer than 30 candles.", provider: "Binance" });
-      }
+      if (!result.response.ok || !Array.isArray(rows)) throw new Error(rows && rows.msg || "Binance did not return market candles");
+      const values = rows.map(row => ({
+        datetime:new Date(Number(row[0])).toISOString().slice(0,19).replace("T"," "),
+        open:String(row[1]), high:String(row[2]), low:String(row[3]), close:String(row[4]), volume:String(row[5])
+      }));
+      if (values.length < 30) throw new Error("Binance returned fewer than 30 candles");
       return res.status(200).json({
-        pair: pair, symbol: binanceSymbol, timeframe: tf,
-        provider: "Binance Spot · Public Market Data",
-        providerExchange: "Binance", values: values
+        pair, symbol:binanceSymbol, timeframe:tf, provider:"Binance Spot · Backup Market Data",
+        providerExchange:"Binance", marketDataType:"DIRECT", values,
+        failover:true, primaryProvider:"Twelve Data", primaryError:primaryFailure
       });
     } catch (error) {
-      console.error("DAGBO Binance market data error:", error.message);
-      const timedOut = error && error.name === "AbortError";
-      return res.status(timedOut ? 504 : 502).json({ error: timedOut ? "Binance market-data request timed out. Retry shortly." : "Could not retrieve Binance market candles. Please retry shortly.", provider: "Binance", errorCode: timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_ERROR" });
+      return res.status(502).json({
+        error:"CRYPTO DATA UNAVAILABLE · Twelve Data and Binance both failed.",
+        provider:"DAGBO crypto failover", primaryError:primaryFailure,
+        backupError:error.message || String(error)
+      });
     }
   }
 
