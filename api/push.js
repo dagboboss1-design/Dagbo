@@ -245,7 +245,7 @@ module.exports = async function handler(req, res) {
       const imageResponse = await fetch("https://api.openai.com/v1/images/generations", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-        body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare", prompt: prompt, size: "1024x1024", quality: "medium", output_format: "jpeg" }),
+        body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt: prompt, size: "1024x1024", quality: "medium", output_format: "jpeg" }),
         signal: AbortSignal.timeout(50000)
       });
       const imageResult = await imageResponse.json();

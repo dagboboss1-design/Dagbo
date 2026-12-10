@@ -740,18 +740,6 @@ function sendMessage() {
   }, 600);
 }
 
-function generateDumImage(prompt){
-  var typing=document.createElement('div');typing.className='chat-bubble ai ai-typing';typing.innerHTML='<i></i><i></i><i></i>';chatArea.appendChild(typing);
-  fetch('/api/push?action=generate-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,1400)})})
-    .then(function(r){return r.json().then(function(data){if(!r.ok||!data.success)throw new Error(data.error||'Image generation failed');return data;});})
-    .then(function(data){
-      if(typing.parentNode)typing.parentNode.removeChild(typing);
-      var url=String(data.image||'');if(url.indexOf('data:image/')!==0)url='data:'+(data.mimeType||'image/png')+';base64,'+url;
-      addMessage('ai','Here is the image you asked me to create.',url);
-    })
-    .catch(function(err){if(typing.parentNode)typing.parentNode.removeChild(typing);addMessage('ai',err.message||'I could not create the image right now.');});
-}
-
 function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
 function askQuestion(q) { chatInput.value = q; sendMessage(); }
 
