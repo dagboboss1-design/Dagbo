@@ -132,16 +132,20 @@ async function sendToDevice(deviceId, title, body, tag, url) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
   const stored = await redis.get("dagbo:push:sub:" + deviceId);
   if (!stored) return false;
-  const sub = typeof stored === "string" ? JSON.parse(stored) : stored;
+  // A single expired or failing device must never abort trade monitoring for
+  // every other device, so delivery errors are logged and reported as false.
   try {
+    const sub = typeof stored === "string" ? JSON.parse(stored) : stored;
     await webpush.sendNotification(sub, JSON.stringify({ title, body, tag, url: url || "/signals.html" }), { TTL: 900, urgency: "high" });
     return true;
   } catch (err) {
     if ([404,410].includes(err.statusCode)) {
       await redis.del("dagbo:push:sub:" + deviceId);
       await redis.srem("dagbo:push:subscriptions", deviceId);
+    } else {
+      console.error("Trade push delivery failed:", err.message);
     }
-    throw err;
+    return false;
   }
 }
 async function broadcast(title, body, tag) {
@@ -368,8 +372,10 @@ async function monitorTrades(marketData, apiKey, tradeCandleCache) {
       const key = "dagbo:trade:" + deviceId + ":" + tradeId;
       const raw = await redis.get(key);
       if (!raw) { await redis.srem("dagbo:trades:device:" + deviceId, tradeId); continue; }
-      const trade = typeof raw === "string" ? JSON.parse(raw) : raw;
-      if (trade.status === "OPEN") openTrades.push({ deviceId, tradeId, key, trade });
+      let trade = null;
+      try { trade = typeof raw === "string" ? JSON.parse(raw) : raw; }
+      catch (parseError) { console.error("Skipping unreadable trade record:", key); continue; }
+      if (trade && trade.status === "OPEN") openTrades.push({ deviceId, tradeId, key, trade });
     }
   }
 
@@ -949,7 +955,9 @@ module.exports = async function handler(req, res) {
       results[pair] = analysis;
       const stateKey = "dagbo:scan:signal:" + pair;
       const previousRaw = await redis.get(stateKey);
-      const previous = previousRaw ? (typeof previousRaw === "string" ? JSON.parse(previousRaw) : previousRaw) : null;
+      let previous = null;
+      try { previous = previousRaw ? (typeof previousRaw === "string" ? JSON.parse(previousRaw) : previousRaw) : null; }
+      catch (parseError) { previous = null; }
       if (analysis.signal !== "NO TRADE") {
         if (!previous || previous.signal !== analysis.signal) {
           const title = !previous || previous.signal === "NO TRADE" ? "🔔 NEW " + analysis.signal + " SIGNAL" :
