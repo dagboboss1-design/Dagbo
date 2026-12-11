@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("assert");
+const api=require("../public/dum-visual-setup.js");
+const base=Date.UTC(2026,0,1);
+const rows=Array.from({length:80},(_,i)=>({datetime:new Date(base+i*60000).toISOString().slice(0,19).replace("T"," "),open:String(100+i),high:String(102+i),low:String(99+i),close:String(101+i),volume:String(1000+i)}));
+const candles=api.validCandles(rows);
+assert.strictEqual(candles.length,80);
+assert.throws(()=>api.validCandles(rows.slice(0,20)),/60/);
+assert.throws(()=>api.validCandles([{datetime:"bad",open:1,high:2,low:0,close:1}]),/60/);
+const metrics=api.calc(candles);
+assert.strictEqual(metrics.ema[20].length,80);
+assert.strictEqual(metrics.rsi.length,80);
+assert.strictEqual(metrics.atr.length,80);
+assert.strictEqual(metrics.volumeAvailable,true);
+const structure=api.structure(candles);
+assert(Number.isFinite(structure.support));
+assert(Number.isFinite(structure.resistance));
+console.log("DUM Visual Setup unit tests passed.");
