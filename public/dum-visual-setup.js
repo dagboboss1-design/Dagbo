@@ -75,7 +75,7 @@ function init(){
   var q=$("dvs-request-input").value.toUpperCase(),pairs=["XAUUSD","GOLD","XAGUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCHF","BTCUSD","ETHUSD","US30","US100","NAS100","US500"];
   var pair=pairs.filter(function(p){return new RegExp("(^|[^A-Z0-9])"+p+"([^A-Z0-9]|$)").test(q);})[0];
   if(pair)$("dvs-pair").value=pair==="GOLD"?"XAUUSD":pair;
-  var tm=q.match(/(?:^|\\s)(1|3|5|15|30|60|240)\\s*(M|MIN|H|HR|HOUR|D|DAY|W|WEEK)(?:\\b)/);
+  var tm=q.match(/(?:^|\s)(1|3|4|5|15|30|60)\s*(M|MIN|H|HR|HOUR|D|DAY|W|WEEK)(?:\b)/);
   if(tm){var unit=tm[2],tf=unit==="H"||unit==="HR"||unit==="HOUR"?String(Number(tm[1])*60):unit==="D"||unit==="DAY"?"1day":unit==="W"||unit==="WEEK"?"1week":tm[1];if(TF_MS[tf])$("dvs-tf").value=tf;}
   if(/SCALP/.test(q))$("dvs-strategy").value="scalp";
   else if(/SWING/.test(q))$("dvs-strategy").value="swing";
@@ -86,7 +86,7 @@ function init(){
   if(/VWAP/.test(q)){$("dvs-i-vwap").checked=true;}
   if(/RSI/.test(q))$("dvs-i-rsi").checked=true;
   if(/MACD/.test(q))$("dvs-i-macd").checked=true;
-  if(/BOLLINGER|\\bBB\\b/.test(q))$("dvs-i-bollinger-bands").checked=true;
+  if(/BOLLINGER|\bBB\b/.test(q))$("dvs-i-bollinger-bands").checked=true;
   status("Request mapped. Review the selected market, timeframe and strategy, then generate. A BUY/SELL word in the request does not force a trade direction.");
  });
  $("dvs-open").addEventListener("click",function(){$("dvs-panel").hidden=false;});
