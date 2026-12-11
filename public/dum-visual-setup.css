@@ -12,3 +12,9 @@
 .dvs-result-head strong{font-size:14px}.dvs-buy,.dvs-sell,.dvs-wait{font-size:12px;font-weight:700;padding:5px 9px;border:1px solid #555;border-radius:6px}.dvs-meta{font-size:11px;color:#9ca3af;margin-top:8px;overflow-wrap:anywhere}
 #dvs-history{margin-top:12px;border-top:1px solid #292d33;padding-top:10px}#dvs-history .dvs-history-item{width:100%;display:flex;justify-content:space-between;text-align:left;margin-top:6px;gap:8px}#dvs-history .dvs-history-item span{color:#9ca3af;font-size:11px}
 @media(max-width:480px){#dum-visual-setup{top:8px;left:8px;right:8px}.dvs-controls{grid-template-columns:1fr 1fr}.dvs-controls label:last-child{grid-column:1/-1}.dvs-panel{max-height:calc(100dvh - 110px)}}
+
+.dvs-request{margin:12px 0;padding:10px;border:1px solid #292d33;border-radius:9px;background:#101216}
+.dvs-request label{display:block;color:#d4d4d8;font-weight:700;margin-bottom:6px}
+.dvs-request>div{display:flex;gap:6px}.dvs-request input{flex:1;min-width:0;background:#050607;color:#f4f4f5;border:1px solid #34383f;border-radius:8px;padding:9px}
+.dvs-request small{display:block;color:#9298a2;margin-top:6px;font-size:11px}
+@media(max-width:420px){.dvs-request>div{flex-direction:column}.dvs-request button{width:100%}}
