@@ -3,5 +3,12 @@
     "deploymentEnabled": {
       "*": false
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/calendar", "destination": "/api/intelligence?handler=calendar" },
+    { "source": "/api/news-intelligence", "destination": "/api/intelligence?handler=news-intelligence" },
+    { "source": "/api/news-signal", "destination": "/api/intelligence?handler=news-signal" },
+    { "source": "/api/news-spikes", "destination": "/api/intelligence?handler=news-spikes" },
+    { "source": "/api/pair-intelligence", "destination": "/api/intelligence?handler=pair-intelligence" }
+  ]
 }
