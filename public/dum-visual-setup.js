@@ -4,7 +4,7 @@ var STORAGE_KEY="dagbo_dum_visual_history_v1";
 var TF_MS={"1":60000,"5":300000,"15":900000,"30":1800000,"60":3600000,"240":14400000,"1day":86400000,"1week":604800000};
 var TF_LABEL={"1":"1M","5":"5M","15":"15M","30":"30M","60":"1H","240":"4H","1day":"1D","1week":"1W"};
 var INDICATORS=["EMA 9","EMA 20","EMA 50","EMA 100","EMA 200","Bollinger Bands","Volume","RSI","MACD","ATR","ADX","Stochastic","VWAP"];
-function num(v){var n=Number(v);return Number.isFinite(n)?n:null;}
+function num(v){if(v===null||v===undefined||v==="")return null;var n=Number(v);return Number.isFinite(n)?n:null;}
 function validCandles(rows){
  if(!Array.isArray(rows)||rows.length<60)throw new Error("Not enough candles. At least 60 valid candles are required.");
  var out=rows.map(function(r){
