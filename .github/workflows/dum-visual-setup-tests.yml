@@ -1,0 +1,18 @@
+name: DUM Visual Setup tests
+on:
+  push:
+    branches:
+      - feature/dum-visual-setup
+  pull_request:
+    branches:
+      - main
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run DUM Visual Setup tests
+        run: node tests/dum-visual-setup.test.js
