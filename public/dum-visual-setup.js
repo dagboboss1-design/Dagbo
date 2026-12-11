@@ -89,7 +89,7 @@ function init(){
    var closed=all.filter(function(c){return c.time+interval<=now+5000;});
    if(closed.length<60)throw new Error("DATA UNAVAILABLE · Fewer than 60 closed candles are available.");
    var latest=closed[closed.length-1],age=now-latest.time;
-   if(age>Math.max(interval*3,30*60*1000))throw new Error("DATA UNAVAILABLE · Latest closed candle is too old ("+Math.round(age/60000)+" minutes).");
+   if(age>(interval*2+120000))throw new Error("DATA UNAVAILABLE · Latest closed candle is too old ("+Math.round(age/60000)+" minutes).");
    candles=closed.slice(-100);lastRequest={pair:pair,tf:tf,profile:profile,provider:payload.provider||"Unknown",generatedAt:new Date().toISOString(),candleTime:latest.datetime};
    lastSetup=analyze(candles,pair,profile,selectedIndicators());
    lastSetup.meta={pair:pair,tf:tf,profile:profile,provider:lastRequest.provider,cache:payload.cache||"unknown",candleTime:latest.datetime,generatedAt:lastRequest.generatedAt};
@@ -118,7 +118,7 @@ function init(){
 function drawChart(canvas,candles,setup,indicators,pair){
  var ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,metrics=setup.metrics,levels=setup.structure;
  ctx.clearRect(0,0,w,h);ctx.fillStyle="#050607";ctx.fillRect(0,0,w,h);
- var left=72,right=1050,top=76,bottom=565,plotW=right-left,plotH=bottom-top;
+ var left=72,right=1050,top=76,bottom=510,plotW=right-left,plotH=bottom-top;
  ctx.fillStyle="#f4f4f5";ctx.font="bold 27px Arial";ctx.fillText("DAGBO SIGNAL  /  DUM VISUAL SETUP",left,36);
  ctx.fillStyle="#9ca3af";ctx.font="16px Arial";ctx.fillText(pair+" · "+setup.meta.tf.toUpperCase()+" · "+setup.meta.profile.toUpperCase()+" · "+setup.meta.provider,left,60);
  var min=Math.min.apply(null,candles.map(function(c){return c.low;})),max=Math.max.apply(null,candles.map(function(c){return c.high;})),pad=(max-min)*.08||Math.abs(max)*.001;min-=pad;max+=pad;
@@ -135,10 +135,20 @@ function drawChart(canvas,candles,setup,indicators,pair){
  if(levels.fvg){ctx.fillStyle="rgba(148,163,184,.16)";ctx.fillRect(left,y(levels.fvg.high),plotW,Math.max(2,y(levels.fvg.low)-y(levels.fvg.high)));ctx.fillStyle="#cbd5e1";ctx.fillText("FVG "+levels.fvg.direction,left+12,y(levels.fvg.high)+18);}
  var r=setup.result,valid=setup.direction!=="NO TRADE"&&Number.isFinite(r.entry)&&Number.isFinite(r.stopLoss)&&Number.isFinite(r.takeProfit);
  if(valid){level(r.entry,"ENTRY");level(r.stopLoss,"STOP LOSS");level(r.takeProfit,"TP1");if(Number.isFinite(r.tp2))level(r.tp2,"TP2");}
- ctx.fillStyle="#9ca3af";ctx.font="13px Arial";ctx.fillText("Candles shown: "+candles.length+" · Prices are provider OHLC · Chart is a static analysis snapshot",left,610);
- ctx.fillText("Indicator overlays: "+(indicators.join(", ")||"None"),left,632);
- var direction=setup.direction;ctx.fillStyle=direction==="BUY"?"#d4d4d8":direction==="SELL"?"#a1a1aa":"#facc15";ctx.font="bold 25px Arial";ctx.fillText(direction==="NO TRADE"?"NO TRADE":direction, left,685);
- ctx.fillStyle="#a1a1aa";ctx.font="15px Arial";ctx.fillText("Analysis is not an execution instruction. Verify conditions before trading.",left,720);
+ var panelNames=indicators.filter(function(n){return ["RSI","MACD","ATR","ADX","Stochastic","Volume"].indexOf(n)>=0;}).slice(0,3);
+ var panelTop=535,panelHeight=48;
+ panelNames.forEach(function(name,pi){
+  var yy=panelTop+pi*panelHeight;ctx.strokeStyle="#252a31";ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
+  var values=name==="RSI"?metrics.rsi:name==="MACD"?metrics.macd:name==="ATR"?metrics.atr:name==="ADX"?metrics.adx:name==="Stochastic"?metrics.stoch:candles.map(function(z){return z.volume;});
+  var usable=values.map(function(v){return num(v);}).filter(function(v){return v!==null;});
+  ctx.fillStyle="#b8bec8";ctx.font="13px Arial";var lastValue=usable.length?usable[usable.length-1]:null;
+  ctx.fillText(name+(lastValue===null?" · unavailable":" · "+lastValue.toFixed(2)),left+5,yy+15);
+  if(usable.length>1){var lo=Math.min.apply(null,usable),hi=Math.max.apply(null,usable),range=hi-lo||1;ctx.strokeStyle="#d1d5db";ctx.lineWidth=1.3;ctx.beginPath();var started=false;values.forEach(function(v,i){v=num(v);if(v===null)return;var xx=x(i),py=yy+panelHeight-5-(v-lo)/range*(panelHeight-17);if(!started){ctx.moveTo(xx,py);started=true;}else ctx.lineTo(xx,py);});if(started)ctx.stroke();}
+ });
+ ctx.fillStyle="#9ca3af";ctx.font="12px Arial";ctx.fillText("Candles: "+candles.length+" · "+(metrics.volumeAvailable?"Provider volume available":"Provider volume unavailable")+" · Static analysis snapshot",left,705);
+ ctx.fillText("Selected: "+(indicators.join(", ")||"No indicators"),left,725);
+ var direction=setup.direction;ctx.fillStyle=direction==="BUY"?"#d4d4d8":direction==="SELL"?"#a1a1aa":"#facc15";ctx.font="bold 20px Arial";ctx.fillText(direction==="NO TRADE"?"NO TRADE":direction, right-180,735);
+
 }
 var api={validCandles:validCandles,calc:calc,structure:structure,analyze:analyze,drawChart:drawChart,init:init};
 root.DagboVisualSetup=api;
