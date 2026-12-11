@@ -1,0 +1,14 @@
+#dum-visual-setup{position:fixed;z-index:80;top:12px;left:12px;right:12px;pointer-events:none;font:14px/1.4 Arial,sans-serif;color:#f4f4f5}
+#dum-visual-setup button,#dum-visual-setup select{font:inherit;color:#f4f4f5;background:#17191d;border:1px solid #34383f;border-radius:8px;padding:9px 11px}
+#dum-visual-setup button{cursor:pointer}#dum-visual-setup button:disabled{opacity:.45;cursor:not-allowed}
+#dvs-open{pointer-events:auto;background:#f4f4f5!important;color:#090909!important;border:0!important;font-weight:700;box-shadow:0 3px 18px #0009}
+.dvs-panel{pointer-events:auto;position:absolute;top:48px;left:0;right:0;max-height:calc(100dvh - 150px);overflow:auto;background:#090a0c;border:1px solid #383b42;border-radius:14px;padding:14px;box-shadow:0 12px 40px #000c}
+.dvs-head,.dvs-result-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.dvs-head small{display:block;color:#9298a2;margin-top:3px}.dvs-head button{font-size:22px;padding:2px 10px}
+.dvs-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.dvs-controls label{display:flex;flex-direction:column;gap:5px;color:#aeb3bd;font-size:12px}.dvs-controls select{width:100%;min-width:0;padding:9px 5px}
+.dvs-indicators{border-top:1px solid #292d33;padding-top:10px}.dvs-indicators strong{display:block;margin-bottom:8px}.dvs-indicators>div{display:flex;flex-wrap:wrap;gap:8px 14px}.dvs-indicators label{display:flex;align-items:center;gap:5px;color:#c6c9cf;font-size:12px}.dvs-indicators input{accent-color:#ddd}
+.dvs-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.dvs-actions button:first-child{background:#f4f4f5;color:#090909;border-color:#f4f4f5;font-weight:700}
+#dvs-status{color:#aeb4be;margin:12px 0 4px;font-size:12px}#dvs-status.error{color:#fca5a5}
+#dvs-result{margin-top:12px;border-top:1px solid #292d33;padding-top:12px}#dvs-result canvas{display:block;width:100%;height:auto;background:#050607;border:1px solid #272b31;border-radius:8px;margin-top:10px}
+.dvs-result-head strong{font-size:14px}.dvs-buy,.dvs-sell,.dvs-wait{font-size:12px;font-weight:700;padding:5px 9px;border:1px solid #555;border-radius:6px}.dvs-meta{font-size:11px;color:#9ca3af;margin-top:8px;overflow-wrap:anywhere}
+#dvs-history{margin-top:12px;border-top:1px solid #292d33;padding-top:10px}#dvs-history .dvs-history-item{width:100%;display:flex;justify-content:space-between;text-align:left;margin-top:6px;gap:8px}#dvs-history .dvs-history-item span{color:#9ca3af;font-size:11px}
+@media(max-width:480px){#dum-visual-setup{top:8px;left:8px;right:8px}.dvs-controls{grid-template-columns:1fr 1fr}.dvs-controls label:last-child{grid-column:1/-1}.dvs-panel{max-height:calc(100dvh - 110px)}}
