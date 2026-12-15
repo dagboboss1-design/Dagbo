@@ -87,7 +87,7 @@ function getConfiguredAIProviders() {
   return {
     openai: !!(process.env.OPENAI_API_KEY || process.env.OPEN_API_KEY),
     claude: !!process.env.ANTHROPIC_API_KEY,
-    gemini: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.Gemini_API_Key),
+    gemini: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.Gemini_API_Key || process.env.Gemini_API_Key_2),
     groq: !!process.env.GROQ_API_KEY
   };
 }
@@ -149,7 +149,7 @@ async function callAIProvider(provider, messages, maxTokens, timeoutMs, image) {
       })
     };
   } else if (provider === "gemini") {
-    const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.Gemini_API_Key;
+    const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.Gemini_API_Key || process.env.Gemini_API_Key_2;
     if (!key) throw new Error("Gemini is not configured");
     model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
