@@ -199,7 +199,7 @@ module.exports = async function handler(req, res) {
       const cryptoSymbol = BINANCE_SYMBOLS[pair];
       if (cryptoSymbol) {
         const twelveSymbol = pair.startsWith("ETH") ? "ETH/USD" : "BTC/USD";
-        const twelveKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+        const twelveKey = process.env.TWELVE_DATA_API_KEY;
         let twelveError = null;
         if (twelveKey && await claimTwelveDataSlot()) {
           try {
@@ -220,7 +220,7 @@ module.exports = async function handler(req, res) {
       }
       const symbol = SYMBOLS[pair];
       if (!symbol) return res.status(400).json({ error:"Unsupported market pair" });
-      const apiKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+      const apiKey = process.env.TWELVE_DATA_API_KEY;
       if (!apiKey) throw new Error("Twelve Data live quote key is not configured");
       const allowed = await claimTwelveDataSlot();
       if (!allowed) throw new Error("Twelve Data quote quota is busy; retry on the next scan");
@@ -241,7 +241,7 @@ module.exports = async function handler(req, res) {
   if (binanceSymbol) {
     res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
     const twelveSymbol = pair.startsWith("ETH") ? "ETH/USD" : "BTC/USD";
-    const apiKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+    const apiKey = process.env.TWELVE_DATA_API_KEY;
     let primaryFailure = null;
     if (apiKey) {
       const allowed = await claimTwelveDataSlot();
@@ -303,9 +303,9 @@ module.exports = async function handler(req, res) {
   // Vercel, use the already-configured dedicated Twelve Data key as a safe
   // temporary fallback so the scanner does not fail with an empty primary key.
   // Both requests still share the same global credit limiter.
-  const apiKey = process.env.TWELVE_DATA_API_KEY || process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY;
+  const apiKey = process.env.TWELVE_DATA_API_KEY;
   const primaryKeySource = process.env.TWELVE_DATA_API_KEY ? "TWELVE_DATA_API_KEY" :
-    (process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY ? "NEWS_SPIKE_TWELVE_DATA_API_KEY_FALLBACK" : "MISSING");
+    (process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY ? "UNUSED_NEWS_SPIKE_KEY" : "MISSING");
   let primaryFailure = null;
   if (apiKey) {
     const allowed = await claimTwelveDataSlot();
