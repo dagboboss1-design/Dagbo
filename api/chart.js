@@ -36,10 +36,8 @@ module.exports = async function handler(req,res){
       memoryCache.set(cacheKey,{data,expiresAt:Date.now()+CACHE_SECONDS*1000});
       return res.status(200).json(data);
     }
-    const allowed=await claimTwelveDataSlot(redis);
-    if(!allowed)return res.status(429).json({error:'Shared Twelve Data minute quota is busy. Wait a moment and retry.'});
     const isCrypto=['BTCUSD','ETHUSD'].includes(pair);
-    const apiKey=process.env.TWELVE_DATA_API_KEY||process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY||'';
+    const apiKey=process.env.TWELVE_DATA_API_KEY||'';
     let data=null, source='Twelve Data', primaryError=null;
     if(apiKey){
       const allowed=await claimTwelveDataSlot(redis);
