@@ -304,8 +304,7 @@ module.exports = async function handler(req, res) {
   // temporary fallback so the scanner does not fail with an empty primary key.
   // Both requests still share the same global credit limiter.
   const apiKey = process.env.TWELVE_DATA_API_KEY;
-  const primaryKeySource = process.env.TWELVE_DATA_API_KEY ? "TWELVE_DATA_API_KEY" :
-    (process.env.NEWS_SPIKE_TWELVE_DATA_API_KEY ? "UNUSED_NEWS_SPIKE_KEY" : "MISSING");
+  const primaryKeySource = process.env.TWELVE_DATA_API_KEY ? "TWELVE_DATA_API_KEY" : "MISSING";
   let primaryFailure = null;
   if (apiKey) {
     const allowed = await claimTwelveDataSlot();
