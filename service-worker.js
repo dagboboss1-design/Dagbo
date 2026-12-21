@@ -1,5 +1,5 @@
-const VERSION = "dagbo-v27";
-const PRECACHE = ["./", "index.html", "boss1.html", "signals.html", "signal-insights.html", "chart.html", "news.html", "ai.html", "journal.html", "alerts.html", "trader-score.html", "strategy-lab.html", "strategy-profiles.html", "higher-timeframe-hedging.html", "replay.html", "market-heatmap.html", "learn.html", "settings.html", "dagbo.css", "strategy-profiles.js", "dagbo-confluence.js", "manifest.json", "icons/dagbo-orbit.svg", "pwa.js", "navigation.js"];
+const VERSION = "dagbo-v68";
+const PRECACHE = ["./", "index.html", "boss1.html", "signals.html", "chart.html", "news.html", "ai.html", "journal.html", "alerts.html", "replay.html", "market-heatmap.html", "settings.html", "dagbo.css?v=68", "dagbo-resilience.js", "dagbo-app-control.js", "firebase-sync.js", "strategy-profiles.js", "dagbo-confluence.js", "manifest.json", "icons/dagbo-orbit.svg", "pwa.js", "navigation.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -17,16 +17,62 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    fetch(request).then((res) => {
+      clearTimeout(timer);
+      resolve(res);
+    }, (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch (_) {
+    return;
+  }
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+
+  const isNavigate = event.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname === "/";
+  const isSw = url.pathname.endsWith("service-worker.js");
+  if (isSw) return;
+
+  if (!isNavigate) {
+    // Stale-while-revalidate for static assets (CSS, JS, SVG, manifest)
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const network = fetch(event.request).then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          }
+          return response;
+        }).catch(() => cached || Response.error());
+        return cached || network;
+      })
+    );
+    return;
+  }
+
+  // Network-first with 2.5s timeout for HTML navigations
   event.respondWith(
-    fetch(event.request).then((response) => {
-      if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
+    fetchWithTimeout(event.request, 2500).then((response) => {
+      if (response && response.ok) {
         const copy = response.clone();
-        caches.open(VERSION).then((cache) => cache.put(event.request, copy));
+        caches.open(VERSION).then((cache) => cache.put(event.request, copy)).catch(() => {});
       }
       return response;
-    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    }).catch(() => caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return caches.match("./index.html").then((home) => home || Response.error());
+    }))
   );
 });
 

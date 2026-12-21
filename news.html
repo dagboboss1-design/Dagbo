@@ -3,78 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F5F5F7" id="themeColor">
+<meta name="theme-color" content="#000000" id="themeColor">
 <title>News · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/dagbo-orbit.svg">
 <link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
 <script>
 (function(){
   try {
     var s = JSON.parse(localStorage.getItem('dagbo_settings')) || {};
-    document.documentElement.setAttribute('data-theme', s.theme === 'dark' ? 'dark' : 'light');
-  } catch(e) {}
+    document.documentElement.setAttribute('data-theme', s.theme === 'light' ? 'light' : 'dark');
+  } catch(e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
 })();
 </script>
 <style>
 .news-headline{display:block;text-decoration:none;padding:16px;margin-bottom:10px}
-.news-headline__title{font-weight:700;font-size:15px;color:var(--dg-text);line-height:1.45;margin:7px 0}
+.news-headline__title{font-weight:700;font-size:14px;color:var(--dg-text);line-height:1.5;margin:6px 0}
 .news-headline__meta{font-size:12px;color:var(--dg-text-2)}
 .news-headline__actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
-.news-ask{background:var(--dg-green);color:#fff;border:0;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+.news-ask{background:var(--dg-green);color:#000000;border:0;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer}
+:root[data-theme="light"] .news-ask{background:#00A859;color:#FFFFFF}
 .news-calendar-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;text-decoration:none;color:var(--dg-text)}
-.news-calendar-link strong{display:block;font-size:15px}
-.news-calendar-link small{display:block;color:var(--dg-text-2);margin-top:5px;line-height:1.45}
+.news-calendar-link strong{display:block;font-size:14px}
+.news-calendar-link small{display:block;color:var(--dg-text-2);margin-top:4px;line-height:1.45}
 
-/* DAGBO SIGNAL premium mobile news terminal */
-body{background:#050b14!important;color:#edf4ff!important}
-.dg-page{max-width:760px;margin:0 auto;padding:14px 12px 110px!important}
-.dg-top{padding:10px 4px 16px;border-bottom:1px solid #1c2b40;margin-bottom:16px}
-.dg-brand{font-size:24px!important;font-weight:900;letter-spacing:-.6px;color:#f4f8ff!important}
-.dg-badge{background:#102b1c!important;color:#21e66b!important;border:1px solid #176b3c;border-radius:20px;padding:6px 11px;font-weight:800}
-.dg-title{font-size:29px!important;font-weight:900;color:#fff!important;margin:14px 0 3px!important}
-.dg-subtitle{color:#9db0c8!important}
-.dg-card{background:linear-gradient(145deg,#0d1b2b,#07111e)!important;border:1px solid #28425e!important;border-radius:17px!important;color:#f1f6ff!important;box-shadow:0 8px 24px #0005}
-.dg-section{color:#eaf2ff!important;font-weight:800!important;font-size:17px!important}
-.dg-muted,.news-headline__meta{color:#9eb2cc!important}
-.news-headline{padding:14px!important;border-bottom:1px solid #23354b!important}
-.news-headline__title{color:#f5f8ff!important;font-size:15px!important}
-.news-ask,.dg-btn{background:#087c43!important;color:#fff!important;border:1px solid #17a65e!important;border-radius:11px!important;font-weight:800!important}
-.news-calendar-link{color:#f4f8ff!important}
-.news-calendar-link small{color:#9eb2cc!important}
-#newsCountdown{font-size:clamp(32px,9vw,48px)!important;color:#fff!important;text-shadow:0 0 18px #16d86a;font-weight:900;letter-spacing:2px}
-#newsCountdownStatus{display:inline-flex;margin-top:4px}
-#newsEventName,#newsEventTime{background:#081421!important;color:#f4f8ff!important;border:1px solid #29415b!important}
-.dg-tabbar{background:#050b14!important;border-top:1px solid #263c55!important}
-.dg-tab{color:#9db2ce!important}
-.dg-tab[aria-current=page]{color:#f4cf36!important}
+#newsCountdown{font-family:var(--dg-mono);font-size:clamp(30px,8vw,44px);color:var(--dg-green);font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums}
+#newsCountdownStatus{display:inline-flex;margin-top:6px}
 .news-terminal-sessions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:hidden}
-.news-session{text-align:center;padding:10px 4px;border-right:1px solid #29415b}
+.news-session{text-align:center;padding:10px 6px;border-right:1px solid var(--dg-line)}
 .news-session:last-child{border-right:0}
-.news-session b{display:block;color:#f4f7ff;font-size:12px}
-.news-session time{display:block;color:#d6e2f2;font-size:12px;margin:5px 0}
-.news-session small{font-size:11px;font-weight:800}
-.session-open{color:#19e66b}.session-closed{color:#9aaac0}
-.news-countdown-card{border:1px solid #d51d39!important;background:linear-gradient(135deg,#200b16,#090d18)!important}
+.news-session b{display:block;color:var(--dg-text);font-size:12px}
+.news-session time{display:block;font-family:var(--dg-mono);color:var(--dg-text-2);font-size:12px;margin:5px 0}
+.news-session small{font-size:11px;font-weight:700}
+.session-open{color:var(--dg-green)}.session-closed{color:var(--dg-text-3)}
+.news-countdown-card{border-color:rgba(255,68,68,.45)}
 .news-countdown-layout{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:12px}
-.news-impact{color:#ffd83d;font-size:13px;font-weight:900;line-height:1.5;border-left:1px solid #647084;padding-left:12px}
+.news-impact{color:#FBBF24;font-size:13px;font-weight:700;line-height:1.5;border-left:1px solid var(--dg-line);padding-left:12px}
 .news-scanner{display:grid;grid-template-columns:1fr;gap:0}
-.news-scan-row{display:grid;grid-template-columns:minmax(0,1.2fr) auto;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #1d3045;font-size:13px}
+.news-scan-row{display:grid;grid-template-columns:minmax(0,1.2fr) auto;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--dg-line);font-size:13px}
 .news-scan-row:last-child{border-bottom:0}
-.news-scan-status{font-size:10px;font-weight:900;color:#ffd34c;background:#392d0c;border:1px solid #80641c;border-radius:20px;padding:5px 8px;white-space:nowrap}
-.news-ai-banner{background:linear-gradient(110deg,#210c5a,#100b32)!important;border-color:#6b32d9!important}
-.news-intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
-.news-intel-item{background:#081421;border:1px solid #29415b;border-radius:12px;padding:11px;min-width:0}
-.news-intel-item b{display:block;color:#f4f8ff;font-size:13px}
-.news-intel-item small{display:block;color:#9eb2cc;font-size:11px;line-height:1.45;margin-top:5px}
-.news-intel-value{font-size:18px;font-weight:900;margin-top:7px;color:#f4f8ff}
-.news-intel-meta{font-size:11px;color:#9eb2cc;line-height:1.5;margin-top:8px}
-.news-intel-pill{display:inline-block;border:1px solid #49627e;border-radius:20px;padding:4px 7px;font-size:10px;font-weight:900;margin-top:7px;color:#cbd9ea}
-.news-intel-buy{color:#27e889!important;border-color:#176b3c!important}
-.news-intel-sell{color:#ff7589!important;border-color:#87364a!important}
-@media(max-width:390px){.news-intel-grid{grid-template-columns:1fr}}
-@media(max-width:390px){.news-session b{font-size:10px}.news-session time{font-size:10px}.news-scan-row{font-size:12px}.news-countdown-layout{grid-template-columns:1fr}.news-impact{border-left:0;border-top:1px solid #647084;padding:8px 0 0}}
-
+.news-scan-status{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--dg-text-2);background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.news-intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.news-intel-item{background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:12px;padding:12px;min-width:0}
+.news-intel-item b{display:block;color:var(--dg-text);font-size:13px}
+.news-intel-item small{display:block;color:var(--dg-text-2);font-size:11px;line-height:1.45;margin-top:5px}
+.news-intel-value{font-family:var(--dg-mono);font-size:16px;font-weight:700;margin-top:7px;color:var(--dg-text)}
+.news-intel-meta{font-size:11px;color:var(--dg-text-3);line-height:1.5;margin-top:8px}
+.news-intel-pill{display:inline-block;border:1px solid var(--dg-line);border-radius:999px;padding:4px 8px;font-size:10px;font-weight:700;margin-top:7px;color:var(--dg-text-2)}
+.news-intel-buy{color:var(--dg-green)!important;border-color:rgba(0,255,136,.35)!important;background:var(--dg-green-soft)}
+.news-intel-sell{color:var(--dg-red)!important;border-color:rgba(255,68,68,.35)!important;background:var(--dg-red-soft)}
+.news-filter-bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin-bottom:8px;scrollbar-width:none}
+.news-filter-bar::-webkit-scrollbar{display:none}
+.news-filter-btn{flex-shrink:0;background:var(--dg-inset);color:var(--dg-text-2);border:1px solid var(--dg-line);border-radius:10px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.news-filter-btn.is-active{background:var(--dg-green);color:#000000;border-color:var(--dg-green)}
+:root[data-theme="light"] .news-filter-btn.is-active{background:#00A859;color:#FFFFFF;border-color:#00A859}
+.news-cal-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:11px 4px;border-bottom:1px solid var(--dg-line);align-items:start}
+.news-cal-row:last-child{border-bottom:0}
+.news-cal-title{font-size:13px;font-weight:700;color:var(--dg-text);line-height:1.35}
+.news-cal-sub{font-size:11px;color:var(--dg-text-2);margin-top:3px;line-height:1.4}
+.news-cal-right{text-align:right;font-family:var(--dg-mono);font-size:11px;color:var(--dg-text-2);white-space:nowrap}
+.news-imp-badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;margin-right:6px;letter-spacing:.03em}
+.news-imp-high{background:rgba(255,68,68,.16);color:#FF6B6B;border:1px solid rgba(255,68,68,.35)}
+.news-imp-med{background:rgba(251,191,36,.14);color:#FBBF24;border:1px solid rgba(251,191,36,.35)}
+.news-imp-low{background:var(--dg-inset);color:var(--dg-text-3);border:1px solid var(--dg-line)}
+.news-macro-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.news-macro-mini-card{background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:10px;padding:8px 10px}
+.news-macro-mini-card span{display:block;font-size:10px;font-weight:700;color:var(--dg-text-3);text-transform:uppercase}
+.news-macro-mini-card b{display:block;font-size:12px;color:var(--dg-green);margin-top:2px;font-family:var(--dg-mono)}
+.news-macro-mini-card small{display:block;font-size:10px;color:var(--dg-text-2);margin-top:2px;line-height:1.3}
+.news-headline__summary{font-size:12px;color:var(--dg-text-2);line-height:1.45;margin-top:4px}
+@media(max-width:440px){.news-intel-grid,.news-macro-mini{grid-template-columns:1fr}.news-session b,.news-session time{font-size:10px}.news-scan-row{font-size:12px}.news-countdown-layout{grid-template-columns:1fr}.news-impact{border-left:0;border-top:1px solid var(--dg-line);padding:8px 0 0}}
 </style>
 </head>
 <body>
@@ -93,7 +95,12 @@ body{background:#050b14!important;color:#edf4ff!important}
     <div id="newsCountdown" style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0">--:--:--</div>
     <div id="newsCountdownStatus" class="dg-pill dg-pill--wait">Connecting to calendar</div>
     <p id="newsCountdownInfo" class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:10px">Event time is loaded automatically from the economic calendar and shown in Nigeria time (WAT). A countdown is not a directional trade signal.</p>
-    <div id="newsEventMeta" class="dg-muted" style="font-size:12px;margin-top:10px">Calendar source: FCS calendar · FMP backup · Checking…</div>
+    <div id="newsEventMeta" class="dg-muted" style="font-size:12px;margin-top:10px">Calendar source: Checking…</div>
+    <div class="news-macro-mini" id="newsMacroMini">
+      <div class="news-macro-mini-card"><span>US CPI</span><b id="miniCpiCd">--</b><small id="miniCpiDate">Loading…</small></div>
+      <div class="news-macro-mini-card"><span>FOMC Rate</span><b id="miniFomcCd">--</b><small id="miniFomcDate">Loading…</small></div>
+      <div class="news-macro-mini-card"><span>US NFP</span><b id="miniNfpCd">--</b><small id="miniNfpDate">Loading…</small></div>
+    </div>
     <button id="refreshCalendar" class="dg-btn" type="button" style="margin-top:12px">↻ Refresh calendar</button>
   </section>
   <section class="dg-card" style="margin:18px 0;padding:16px">
@@ -102,6 +109,15 @@ body{background:#050b14!important;color:#edf4ff!important}
       <span class="news-scan-status" id="newsSpikeStatus">CONNECTING</span>
     </div>
     <p class="dg-muted" style="font-size:12px;line-height:1.5">This scanner runs independently of scalping, intraday, swing and position strategies. It reads breaking market headlines, classifies event impact, maps affected instruments, stores a 30-day deduplicated history and sends news alerts. Headline impact is not a price-spike probability or a buy/sell signal.</p>
+    <div class="news-filter-bar" id="spikeFilterBar" style="margin-top:8px">
+      <button type="button" class="news-filter-btn is-active" data-spike-impact="all">All Impacts</button>
+      <button type="button" class="news-filter-btn" data-spike-impact="HIGH">High-Impact Only</button>
+      <button type="button" class="news-filter-btn" data-spike-cur="USD">USD</button>
+      <button type="button" class="news-filter-btn" data-spike-cur="EUR">EUR</button>
+      <button type="button" class="news-filter-btn" data-spike-cur="GBP">GBP</button>
+      <button type="button" class="news-filter-btn" data-spike-cur="JPY">JPY</button>
+      <button type="button" class="news-filter-btn" data-spike-cur="GOLD">GOLD</button>
+    </div>
     <div id="newsSpikeHistory" class="news-intel-grid" aria-live="polite">
       <div class="news-intel-item"><b>Waiting for independent news scan</b><small>News history will appear when the scheduled monitor receives a fresh, relevant headline.</small></div>
     </div>
@@ -143,8 +159,15 @@ body{background:#050b14!important;color:#edf4ff!important}
     <button id="openNewsAI" class="dg-btn" type="button">Ask AI Commander about news</button>
   </section>
 
-  <h3 class="dg-section" style="margin-top:0">Market Sessions · Live</h3>
-  <div class="dg-card" style="padding:8px">
+  <h3 class="dg-section" style="margin-top:0">Market Sessions &amp; Killzones · Live</h3>
+  <div class="dg-card" style="padding:12px">
+    <div id="newsKillzoneBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--dg-line)">
+      <div>
+        <strong id="newsKzLabel" style="font-size:14px">Checking Killzone…</strong>
+        <div id="newsKzNext" class="dg-muted" style="font-size:11px;margin-top:2px;font-variant-numeric:tabular-nums">--</div>
+      </div>
+      <span class="dg-pill dg-pill--wait" id="newsKzLiquidity">LIQUIDITY</span>
+    </div>
     <div class="news-terminal-sessions">
       <div class="news-session"><b>London</b><time id="clockLondon">--:--</time><small id="stateLondon" class="session-closed">Checking</small></div>
       <div class="news-session"><b>New York</b><time id="clockNewYork">--:--</time><small id="stateNewYork" class="session-closed">Checking</small></div>
@@ -152,15 +175,31 @@ body{background:#050b14!important;color:#edf4ff!important}
       <div class="news-session"><b>Sydney</b><time id="clockSydney">--:--</time><small id="stateSydney" class="session-closed">Checking</small></div>
     </div>
     <div class="dg-muted" id="sessionClock" style="font-size:11px;text-align:center;margin-top:8px">Times shown in local market time · Nigeria WAT reference</div>
+    <div class="dg-help" id="newsKzTip" style="text-align:center;margin-top:6px"></div>
     <span id="sessionTime" hidden></span><span id="sessionBadge" hidden></span>
   </div>
 
-  <h3 class="dg-section">Economic Calendar</h3>
+  <h3 class="dg-section">Economic Calendar · All Markets (WAT)</h3>
+  <section class="dg-card" style="margin:12px 0;padding:14px">
+    <div class="news-filter-bar" id="calFilterBar">
+      <button type="button" class="news-filter-btn is-active" data-cal-filter="high">Upcoming High</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="today">Today</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="all">All Releases</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="USD">USD</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="EUR">EUR</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="GBP">GBP</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="JPY">JPY</button>
+      <button type="button" class="news-filter-btn" data-cal-filter="OTHER">CAD / AUD / NZD / CHF</button>
+    </div>
+    <div id="newsCalendarList" aria-live="polite">
+      <div class="dg-muted" style="font-size:12px;padding:10px 0">Loading verified economic events…</div>
+    </div>
+  </section>
   <div class="dg-card dg-card--flush">
     <a class="news-calendar-link" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">
       <span>
-        <strong>High-impact events &amp; NFP</strong>
-        <small>Open the live calendar for confirmed release dates, times and impact levels. Event schedules can change.</small>
+        <strong>Full Forex Factory Calendar</strong>
+        <small>Open external live calendar for extended multi-month dates. Event schedules can change.</small>
       </span>
       <span aria-hidden="true" style="font-size:20px;color:var(--dg-blue-ink)">↗</span>
     </a>
@@ -169,7 +208,25 @@ body{background:#050b14!important;color:#edf4ff!important}
     <iframe src="https://sslecal2.investing.com?columns=exc_flags,exc_currency,exc_importance,exc_actual,exc_forecast,exc_previous&features=datepicker,timezone&countries=5,6,17,29&calType=day&timeZone=56&lang=1" title="Live economic calendar" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block; width:100%; min-width:600px; height:100%; border:none;"></iframe>
   </div>
 
-  <h3 class="dg-section">Live Headlines</h3>
+  <h3 class="dg-section">Live Market Headlines · All Sectors</h3>
+  <div class="news-filter-bar" id="headlineTopicBar">
+    <button type="button" class="news-filter-btn is-active" data-topic="all">All News</button>
+    <button type="button" class="news-filter-btn" data-topic="Forex">Forex &amp; Central Banks</button>
+    <button type="button" class="news-filter-btn" data-topic="Macro">Macro &amp; Economy</button>
+    <button type="button" class="news-filter-btn" data-topic="Gold">Gold &amp; Commodities</button>
+    <button type="button" class="news-filter-btn" data-topic="Stocks">Stocks &amp; Indices</button>
+    <button type="button" class="news-filter-btn" data-topic="Crypto">Crypto</button>
+  </div>
+  <div class="news-filter-bar" id="headlineImpactCurBar" style="padding-top:0">
+    <button type="button" class="news-filter-btn" id="btnHeadlineHighImpact" data-high-only="1">⚡ High-Impact Only</button>
+    <button type="button" class="news-filter-btn is-active" data-cur="ALL">All Currencies</button>
+    <button type="button" class="news-filter-btn" data-cur="USD">USD</button>
+    <button type="button" class="news-filter-btn" data-cur="EUR">EUR</button>
+    <button type="button" class="news-filter-btn" data-cur="GBP">GBP</button>
+    <button type="button" class="news-filter-btn" data-cur="JPY">JPY</button>
+    <button type="button" class="news-filter-btn" data-cur="GOLD">GOLD</button>
+    <button type="button" class="news-filter-btn" data-cur="CRYPTO">CRYPTO</button>
+  </div>
   <div class="dg-stack" id="newsHeadlines" aria-live="polite">
     <div class="dg-card" style="text-align:center;padding:20px">
       <span class="dg-muted">Fetching latest market news...</span>
@@ -188,6 +245,8 @@ body{background:#050b14!important;color:#edf4ff!important}
 
 
 
+<script src="dagbo-app-control.js"></script>
+<script src="firebase-sync.js"></script>
 <script src="pwa.js" defer></script>
 <script>
 (function(){
@@ -231,6 +290,20 @@ body{background:#050b14!important;color:#edf4ff!important}
       badge.className='dg-pill '+(londonOpen||nyOpen?'dg-pill--buy':'dg-pill--wait');
       sessionText.textContent=londonOpen&&nyOpen?'London and New York are open.':(londonOpen?'London session is active.':(nyOpen?'New York session is active.':'London and New York are closed.'));
       clockText.textContent='WAT '+wat.text+' · London '+london.text+' · New York '+ny.text;
+      if (window.DagboAppControl && typeof window.DagboAppControl.getKillzoneStatus === 'function') {
+        var kz = window.DagboAppControl.getKillzoneStatus();
+        var kzLbl = document.getElementById('newsKzLabel');
+        var kzNext = document.getElementById('newsKzNext');
+        var kzLiq = document.getElementById('newsKzLiquidity');
+        var kzTip = document.getElementById('newsKzTip');
+        if (kzLbl) kzLbl.textContent = kz.label;
+        if (kzNext) kzNext.textContent = 'WAT ' + kz.watTime + ' · UTC ' + kz.utcTime + ' · ' + kz.nextTransitionLabel;
+        if (kzLiq) {
+          kzLiq.textContent = kz.liquidityLevel + ' LIQUIDITY';
+          kzLiq.className = 'dg-pill ' + (kz.tone === 'buy' ? 'dg-pill--buy' : kz.tone === 'sell' ? 'dg-pill--sell' : 'dg-pill--wait');
+        }
+        if (kzTip) kzTip.textContent = kz.tip;
+      }
     } catch(e) {
       badge.textContent='TIME UNAVAILABLE'; badge.className='dg-pill dg-pill--wait';
       sessionText.textContent='Could not read session times on this device.';
@@ -239,9 +312,93 @@ body{background:#050b14!important;color:#edf4ff!important}
 
 
   var calendarEvents = [];
+  var allCalendarEvents = [];
   var nextCalendarEvent = null;
   var calendarFetchedAt = null;
   var calendarProviderDiagnostics = null;
+  var activeCalFilter = 'high';
+  var activeHeadlineTopic = 'all';
+  var activeHeadlineHighOnly = false;
+  var activeHeadlineCurrency = 'ALL';
+  var cachedHeadlines = [];
+  var activeSpikeImpact = 'all';
+  var activeSpikeCurrency = 'ALL';
+  var cachedSpikePayload = null;
+
+  function formatLagosShort(iso) {
+    try {
+      return new Date(iso).toLocaleString('en-NG', {
+        timeZone: 'Africa/Lagos',
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }) + ' WAT';
+    } catch (e) { return String(iso || ''); }
+  }
+
+  function lagosDay(iso) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
+  function renderCalendarList() {
+    var container = document.getElementById('newsCalendarList');
+    if (!container) return;
+    container.replaceChildren();
+    var nowMs = Date.now();
+    var todayKey = lagosDay(new Date(nowMs).toISOString());
+    var filtered = allCalendarEvents.filter(function(ev) {
+      var evMs = new Date(ev.date).getTime();
+      if (!Number.isFinite(evMs)) return false;
+      if (activeCalFilter === 'high') return String(ev.impact).toLowerCase() === 'high' && evMs >= nowMs - 3600000;
+      if (activeCalFilter === 'today') return lagosDay(ev.date) === todayKey;
+      if (activeCalFilter === 'all') return evMs >= nowMs - 6 * 3600000;
+      if (activeCalFilter === 'OTHER') return ['CAD', 'AUD', 'NZD', 'CHF', 'CNY', 'ALL'].indexOf(String(ev.currency).toUpperCase()) >= 0 && evMs >= nowMs - 6 * 3600000;
+      return String(ev.currency).toUpperCase() === activeCalFilter && evMs >= nowMs - 6 * 3600000;
+    });
+
+    if (!filtered.length) {
+      container.appendChild(intelNode('div', 'dg-muted', 'No calendar events match this filter in the current feed window.'));
+      return;
+    }
+
+    filtered.slice(0, 35).forEach(function(ev) {
+      var row = intelNode('div', 'news-cal-row');
+      var left = document.createElement('div');
+      var titleLine = document.createElement('div');
+      titleLine.className = 'news-cal-title';
+      var imp = String(ev.impact || 'Low').toLowerCase();
+      var badge = intelNode('span', 'news-imp-badge ' + (imp === 'high' ? 'news-imp-high' : imp === 'medium' ? 'news-imp-med' : 'news-imp-low'),
+        String(ev.currency || 'ALL') + ' · ' + imp.toUpperCase());
+      titleLine.appendChild(badge);
+      titleLine.appendChild(document.createTextNode(ev.name || 'Economic Event'));
+      left.appendChild(titleLine);
+
+      var stats = [];
+      if (ev.actual) stats.push('Actual: ' + ev.actual);
+      if (ev.forecast) stats.push('Forecast: ' + ev.forecast);
+      if (ev.previous) stats.push('Prev: ' + ev.previous);
+      var sub = intelNode('div', 'news-cal-sub', formatLagosShort(ev.date) + (stats.length ? ' · ' + stats.join(' | ') : ''));
+      left.appendChild(sub);
+
+      var right = intelNode('div', 'news-cal-right');
+      var diff = new Date(ev.date).getTime() - nowMs;
+      if (diff <= 0) {
+        right.textContent = ev.actual ? 'Released' : 'Past';
+      } else {
+        var hrs = Math.floor(diff / 3600000);
+        var mins = Math.floor((diff % 3600000) / 60000);
+        right.textContent = hrs >= 24 ? Math.floor(hrs / 24) + 'd ' + (hrs % 24) + 'h' : hrs + 'h ' + mins + 'm';
+      }
+      row.appendChild(left);
+      row.appendChild(right);
+      container.appendChild(row);
+    });
+  }
 
   function updateNewsCountdown() {
     var title = document.getElementById('newsEventTitle');
@@ -275,18 +432,44 @@ body{background:#050b14!important;color:#edf4ff!important}
       } else {
         status.textContent = String(nextCalendarEvent.impact || 'HIGH').toUpperCase() + ' IMPACT · UPCOMING';
         status.className = 'dg-pill dg-pill--wait';
-        info.textContent = 'Scheduled: ' + new Date(nextCalendarEvent.date).toLocaleString('en-NG', {dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}) + ' WAT. Confirm the time with the official calendar.';
+        info.textContent = 'Scheduled: ' + formatLagosShort(nextCalendarEvent.date) + '. Confirm the time with the official calendar.';
       }
     }
     var providerNote = calendarProviderDiagnostics
-      ? ' · FCS: ' + String(calendarProviderDiagnostics.fcs || 'unknown').slice(0, 90) +
-        ' · FMP: ' + String(calendarProviderDiagnostics.fmp || 'unknown').slice(0, 90) +
-        ' · Fallback: ' + String(calendarProviderDiagnostics.fallback || 'active')
+      ? ' · Feed mode: ' + String(calendarProviderDiagnostics.fallback || 'live backup')
       : '';
-    meta.textContent = 'Calendar source: ' + (nextCalendarEvent.source || 'FCS / FMP') + ' · Updated ' +
-      (calendarFetchedAt ? new Date(calendarFetchedAt).toLocaleTimeString('en-NG') : 'just now') +
+    var updatedWat = calendarFetchedAt
+      ? new Date(calendarFetchedAt).toLocaleTimeString('en-NG', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + ' WAT'
+      : 'just now';
+    meta.textContent = 'Source: ' + (nextCalendarEvent.source || 'Live Calendar') + ' · Updated ' +
+      updatedWat +
       ' · Forecast: ' + (nextCalendarEvent.forecast || '—') +
       ' · Previous: ' + (nextCalendarEvent.previous || '—') + providerNote;
+  }
+
+  function newsFetchJson(url, fallbackMsg) {
+    if (window.DagboResilience && typeof window.DagboResilience.fetchJson === 'function') {
+      return window.DagboResilience.fetchJson(url, { timeoutMs: 12000, fallbackError: fallbackMsg });
+    }
+    return fetch(url, { cache: 'no-store' }).then(function(res) {
+      if (!res.ok) throw new Error(fallbackMsg || ('Service unavailable (' + res.status + ')'));
+      return res.json();
+    });
+  }
+
+  function loadVerifiedMacroMini() {
+    newsFetchJson('/api/push?action=macro-countdowns', 'Macro countdowns unavailable')
+      .then(function(d){
+        if (!d || !d.success || !d.countdowns) return;
+        [['CPI', 'miniCpiCd', 'miniCpiDate'], ['FOMC', 'miniFomcCd', 'miniFomcDate'], ['NFP', 'miniNfpCd', 'miniNfpDate']].forEach(function(cfg){
+          var item = d.countdowns[cfg[0]];
+          if (!item) return;
+          var cd = document.getElementById(cfg[1]);
+          var dt = document.getElementById(cfg[2]);
+          if (cd) cd.textContent = item.countdown || '--';
+          if (dt) dt.textContent = item.lagosTime || '';
+        });
+      }).catch(function(){});
   }
 
   function loadCalendar() {
@@ -294,13 +477,11 @@ body{background:#050b14!important;color:#edf4ff!important}
     var status = document.getElementById('newsCountdownStatus');
     status.textContent = 'UPDATING CALENDAR';
     status.className = 'dg-pill dg-pill--wait';
-    return fetch('/api/calendar', {cache:'no-store'})
-      .then(function(res) {
-        if (!res.ok) throw new Error('Calendar service unavailable (' + res.status + ')');
-        return res.json();
-      })
+    loadVerifiedMacroMini();
+    return newsFetchJson('/api/calendar', 'Calendar service temporarily unavailable')
       .then(function(data) {
         if (!data.success || !Array.isArray(data.events)) throw new Error(data.error || 'Invalid calendar response');
+        allCalendarEvents = data.events.slice();
         calendarEvents = data.events.filter(function(ev) {
           return String(ev.impact).toLowerCase() === 'high' && new Date(ev.date).getTime() > Date.now();
         });
@@ -308,14 +489,16 @@ body{background:#050b14!important;color:#edf4ff!important}
         calendarFetchedAt = data.fetchedAt || new Date().toISOString();
         calendarProviderDiagnostics = data.providerDiagnostics || null;
         updateNewsCountdown();
+        renderCalendarList();
       })
       .catch(function(error) {
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(error, 'Calendar service unavailable.') : error.message;
         title.textContent = 'Economic calendar temporarily unavailable';
         document.getElementById('newsCountdown').textContent = '--:--:--';
         status.textContent = 'FEED UNAVAILABLE';
         status.className = 'dg-pill dg-pill--wait';
-        document.getElementById('newsCountdownInfo').textContent = error.message + '. Use the live calendar link below; no event time or market bias will be guessed.';
-        document.getElementById('newsEventMeta').textContent = 'Last successful update: ' + (calendarFetchedAt || 'none');
+        document.getElementById('newsCountdownInfo').textContent = msg + ' Use the live calendar link below; no event time or market bias will be guessed.';
+        document.getElementById('newsEventMeta').textContent = 'Last successful update: ' + (calendarFetchedAt ? formatLagosShort(calendarFetchedAt) : 'none');
       });
   }
 
@@ -326,53 +509,78 @@ body{background:#050b14!important;color:#edf4ff!important}
     return node;
   }
 
-  function loadNewsSpikeHistory() {
+  function renderSpikeHistory() {
     var status = document.getElementById('newsSpikeStatus');
     var target = document.getElementById('newsSpikeHistory');
     var meta = document.getElementById('newsSpikeMeta');
-    if (!status || !target) return;
-    fetch('/api/news-spikes', { cache: 'no-store' })
-      .then(function(res) {
-        if (!res.ok) throw new Error('News spike service unavailable (' + res.status + ')');
-        return res.json();
-      })
-      .then(function(data) {
-        target.replaceChildren();
-        if (!data.success || !data.available || !Array.isArray(data.history) || !data.history.length) {
-          status.textContent = data.degraded ? 'DEGRADED' : 'WAITING FOR HEADLINES';
-          target.appendChild(intelNode('div', 'news-intel-item',
-            data.reason === 'redis-not-configured' ? 'News history storage is not configured.' :
-            'No fresh, mapped breaking-news headlines have been stored yet. This is not a NO-TRADE result; the scanner is waiting for news.'));
-          meta.textContent = 'Independent scanner · ' + (data.reason || 'No stored headline history');
-          return;
+    var data = cachedSpikePayload;
+    if (!status || !target || !data) return;
+    target.replaceChildren();
+    if (!data.success || !data.available || !Array.isArray(data.history) || !data.history.length) {
+      status.textContent = data.degraded ? 'DEGRADED' : 'WAITING FOR HEADLINES';
+      target.appendChild(intelNode('div', 'news-intel-item',
+        data.reason === 'redis-not-configured' ? 'News history storage is not configured.' :
+        'No fresh, mapped breaking-news headlines have been stored yet. This is not a NO-TRADE result; the scanner is waiting for news.'));
+      meta.textContent = 'Independent scanner · ' + (data.reason || 'No stored headline history');
+      return;
+    }
+    var filtered = data.history.filter(function(item) {
+      if (activeSpikeImpact === 'HIGH' && String(item.impactBand || '').toUpperCase() !== 'HIGH') return false;
+      if (activeSpikeCurrency !== 'ALL') {
+        var cur = String(item.currency || '').toUpperCase();
+        var assets = Array.isArray(item.mappedAssets) ? item.mappedAssets.join(',').toUpperCase() : '';
+        var title = String(item.title || '').toUpperCase();
+        if (activeSpikeCurrency === 'GOLD') {
+          if (assets.indexOf('XAU') < 0 && title.indexOf('GOLD') < 0) return false;
+        } else if (cur !== activeSpikeCurrency && assets.indexOf(activeSpikeCurrency) < 0 && title.indexOf(activeSpikeCurrency) < 0) {
+          return false;
         }
-        status.textContent = 'INDEPENDENT SCAN READY';
-        data.history.slice(0, 8).forEach(function(item) {
-          var card = intelNode('article', 'news-intel-item');
-          card.appendChild(intelNode('b', '', item.title || 'Market headline'));
-          card.appendChild(intelNode('small', '', (item.source || 'News source') + ' · ' +
-            (item.eventCategory || 'MARKET NEWS') + ' · ' + (item.currency || 'UNMAPPED')));
-          card.appendChild(intelNode('div', 'news-intel-value',
-            (item.impactBand || 'GENERAL') + ' · ' + (Number(item.headlineImpactScore) || 0) + '/100 headline impact'));
-          card.appendChild(intelNode('small', '', 'Affected markets: ' + item.mappedAssets.join(', ')));
-          card.appendChild(intelNode('small', '', 'Direction: UNKNOWN · Spike confirmation: WAITING FOR MARKET DATA'));
-          if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
-            new Date(item.publishedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })));
-          if (item.url && (item.url.indexOf('https://') === 0 || item.url.indexOf('http://') === 0)) {
-            var link = intelNode('a', '', 'Read original report');
-            link.href = item.url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            card.appendChild(link);
-          }
-          target.appendChild(card);
-        });
-        meta.textContent = 'Engine: ' + data.engine + ' v' + data.engineVersion +
-          ' · Showing ' + data.history.length + ' stored headline records · Impact score is not a spike probability';
+      }
+      return true;
+    });
+    status.textContent = 'INDEPENDENT SCAN READY';
+    if (!filtered.length) {
+      target.appendChild(intelNode('div', 'news-intel-item', 'No spike records match this impact or currency filter right now.'));
+      meta.textContent = 'Engine: ' + data.engine + ' · Filtered 0 of ' + data.history.length + ' stored headline records';
+      return;
+    }
+    filtered.slice(0, 8).forEach(function(item) {
+      var card = intelNode('article', 'news-intel-item');
+      card.appendChild(intelNode('b', '', item.title || 'Market headline'));
+      card.appendChild(intelNode('small', '', (item.source || 'News source') + ' · ' +
+        (item.eventCategory || 'MARKET NEWS') + ' · ' + (item.currency || 'UNMAPPED')));
+      card.appendChild(intelNode('div', 'news-intel-value',
+        (item.impactBand || 'GENERAL') + ' · ' + (Number(item.headlineImpactScore) || 0) + '/100 headline impact'));
+      card.appendChild(intelNode('small', '', 'Affected markets: ' + (item.mappedAssets || []).join(', ')));
+      card.appendChild(intelNode('small', '', 'Direction: UNKNOWN · Spike confirmation: WAITING FOR MARKET DATA'));
+      if (item.publishedAt) card.appendChild(intelNode('small', '', 'Published: ' +
+        formatLagosShort(item.publishedAt)));
+      if (item.url && (item.url.indexOf('https://') === 0 || item.url.indexOf('http://') === 0)) {
+        var link = intelNode('a', '', 'Read original report');
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        card.appendChild(link);
+      }
+      target.appendChild(card);
+    });
+    meta.textContent = 'Engine: ' + data.engine + ' v' + data.engineVersion +
+      ' · Showing ' + filtered.length + ' of ' + data.history.length + ' stored headline records · Impact score is not a spike probability';
+  }
+
+  function loadNewsSpikeHistory() {
+    var status = document.getElementById('newsSpikeStatus');
+    var target = document.getElementById('newsSpikeHistory');
+    if (!status || !target) return;
+    newsFetchJson('/api/news-spikes', 'News spike service unavailable')
+      .then(function(data) {
+        cachedSpikePayload = data;
+        renderSpikeHistory();
       })
       .catch(function(error) {
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(error, 'News spike service unavailable.') : error.message;
         status.textContent = 'SERVICE UNAVAILABLE';
-        target.replaceChildren(intelNode('div', 'news-intel-item', error.message));
+        target.replaceChildren(intelNode('div', 'news-intel-item', msg));
       });
   }
 
@@ -382,11 +590,7 @@ body{background:#050b14!important;color:#edf4ff!important}
     var grid = document.getElementById('newsIntelGrid');
     var meta = document.getElementById('newsIntelMeta');
     if (!status || !grid) return;
-    fetch('/api/news-intelligence', { cache: 'no-store' })
-      .then(function(res) {
-        if (!res.ok) throw new Error('Intelligence service unavailable (' + res.status + ')');
-        return res.json();
-      })
+    newsFetchJson('/api/news-intelligence', 'Intelligence service unavailable')
       .then(function(data) {
         grid.replaceChildren();
         if (!data.success || !data.available || !data.report) {
@@ -431,12 +635,13 @@ body{background:#050b14!important;color:#edf4ff!important}
           card.appendChild(intelNode('small', '', '5M: pending · 1M: pending · Sentiment: not connected'));
           grid.appendChild(card);
         });
-        meta.textContent = 'Updated ' + new Date(report.updatedAt).toLocaleString('en-NG') +
+        meta.textContent = 'Updated ' + formatLagosShort(report.updatedAt) +
           ' · Source: DAGBO verified pre-news scan · Market context: 30M';
       })
       .catch(function(error) {
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(error, 'Intelligence service unavailable.') : error.message;
         status.textContent = 'SERVICE UNAVAILABLE';
-        summary.textContent = error.message + '. No market bias will be shown until the service recovers.';
+        summary.textContent = msg + ' No market bias will be shown until the service recovers.';
         grid.replaceChildren(intelNode('div', 'news-intel-item', 'WAIT · Intelligence data unavailable.'));
       });
   }
@@ -453,84 +658,227 @@ body{background:#050b14!important;color:#edf4ff!important}
     target.replaceChildren(wrap);
   }
 
-  function loadHeadlines() {
+  function matchesHeadlineFilter(item) {
+    var blob = (String(item.title || '') + ' ' + String(item.summary || '') + ' ' +
+      String(item.topic || '') + ' ' + (Array.isArray(item.mappedAssets) ? item.mappedAssets.join(' ') : '')).toUpperCase();
+    if (activeHeadlineHighOnly) {
+      var impBand = String(item.impact || item.impactBand || '').toUpperCase();
+      var isHigh = impBand === 'HIGH' || Number(item.headlineImpactScore) >= 65 ||
+        /\b(CPI|FOMC|FED|POWELL|NFP|NON.?FARM|PAYROLL|INFLATION|RATE DECISION|INTEREST RATE|CENTRAL BANK|ECB|BOE|BOJ|GDP|TARIFF|WAR|CRASH|SURGE|EMERGENCY|SANCTION)\b/.test(blob);
+      if (!isHigh) return false;
+    }
+    if (activeHeadlineCurrency !== 'ALL') {
+      if (activeHeadlineCurrency === 'USD') return /\b(USD|FED|FOMC|DOLLAR|TREASURY|US\s|UNITED STATES|NFP|CPI|POWELL)\b/.test(blob);
+      if (activeHeadlineCurrency === 'EUR') return /\b(EUR|ECB|EURO|EUROZONE|LAGARDE|GERMANY)\b/.test(blob);
+      if (activeHeadlineCurrency === 'GBP') return /\b(GBP|BOE|POUND|STERLING|UK\s|BRITAIN)\b/.test(blob);
+      if (activeHeadlineCurrency === 'JPY') return /\b(JPY|BOJ|YEN|JAPAN|TOKYO)\b/.test(blob);
+      if (activeHeadlineCurrency === 'GOLD') return /\b(XAU|GOLD|SILVER|XAG|BULLION|PRECIOUS METAL)\b/.test(blob);
+      if (activeHeadlineCurrency === 'CRYPTO') return /\b(BTC|ETH|BITCOIN|ETHEREUM|CRYPTO|SOL|ETF)\b/.test(blob);
+    }
+    return true;
+  }
+
+  function renderHeadlineCards(items) {
     var target = document.getElementById('newsHeadlines');
-    showMessage('Fetching latest market news...');
-    var feedUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' +
-      encodeURIComponent('https://www.fxstreet.com/rss/news');
-    fetch(feedUrl, { cache: 'no-store' })
-      .then(function(res) {
-        if (!res.ok) throw new Error('News service unavailable');
-        return res.json();
-      })
-      .then(function(data) {
-        if (data.status !== 'ok' || !Array.isArray(data.items) || !data.items.length) {
-          throw new Error('No headlines are available right now.');
-        }
-        target.replaceChildren();
-        data.items.slice(0, 8).forEach(function(item) {
-          var card = document.createElement('article');
-          card.className = 'dg-card news-headline';
+    target.replaceChildren();
+    var filtered = Array.isArray(items) ? items.filter(matchesHeadlineFilter) : [];
+    if (!filtered.length) {
+      showMessage('No headlines match this filter right now. Try "All Currencies" or turn off "High-Impact Only".');
+      return;
+    }
+    filtered.slice(0, 18).forEach(function(item) {
+      var card = document.createElement('article');
+      card.className = 'dg-card news-headline';
 
-          var meta = document.createElement('div');
-          meta.className = 'news-headline__meta';
-          var date = new Date(item.pubDate);
-          meta.textContent = (isNaN(date.getTime()) ? '' : date.toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) + ' · ') + 'FXStreet';
+      var meta = document.createElement('div');
+      meta.className = 'news-headline__meta';
+      var whenText = item.timeAgo ? (item.timeAgo + ' · ' + (item.lagosTime || '')) : (item.lagosTime || '');
+      var mktsText = Array.isArray(item.mappedAssets) && item.mappedAssets.length ? ' · Markets: ' + item.mappedAssets.slice(0, 4).join(', ') : '';
+      meta.textContent = (item.topic ? '[' + item.topic + '] ' : '') + (item.source || 'Market Feed') + (whenText ? ' · ' + whenText : '') + mktsText;
 
-          var title = document.createElement('div');
-          title.className = 'news-headline__title';
-          title.textContent = item.title || 'Market news update';
+      var title = document.createElement('div');
+      title.className = 'news-headline__title';
+      title.textContent = item.title || 'Market news update';
 
-          var actions = document.createElement('div');
-          actions.className = 'news-headline__actions';
+      card.appendChild(meta);
+      card.appendChild(title);
 
-          var link = document.createElement('a');
-          link.href = item.link || 'https://www.fxstreet.com/news';
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'Read original →';
-          link.style.cssText = 'font-size:13px;color:var(--dg-blue-ink);font-weight:600;text-decoration:none';
+      if (item.summary) {
+        var sum = document.createElement('div');
+        sum.className = 'news-headline__summary';
+        sum.textContent = item.summary;
+        card.appendChild(sum);
+      }
 
-          var ask = document.createElement('button');
-          ask.type = 'button';
-          ask.className = 'news-ask';
-          ask.textContent = '🤖 Ask AI';
-          ask.addEventListener('click', function() {
-            localStorage.setItem('dagbo_news_prefill', item.title || 'Explain this market news headline.');
+      var actions = document.createElement('div');
+      actions.className = 'news-headline__actions';
+
+      var link = document.createElement('a');
+      link.href = item.url || item.link || 'https://www.forexlive.com/';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Read original →';
+      link.style.cssText = 'font-size:13px;color:var(--dg-blue-ink);font-weight:600;text-decoration:none';
+
+      var ask = document.createElement('button');
+      ask.type = 'button';
+      ask.className = 'news-ask';
+      ask.textContent = '🤖 Ask AI';
+      ask.addEventListener('click', function() {
+        var val = item.title || 'Explain this market news headline.';
+        if (window.DagboResilience && window.DagboResilience.safeStorage) {
+          window.DagboResilience.safeStorage.setItem('dagbo_news_prefill', val);
+          window.DagboResilience.safeStorage.setItem('dagbo_ai_task', 'news');
+        } else {
+          try {
+            localStorage.setItem('dagbo_news_prefill', val);
             localStorage.setItem('dagbo_ai_task', 'news');
-            window.location.href = 'ai.html';
-          });
+          } catch (_) {}
+        }
+        window.location.href = 'ai.html';
+      });
 
-          actions.appendChild(link);
-          actions.appendChild(ask);
-          card.appendChild(meta);
-          card.appendChild(title);
-          card.appendChild(actions);
-          target.appendChild(card);
-        });
+      actions.appendChild(link);
+      actions.appendChild(ask);
+      card.appendChild(actions);
+      target.appendChild(card);
+    });
+  }
+
+  function loadHeadlines() {
+    showMessage('Fetching latest market news...');
+    newsFetchJson('/api/push?action=news-feed&limit=24&topic=' + encodeURIComponent(activeHeadlineTopic), 'Server news feed unavailable')
+      .then(function(data) {
+        if (!data || !data.success || !Array.isArray(data.headlines) || !data.headlines.length) {
+          throw new Error('No headlines from server feed');
+        }
+        cachedHeadlines = data.headlines;
+        renderHeadlineCards(cachedHeadlines);
       })
-      .catch(function(err) {
-        showMessage(err.message || 'Could not load news. Check your internet and try again.');
+      .catch(function() {
+        var feedUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.fxstreet.com/rss/news');
+        newsFetchJson(feedUrl, 'News service unavailable')
+          .then(function(data) {
+            if (data.status !== 'ok' || !Array.isArray(data.items) || !data.items.length) {
+              throw new Error('No headlines are available right now.');
+            }
+            var fallbackItems = data.items.slice(0, 10).map(function(it) {
+              return {
+                title: it.title,
+                summary: '',
+                url: it.link,
+                source: 'FXStreet',
+                topic: 'Forex & Markets',
+                lagosTime: it.pubDate ? formatLagosShort(it.pubDate) : ''
+              };
+            });
+            cachedHeadlines = fallbackItems;
+            renderHeadlineCards(cachedHeadlines);
+          })
+          .catch(function(err) {
+            var msg = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Could not load news. Check your internet and try again.') : (err.message || 'Could not load news. Check your internet and try again.');
+            showMessage(msg);
+          });
       });
   }
 
+  document.getElementById('calFilterBar').addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-cal-filter]') : null;
+    if (!btn) return;
+    activeCalFilter = btn.getAttribute('data-cal-filter') || 'high';
+    document.querySelectorAll('#calFilterBar .news-filter-btn').forEach(function(b) {
+      b.classList.toggle('is-active', b === btn);
+    });
+    renderCalendarList();
+  });
+
+  document.getElementById('headlineTopicBar').addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-topic]') : null;
+    if (!btn) return;
+    activeHeadlineTopic = btn.getAttribute('data-topic') || 'all';
+    document.querySelectorAll('#headlineTopicBar .news-filter-btn').forEach(function(b) {
+      b.classList.toggle('is-active', b === btn);
+    });
+    loadHeadlines();
+  });
+
+  var headlineImpactCurBar = document.getElementById('headlineImpactCurBar');
+  if (headlineImpactCurBar) {
+    headlineImpactCurBar.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!btn) return;
+      if (btn.hasAttribute('data-high-only')) {
+        activeHeadlineHighOnly = !activeHeadlineHighOnly;
+        btn.classList.toggle('is-active', activeHeadlineHighOnly);
+      } else if (btn.hasAttribute('data-cur')) {
+        activeHeadlineCurrency = btn.getAttribute('data-cur') || 'ALL';
+        headlineImpactCurBar.querySelectorAll('[data-cur]').forEach(function(b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+      }
+      renderHeadlineCards(cachedHeadlines);
+    });
+  }
+
+  var spikeFilterBar = document.getElementById('spikeFilterBar');
+  if (spikeFilterBar) {
+    spikeFilterBar.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!btn) return;
+      if (btn.hasAttribute('data-spike-impact')) {
+        activeSpikeImpact = btn.getAttribute('data-spike-impact') || 'all';
+        spikeFilterBar.querySelectorAll('[data-spike-impact]').forEach(function(b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+      } else if (btn.hasAttribute('data-spike-cur')) {
+        var cVal = btn.getAttribute('data-spike-cur');
+        activeSpikeCurrency = activeSpikeCurrency === cVal ? 'ALL' : cVal;
+        spikeFilterBar.querySelectorAll('[data-spike-cur]').forEach(function(b) {
+          b.classList.toggle('is-active', b.getAttribute('data-spike-cur') === activeSpikeCurrency);
+        });
+      }
+      renderSpikeHistory();
+    });
+  }
 
   document.getElementById('refreshIntel').addEventListener('click', loadIntelligence);
   document.getElementById('refreshNewsSpikes').addEventListener('click', loadNewsSpikeHistory);
   loadIntelligence();
   loadNewsSpikeHistory();
-  setInterval(loadIntelligence, 60000);
-  setInterval(loadNewsSpikeHistory, 60000);
+  setInterval(function(){ if (!document.hidden) loadIntelligence(); }, 60000);
+  setInterval(function(){ if (!document.hidden) loadNewsSpikeHistory(); }, 60000);
   document.getElementById('refreshCalendar').addEventListener('click', loadCalendar);
-  document.getElementById('openNewsAI').addEventListener('click', function(){ localStorage.setItem('dagbo_news_prefill','Explain the latest market-moving news and identify potentially affected forex pairs, metals, indices and crypto markets. Separate confirmed facts from possible market reactions.'); localStorage.setItem('dagbo_ai_task','news'); window.location.href='ai.html'; });
+  document.getElementById('openNewsAI').addEventListener('click', function(){
+    var promptTxt = 'Explain the latest market-moving news and identify potentially affected forex pairs, metals, indices and crypto markets. Separate confirmed facts from possible market reactions.';
+    if (window.DagboResilience && window.DagboResilience.safeStorage) {
+      window.DagboResilience.safeStorage.setItem('dagbo_news_prefill', promptTxt);
+      window.DagboResilience.safeStorage.setItem('dagbo_ai_task', 'news');
+    } else {
+      try { localStorage.setItem('dagbo_news_prefill', promptTxt); localStorage.setItem('dagbo_ai_task', 'news'); } catch (_) {}
+    }
+    window.location.href='ai.html';
+  });
   loadCalendar();
   setInterval(updateNewsCountdown,1000);
-  setInterval(loadCalendar,5*60*1000);
+  setInterval(function(){ if (!document.hidden) loadCalendar(); },5*60*1000);
 
   updateSession();
   setInterval(updateSession, 60000);
   document.getElementById('refreshNews').addEventListener('click', loadHeadlines);
   loadHeadlines();
+
+  if (window.DagboResilience && typeof window.DagboResilience.onAppResume === 'function') {
+    window.DagboResilience.onAppResume(function() {
+      updateSession();
+      updateNewsCountdown();
+      loadVerifiedMacroMini();
+      loadIntelligence();
+      loadNewsSpikeHistory();
+      if (!calendarFetchedAt || (Date.now() - Date.parse(calendarFetchedAt)) > 120000) {
+        loadCalendar();
+      }
+    }, { minIntervalMs: 8000 });
+  }
 })();
 </script>
 <script src="navigation.js" defer></script>

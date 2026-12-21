@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F5F5F7" id="themeColor">
+<meta name="theme-color" content="#000000" id="themeColor">
 <title>Signals · DAGBO SIGNAL</title>
 
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="dagbo.css">
+<link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/dagbo-orbit.svg">
+<link rel="stylesheet" href="dagbo.css?v=68">
+<script src="dagbo-resilience.js"></script>
 
 <script>
   (function(){
     try{
       var s = JSON.parse(localStorage.getItem('dagbo_settings')) || {};
-      var dark = s.theme === 'dark';
+      var dark = s.theme !== 'light';
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    }catch(e){}
+    }catch(e){
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
   })();
 </script>
 </head>
@@ -32,27 +36,31 @@
   <h1 class="dg-title">Signal Board</h1>
   <p class="dg-subtitle">Profile-driven market analysis. Each trading style has its own timeframe and detector mix.</p>
 
-  <a class="dg-row dg-row--link dg-card" href="strategy-profiles.html" style="margin-top:16px;border-radius:16px">
-    <span class="dg-row__icon dg-row__icon--amber">◈</span>
-    <span class="dg-row__body"><span class="dg-row__title">Trading Profiles</span><span class="dg-row__sub">Separate playbooks for Scalping, Day, Swing, Position and News trading</span></span>
-    <span aria-hidden="true">›</span>
-  </a>
-
-  <a class="dg-row dg-row--link dg-card" href="higher-timeframe-hedging.html" style="margin-top:16px;border-radius:16px">
-    <span class="dg-row__icon dg-row__icon--amber">◈</span>
-    <span class="dg-row__body"><span class="dg-row__title">H4 & Smart Hedging</span><span class="dg-row__sub">Independent 4H higher-timeframe setups and correlation-based hedge basket analysis</span></span>
-    <span aria-hidden="true">›</span>
-  </a>
-
-  <a class="dg-row dg-row--link dg-card" href="signal-insights.html" style="margin-top:16px;border-radius:16px">
-    <span class="dg-row__icon dg-row__icon--amber">◈</span>
-    <span class="dg-row__body"><span class="dg-row__title">Opportunity & Trend Intelligence</span><span class="dg-row__sub">Open Best Opportunity Finder and Trend Agreement Monitor</span></span>
-    <span aria-hidden="true">›</span>
-  </a>
-
-  <a class="dg-row dg-row--link dg-card" href="alerts.html" style="margin-bottom:18px;border-radius:16px">
+  <a class="dg-row dg-row--link dg-card" href="alerts.html" style="margin-top:16px;margin-bottom:14px;border-radius:16px">
     <span class="dg-row__icon dg-row__icon--amber">🔔</span>
-    <span class="dg-row__body"><span class="dg-row__title">Smart Alert Centre</span><span class="dg-row__sub">Review signal changes recorded on this device</span></span>
+    <span class="dg-row__body"><span class="dg-row__title">Smart Alert Centre</span><span class="dg-row__sub">Custom price alerts, tracked outcomes &amp; signal history</span></span>
+  </a>
+
+  <!-- LIVE KILLZONE & LIQUIDITY METER -->
+  <section class="dg-card" id="killzoneMeterCard" style="margin:0 0 12px;padding:14px">
+    <div class="dg-card__head" style="margin-bottom:6px">
+      <h2 class="dg-card__title" id="kzLabel" style="margin:0">Checking Killzone…</h2>
+      <span class="dg-pill dg-pill--wait" id="kzLiquidityPill">LIQUIDITY</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-variant-numeric:tabular-nums">
+      <span id="kzClocks" class="dg-muted">WAT --:-- · UTC --:--</span>
+      <span id="kzNext" style="font-weight:700;color:var(--dg-text)">--</span>
+    </div>
+    <div id="kzTip" class="dg-help" style="margin-top:6px">Live institutional session and overlap monitor.</div>
+  </section>
+
+  <!-- TRACKED OUTCOMES WIN-RATE STRIP -->
+  <a class="dg-card" id="outcomeStatsStrip" href="alerts.html" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin:0 0 14px;text-decoration:none;color:var(--dg-text)">
+    <div style="min-width:0">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.03em">TRACKED SIGNAL WIN RATE</div>
+      <div id="outcomeStripSub" class="dg-muted" style="font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums">Scanning &amp; tracking confirmed setups</div>
+    </div>
+    <span class="dg-pill dg-pill--open" id="outcomeStripBadge" style="flex:none">--</span>
   </a>
 
 
@@ -74,8 +82,15 @@
     <div class="dg-help" style="margin-top:5px">Scalp session: 9:00 AM–6:00 PM Nigeria time (WAT). No new 5m signals outside this window.</div>
   </section>
 
+  <div class="dg-chips" id="statusFilterChips" aria-label="Filter setups by status" style="margin-bottom:8px">
+    <button class="dg-chip is-active" data-status="ALL">All Status</button>
+    <button class="dg-chip" data-status="ACTIVE">Active</button>
+    <button class="dg-chip" data-status="WATCHING">Watching</button>
+    <button class="dg-chip" data-status="ERROR">Errors</button>
+    <button class="dg-chip" data-status="CLOSED">Closed</button>
+  </div>
   <div class="dg-chips" id="filterChips">
-    <button class="dg-chip is-active" data-filter="ALL">All Signals</button>
+    <button class="dg-chip is-active" data-filter="ALL">All Pairs</button>
     <button class="dg-chip" data-filter="FX">Forex</button>
     <button class="dg-chip" data-filter="GOLD">Gold</button>
     <button class="dg-chip" data-filter="INDEX">Indices</button>
@@ -88,20 +103,81 @@
     <button onclick="loadAllSignals()" class="dg-btn" style="min-height:32px; padding:0 14px; font-size:13px; border-radius:20px; background:var(--dg-card); border:1px solid var(--dg-line);">↻ Refresh</button>
   </div>
 
+  <section class="dg-card" id="autoScanCard" style="margin:0 0 12px;padding:12px 14px;border:1px solid var(--dg-line)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <strong style="font-size:13px">Auto-Scan Signal for Signal</strong>
+        <span class="dg-pill dg-pill--buy" id="autoScanPill" style="font-size:10px;padding:2px 8px">LIVE · ACTIVE</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" class="dg-btn" id="btnEnableAutoNotif" style="min-height:30px;padding:0 10px;font-size:11px;border-radius:16px;display:none">🔔 Enable Alerts</button>
+        <button type="button" class="dg-btn" id="btnScanNextNow" style="min-height:30px;padding:0 10px;font-size:11px;border-radius:16px">⚡ Scan Next</button>
+        <label class="dg-switch" title="Toggle background signal scanner"><input type="checkbox" id="tgAutoScan" checked><span class="dg-switch__track"></span></label>
+      </div>
+    </div>
+    <div id="autoScanMeta" class="dg-muted" style="font-size:11px;margin-top:6px;line-height:1.45">Checking pairs via Binance, Swissquote, Yahoo &amp; credit-guarded Twelve Data failover.</div>
+  </section>
+
+  <div id="signalToast" role="status" aria-live="polite" style="display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--dg-green);background:var(--dg-card);color:var(--dg-text);font-size:12px;font-weight:700"></div>
   <section class="dg-card" id="newsSignalContext" style="margin:0 0 12px;padding:13px;display:none" aria-live="polite"></section>
+  <div id="scanStatusBanner" class="dg-muted" style="font-size:12px;margin:0 0 8px"><span id="loadingText">Connecting to live market data...</span></div>
   <div class="dg-stack" id="signals-grid" style="margin-top:12px">
     <div class="dg-card" style="text-align:center; padding: 30px;">
-      <p class="dg-muted" id="loadingText">Connecting to live market data...</p>
+      <p class="dg-muted">Loading market scan...</p>
     </div>
   </div>
 
   <div class="dg-card" style="background:var(--dg-fill);box-shadow:none;margin-top:24px">
     <p class="dg-muted" style="font-size:13px;line-height:1.6;margin:0">
-      <b>⚠️ API LIMIT NOTICE:</b> Automatic expiry and rescanning run while the Signal page is open. Scans use Twelve Data credits for your enabled pairs. Keep this page open for the timer; tap "↻ Refresh" for an immediate fresh scan. Background scans and phone alerts while the app is closed require the server scheduler.
+      <b>⚡ LIVE SCAN NOTICE:</b> Automatic expiry and rescanning run while the Signal page is open using live Binance, Swissquote, Yahoo Finance, and credit-guarded Twelve Data feeds. Keep this page open for the timer; tap "↻ Refresh" for an immediate fresh scan.
     </p>
   </div>
 
 </main>
+
+<div class="dg-modal-backdrop" id="setupDetailModal" hidden role="dialog" aria-modal="true" aria-labelledby="setupDetailTitle">
+  <div class="dg-setup-modal">
+    <div class="dg-setup-modal-head">
+      <div style="min-width:0">
+        <div id="setupDetailBadge" class="dg-sig-dir dg-sig-dir--flat" style="margin-bottom:6px">SETUP</div>
+        <h2 id="setupDetailTitle" style="margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em">Setup Details</h2>
+        <div id="setupDetailSub" class="dg-sig-meta" style="margin-top:3px"></div>
+      </div>
+      <button type="button" class="dg-sig-btn dg-sig-btn--ghost" id="btnCloseSetupModal" aria-label="Close setup details" style="min-width:40px;padding:0">✕</button>
+    </div>
+    <div id="setupDetailNewsWarn" class="dg-news-warn" hidden></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="dg-seg-inline" id="setupViewToggle" role="tablist" aria-label="Chart view mode">
+        <button type="button" class="is-active" data-view="chart" role="tab" aria-selected="true">Live Chart</button>
+        <button type="button" data-view="levels" role="tab" aria-selected="false">Setup Zone</button>
+        <button type="button" data-view="after" role="tab" aria-selected="false" id="setupAfterTab" hidden>Before &amp; After</button>
+      </div>
+      <a id="setupOpenFullChart" class="dg-sig-btn dg-sig-btn--ghost" href="chart.html">Full Chart ↗</a>
+    </div>
+    <div class="dg-setup-chart-box" id="setupDetailChartBox"></div>
+    <div id="setupDetailLevels" class="dg-copy-grid"></div>
+    <div id="setupDetailThesis" class="dg-calc-box"></div>
+    <div class="dg-calc-box" id="setupDetailCalc">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <strong style="font-size:13px">Lot Size Calculator</strong>
+        <span id="setupCalcRr" class="dg-sig-meta" style="font-family:var(--dg-mono)"></span>
+      </div>
+      <div class="dg-calc-grid">
+        <div class="dg-calc-field">
+          <label for="setupCalcBalance">Account Balance ($)</label>
+          <input type="number" id="setupCalcBalance" min="1" step="any" inputmode="decimal">
+        </div>
+        <div class="dg-calc-field">
+          <label for="setupCalcRisk">Risk per Trade (%)</label>
+          <input type="number" id="setupCalcRisk" min="0.1" max="100" step="0.1" inputmode="decimal">
+        </div>
+      </div>
+      <div class="dg-calc-result" id="setupCalcResult">Enter account balance &amp; risk %</div>
+      <div class="dg-help" id="setupCalcNote" style="margin:0"></div>
+    </div>
+    <div class="dg-timeline" id="setupDetailTimeline"></div>
+  </div>
+</div>
 
 
 
@@ -130,6 +206,8 @@
   });
 })();
 </script>
+<script src="dagbo-app-control.js"></script>
+<script src="firebase-sync.js"></script>
 <script src="pwa.js" defer></script>
 <script src="strategy-profiles.js"></script>
 <script src="dagbo-confluence.js"></script>
@@ -157,12 +235,36 @@
   };
 
   var currentFilter = 'ALL';
+  var currentStatusFilter = 'ALL';
   var signalsData = {};
+  var ALL_STYLES_PROFILE = {
+    id:'all', name:'All Styles', tag:'Multi-strategy · various styles scanned together',
+    timeframes:['5m','15m','30m','1h','4h','1d','1w'], primary:'15m', primaryTf:'15',
+    objective:'Scan every pair across multiple trading styles at once (Day Trading, Verlos Style, Momentum, Breakout, Mean Reversion, Range, Contrarian, Swing, and more) and surface the strongest confirmed setup with the exact style that matched.',
+    priority:[]
+  };
   var profileApi = window.DagboStrategyProfiles;
   var profileIds = profileApi ? profileApi.getProfiles().map(function(p){return p.id;}) : ['scalping','day','swing','position','event'];
-  var activeTradingProfile = 'day';
-  try { var savedProfile=localStorage.getItem('dagbo_active_trading_profile'); if(profileIds.indexOf(savedProfile)>=0) activeTradingProfile=savedProfile; } catch(e) {}
-  var activeProfileConfig = profileApi ? profileApi.getProfile(activeTradingProfile) : null;
+  var activeTradingProfile = 'all';
+  try {
+    var savedProfile = localStorage.getItem('dagbo_active_trading_profile');
+    var multiMigrated = localStorage.getItem('dagbo_multi_style_migrated_v1');
+    if (savedProfile === 'all') {
+      activeTradingProfile = 'all';
+    } else if (!multiMigrated && savedProfile === 'verlos') {
+      activeTradingProfile = 'all';
+      localStorage.setItem('dagbo_active_trading_profile', 'all');
+      localStorage.setItem('dagbo_multi_style_migrated_v1', '1');
+    } else if (profileIds.indexOf(savedProfile) >= 0) {
+      activeTradingProfile = savedProfile;
+      if (!multiMigrated) localStorage.setItem('dagbo_multi_style_migrated_v1', '1');
+    } else {
+      localStorage.setItem('dagbo_multi_style_migrated_v1', '1');
+    }
+  } catch(e) {}
+  var activeProfileConfig = activeTradingProfile === 'all'
+    ? ALL_STYLES_PROFILE
+    : (profileApi ? profileApi.getProfile(activeTradingProfile) : null);
   var currentSignalTF = activeProfileConfig && activeProfileConfig.primaryTf || '15';
   var latestNewsCandidate = null;
   var latestNewsCandidates = [];
@@ -191,42 +293,58 @@
     Object.keys(signalsData).forEach(function(pair){
       var item=signalsData[pair]||{},key=cycleKey(pair,currentSignalTF),old=signalCycles[key],direction=directionOf(item.final);
       if(checkpoint&&old){
-        if(direction!=='WAIT'&&direction===old.direction){old.status='RECONFIRMED';old.lastConfirmedAt=now;item.lifecycleStatus='RECONFIRMED';}
-        else{old.status='NO_TRADE';item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';}
+        if(direction!=='WAIT'&&direction===old.direction){old.status='RECONFIRMED';old.demoted=false;old.lastConfirmedAt=now;item.lifecycleStatus='RECONFIRMED';item.lifecycleDemoted=false;}
+        else{old.status='NO_TRADE';old.demoted=true;item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';item.lifecycleDemoted=true;}
         old.lastCheckedAt=now;item.lifecycleAnchor=old.anchor;item.lifecycleNextScan=old.anchor+duration*scanFactor(currentSignalTF);signalCycles[key]=old;return;
       }
-      if(resume&&old&&now<old.anchor+duration*scanFactor(currentSignalTF)){
+      var candleTime=String(item.candleTime||'');
+      if(resume&&old&&old.candleTime&&candleTime&&String(old.candleTime)===candleTime&&now<old.anchor+duration*scanFactor(currentSignalTF)){
         var elapsed=now-old.anchor;item.lifecycleAnchor=old.anchor;item.lifecycleNextScan=old.anchor+duration*scanFactor(currentSignalTF);
-        if(elapsed>=duration*2.5){old.status='NO_TRADE';item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';}
-        else if(elapsed>=duration*2&&duration>=3600000){item.lifecycleStatus='EXPIRED';}
-        else if(elapsed>=duration*2){old.status='NO_TRADE';item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';}
-        else if(elapsed>=duration){old.status='EXPIRED';item.lifecycleStatus='EXPIRED';}
-        else{old.status=direction==='WAIT'?'NO_TRADE':'ACTIVE';item.lifecycleStatus=old.status;}
+        if(elapsed>=duration*2.5){old.status='NO_TRADE';old.demoted=true;item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';item.lifecycleDemoted=true;}
+        else if(elapsed>=duration*2&&duration>=3600000){old.status='EXPIRED';item.lifecycleStatus='EXPIRED';item.lifecycleDemoted=false;}
+        else if(elapsed>=duration*2){old.status='NO_TRADE';old.demoted=true;item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;item.lifecycleStatus='NO_TRADE';item.lifecycleDemoted=true;}
+        else if(elapsed>=duration){old.status='EXPIRED';item.lifecycleStatus='EXPIRED';item.lifecycleDemoted=false;}
+        else{old.status=direction==='WAIT'?'WAIT':'ACTIVE';old.demoted=false;item.lifecycleStatus=old.status;item.lifecycleDemoted=false;}
         signalCycles[key]=old;return;
       }
       // Keep the same signal cycle while the provider is returning the same
       // closed candle. A page refresh or 2-minute UI tick must not restart its
       // validity clock and keep an old setup alive indefinitely.
-      var candleTime=String(item.candleTime||'');
       if(old&&candleTime&&String(old.candleTime||'')===candleTime&&old.direction===direction){
-        item.lifecycleStatus=old.status|| (direction==='WAIT'?'NO_TRADE':'ACTIVE');
+        item.lifecycleStatus=old.status||(direction==='WAIT'?'WAIT':'ACTIVE');
+        item.lifecycleDemoted=Boolean(old.demoted);
         item.lifecycleAnchor=old.anchor;
         item.lifecycleNextScan=old.anchor+duration*scanFactor(currentSignalTF);
         old.lastCheckedAt=now;
         signalCycles[key]=old;
         return;
       }
-      var cycle={anchor:now,duration:duration,direction:direction,candleTime:candleTime||null,status:direction==='WAIT'?'NO_TRADE':'ACTIVE',lastCheckedAt:now,lastConfirmedAt:direction==='WAIT'?null:now};
-      signalCycles[key]=cycle;item.lifecycleStatus=cycle.status;item.lifecycleAnchor=now;item.lifecycleNextScan=now+duration*scanFactor(currentSignalTF);
+      var cycle={anchor:now,duration:duration,direction:direction,candleTime:candleTime||null,status:direction==='WAIT'?'WAIT':'ACTIVE',demoted:false,lastCheckedAt:now,lastConfirmedAt:direction==='WAIT'?null:now};
+      signalCycles[key]=cycle;item.lifecycleStatus=cycle.status;item.lifecycleDemoted=false;item.lifecycleAnchor=now;item.lifecycleNextScan=now+duration*scanFactor(currentSignalTF);
+      if((direction==='BUY'||direction==='SELL')&&window.DagboAppControl&&typeof window.DagboAppControl.trackSignalOutcome==='function'&&item.entry&&item.sl&&item.tp1){
+        window.DagboAppControl.trackSignalOutcome({
+          pair:pair,
+          timeframe:timeframeLabel(currentSignalTF),
+          profile:item.styleName || scannerProfileName(),
+          direction:direction,
+          entry:item.entry,
+          sl:item.sl,
+          tp1:item.tp1,
+          tp2:item.tp2,
+          confidence:item.confidence,
+          candleTime:item.candleTime||null
+        });
+      }
     });
     saveSignalCycles();
+    if(typeof renderOutcomeStatsStrip==='function') renderOutcomeStatsStrip();
   }
   function renderLifecycleStatus(){
     var now=Date.now(),duration=tfDuration(currentSignalTF),changed=false;
     Object.keys(signalsData).forEach(function(pair){
       var item=signalsData[pair],cycle=cycleFor(pair,currentSignalTF);if(!item||!cycle)return;
       var elapsed=now-cycle.anchor;
-      if((elapsed>=duration*2.5||(duration<3600000&&elapsed>=duration*2))&&cycle.status!=='NO_TRADE'){cycle.status='NO_TRADE';item.lifecycleStatus='NO_TRADE';item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;changed=true;}
+      if((elapsed>=duration*2.5||(duration<3600000&&elapsed>=duration*2))&&cycle.status!=='NO_TRADE'&&cycle.status!=='WAIT'){cycle.status='NO_TRADE';cycle.demoted=true;item.lifecycleStatus='NO_TRADE';item.lifecycleDemoted=true;item.final='NO TRADE';item.entry=null;item.sl=null;item.tp1=null;item.tp2=null;changed=true;}
       else if(elapsed>=duration&&cycle.status==='ACTIVE'){cycle.status='EXPIRED';item.lifecycleStatus='EXPIRED';changed=true;}
     });
     if(changed){saveSignalCycles();renderCards();}
@@ -236,8 +354,15 @@
     if(checkpointDue&&!lifecycleScanBusy){lifecycleScanBusy=true;loadAllSignals({checkpoint:true}).finally(function(){lifecycleScanBusy=false;});}
   }
   function startLifecycleClock(){if(lifecycleTimer)clearInterval(lifecycleTimer);lifecycleTimer=setInterval(renderLifecycleStatus,15000);renderLifecycleStatus();}
-  function scannerProfileName(){return activeProfileConfig?activeProfileConfig.name:'Day Trading';}
-  function groupsForActiveProfile(){
+  function scannerProfileName(){return activeProfileConfig?activeProfileConfig.name:'All Styles';}
+  function multiStyleCandidatesForTf(tf){
+    var t = String(tf);
+    if (t === '5') return ['scalping','momentum','verlos','breakout'];
+    if (t === '240') return ['swing','verlos','h4','trend-following','breakout'];
+    if (t === '1day' || t === '1week') return ['position','swing','trend-following'];
+    return ['day','verlos','momentum','mean-reversion','breakout','range','contrarian'];
+  }
+  function groupsForProfile(profile){
     var categoryMap={
       'Trend':['Trend'],'Trend following':['Trend'],'Trend strength':['Trend'],'Macro trend':['Trend'],'Intermarket':[],
       'Momentum':['Momentum','Volume'],'Trend pullback':['Trend','Momentum'],'Intraday value':['Momentum','Volatility','Volume'],'Value':['Momentum','Volatility'],
@@ -248,23 +373,29 @@
       'Volatility':['Volatility'],'Volume':['Volume'],'Price action':['Chart pattern','Market structure'],'Cross-market':[],
       'Economic release':[],'Central bank':[],'Risk':[]
     };
-    var profile=activeProfileConfig,disabled=profilePreferenceStore.disabled||{},groups={};
-    if(!profile)return ['Trend','Momentum','Volatility','Volume','Chart pattern','Market structure'];
+    var disabled=profilePreferenceStore.disabled||{},groups={};
+    if(!profile||profile.id==='all'||!Array.isArray(profile.priority)||!profile.priority.length){
+      return ['Trend','Momentum','Volatility','Volume','Chart pattern','Market structure'];
+    }
     profile.priority.forEach(function(item){
       var key=profile.id+'::'+item[1];if(disabled[key])return;
       (categoryMap[item[0]]||[]).forEach(function(g){groups[g]=true;});
     });
     return Object.keys(groups);
   }
+  function groupsForActiveProfile(){
+    return groupsForProfile(activeProfileConfig);
+  }
   function renderProfileControls(){
     var tabs=document.getElementById('tradingProfileChips'),timeframes=document.getElementById('profileTimeframes');
     if(!tabs||!timeframes||!profileApi)return;
     tabs.textContent='';timeframes.textContent='';
-    profileApi.getProfiles().forEach(function(p){
+    var chipList = [ALL_STYLES_PROFILE].concat(profileApi.getProfiles());
+    chipList.forEach(function(p){
       var b=document.createElement('button');b.type='button';b.className='dg-chip'+(p.id===activeTradingProfile?' is-active':'');b.textContent=p.name;
       b.addEventListener('click',function(){
-        activeTradingProfile=p.id;activeProfileConfig=p;currentSignalTF=p.primaryTf||'15';
-        try{localStorage.setItem('dagbo_active_trading_profile',p.id);}catch(e){}
+        activeTradingProfile=p.id;activeProfileConfig=p;currentSignalTF=p.id==='all'?currentSignalTF:(p.primaryTf||'15');
+        try{localStorage.setItem('dagbo_active_trading_profile',p.id);localStorage.setItem('dagbo_multi_style_migrated_v1','1');}catch(e){}
         // Remove cards from the previous profile immediately; they must never be
         // mixed with results from the newly selected trading style.
         signalsData={};renderCards();
@@ -290,7 +421,7 @@
     var parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
     var v={};parts.forEach(function(x){v[x.type]=x.value;});
     var day={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[v.weekday], minute=Number(v.hour)*60+Number(v.minute);
-    if (/^(US30|US100|NAS100|US500)$/.test(p)) return day>=1&&day<=5&&minute>=570&&minute<960;
+    if (/^(US30|US100|NAS100|US500)$/.test(p)) return (day===0&&minute>=1080)||(day>=1&&day<=4)||(day===5&&minute<1020);
     return (day===0&&minute>=1020)||(day>=1&&day<=4)||(day===5&&minute<1020);
   }
 
@@ -324,33 +455,55 @@
     return out;
   }
   function candleNumber(c, key){return Number(c[key]);}
+  function decimalsForPair(pair) {
+    var pUpper = String(pair || '').toUpperCase();
+    if (pUpper === 'XAUUSD' || pUpper === 'GOLD') return 2;
+    if (pUpper === 'XAGUSD' || pUpper === 'SILVER' || pUpper.includes('JPY')) return 3;
+    if (pUpper.includes('BTC') || pUpper.includes('ETH') || pUpper.includes('US30') || pUpper.includes('US100') || pUpper.includes('NAS') || pUpper.includes('US500')) return 1;
+    if (pUpper.includes('USD') || pUpper.includes('EUR') || pUpper.includes('GBP') || pUpper.includes('CHF') || pUpper.includes('CAD') || pUpper.includes('AUD') || pUpper.includes('NZD')) return 5;
+    return 2;
+  }
+  function thresholdForProfile(profile) {
+    if (profile === 'scalping' || profile === 'momentum') return 65;
+    if (profile === 'swing' || profile === 'position' || profile === 'h4' || profile === 'trend-following') return 75;
+    return 70;
+  }
   function analyseAllMethods(candles, profile) {
+    var profileObj = profileApi ? profileApi.getProfile(profile) : null;
     var engineProfile = profile === 'scalping' || profile === 'momentum' ? 'scalp' :
-      (profile === 'trend-following' ? 'swing' :
-      (['mean-reversion','range','breakout'].indexOf(profile)>=0 ? 'day' : profile));
-    var result = window.DagboConfluence.analyze(candles, '', engineProfile, {enabledGroups:groupsForActiveProfile()});
+      (['trend-following', 'h4'].indexOf(profile) >= 0 ? 'swing' :
+      (['mean-reversion', 'range', 'breakout', 'contrarian'].indexOf(profile) >= 0 ? 'day' : profile));
+    var result = window.DagboConfluence.analyze(candles, '', engineProfile, {
+      enabledGroups: groupsForProfile(profileObj),
+      confidenceThreshold: thresholdForProfile(profile)
+    });
     if (!result) return null;
     return {
       final: result.signal,
       direction: result.signal.indexOf('BUY') >= 0 ? 'BUY' : result.signal.indexOf('SELL') >= 0 ? 'SELL' : 'WAIT',
       buyScore: result.buyScore, sellScore: result.sellScore, totalMethods: result.totalMethods,
       evidence: result.evidence, rsi: result.rsi, emaTrend: result.emaTrend, macd: result.macd,
+      atr: result.atr,
       candleName: result.candlePattern || 'No confirmed candle pattern',
       structure: result.structure, structureName: result.structure, sweep: result.sweep, fvg: result.fvg,
       bb: result.bb, volume: result.volume, pattern: result.pattern,
       patternDirection: result.patternDirection, patternConfirmed: result.patternConfirmed,
       confidence: result.confidence, quality: result.quality, source: result.source, threshold: result.threshold,
       momentumTrigger: result.momentumTrigger, atrOk: result.atrOk, candleTime: result.candleTime,
+      dealingRange: result.dealingRange || null, smcDetail: result.smcDetail || null,
       groups: result.groups, departmentReports: result.departmentReports || [], methodReports: result.methodReports || [], candlePattern: result.candlePattern, candleDirection: result.candleDirection, indicatorCombo: result.indicatorCombo, keyLevel: result.keyLevel
     };
   }
 
   // Higher-timeframe context runs only after a primary setup appears.
-  // Scalping needs 15m + 1h agreement; intraday needs 1h + 4h;
+  // Scalping needs 15m + 1h agreement; intraday/verlos needs 1h + 4h (or 4h/1D);
   // swing/H4 needs daily context. Missing or mixed context fails closed.
   async function fetchHigherTimeframeContext(pair, profile, primaryTf) {
     var contextTfs=[];
     if(profile==='scalping'||profile==='momentum') contextTfs=['15','60'];
+    else if(profile==='verlos') {
+      contextTfs=String(primaryTf)==='240'?['1day']:String(primaryTf)==='60'?['240','1day']:['60','240'];
+    }
     else if(profile==='day'||['mean-reversion','contrarian','range','breakout'].indexOf(profile)>=0) {
       contextTfs=String(primaryTf)==='60'?['240','1day']:['60','240'];
     } else if(profile==='h4') contextTfs=['1day'];
@@ -364,7 +517,7 @@
       var contextLabel=profile==='position'
         ? (contextTf==='1week'?'Weekly macro-trend confirmation':'Daily timing confirmation')
         : timeframeLabel(contextTf)+' confirmation';
-      var response=await fetchQueuedMarketData('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(contextTf),{cache:'no-store',headers:{'Accept':'application/json'},dagboTimeoutMs:20000});
+      var response=await fetchQueuedMarketData('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(contextTf)+'&auto=1',{cache:'no-store',headers:{'Accept':'application/json'},dagboTimeoutMs:20000});
       var payload=await response.json();
       if(!response.ok||payload.error||payload.stale||!Array.isArray(payload.values)) throw new Error(payload.error||('No fresh '+contextLabel+' candles'));
       var duration=TF_MILLISECONDS[String(contextTf)]||86400000;
@@ -386,47 +539,41 @@
     return {checked:true,direction:aggregate,label:checks.map(function(x){return x.label;}).join(' + '),checks:checks};
   }
 
-  // One browser-wide queue serializes every Twelve Data-backed request:
-  // primary candles, higher-timeframe checks and executable quotes. This avoids
-  // exhausting the account-wide server quota when a setup triggers extra checks.
-  var dagboMarketRequestQueue = Promise.resolve();
-  var dagboNextMarketRequestAt = 0;
+  // Bound browser-side market-data requests with per-scan cancellation so profile
+  // switches never stall behind an artificial cooldown or legacy rate limits.
+  var activeScanAbortController = null;
   function fetchQueuedMarketData(url, options) {
     var requestOptions=Object.assign({},options||{});
-    var timeoutMs=Number(requestOptions.dagboTimeoutMs)||20000;
+    var timeoutMs=Number(requestOptions.dagboTimeoutMs)||18000;
     delete requestOptions.dagboTimeoutMs;
-    var match=String(url||'').match(/[?&]pair=([^&]+)/i);
-    var pair=match?decodeURIComponent(match[1]).toUpperCase():'';
-    var isCrypto=/^(BTC|BTCUSD|BTCUSDT|ETH|ETHUSD|ETHUSDT)$/.test(pair);
-    var run=async function(){
-      if(!isCrypto){
-        var wait=Math.max(0,dagboNextMarketRequestAt-Date.now());
-        if(wait)await new Promise(function(resolve){setTimeout(resolve,wait);});
-        dagboNextMarketRequestAt=Date.now()+10000;
-      }
-      var controller=typeof AbortController!=='undefined'?new AbortController():null;
-      var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;
-      try{
-        var opts=Object.assign({},requestOptions);
-        if(controller)opts.signal=controller.signal;
-        return await fetch(url,opts);
-      }finally{if(timer)clearTimeout(timer);}
-    };
-    if(isCrypto)return run();
-    var queued=dagboMarketRequestQueue.then(run);
-    dagboMarketRequestQueue=queued.then(function(){},function(){});
-    return queued;
+    var controller=typeof AbortController!=='undefined'?new AbortController():null;
+    var parentSignal=activeScanAbortController?activeScanAbortController.signal:null;
+    var onParentAbort=function(){if(controller)controller.abort();};
+    if(parentSignal){
+      if(parentSignal.aborted)onParentAbort();
+      else parentSignal.addEventListener('abort',onParentAbort,{once:true});
+    }
+    var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;
+    var opts=Object.assign({},requestOptions);
+    if(controller)opts.signal=controller.signal;
+    return fetch(url,opts).finally(function(){
+      if(timer)clearTimeout(timer);
+      if(parentSignal)parentSignal.removeEventListener('abort',onParentAbort);
+    });
   }
 
   // --- FETCH REAL DATA ---
-  async function fetchPairData(pair, tf) {
+  var activeScanOptions = {};
+  async function fetchPairData(pair, tf, fetchOpts) {
     // Hedging is basket-level intelligence, not a single-pair BUY/SELL strategy.
     // Its independent correlation/exposure alerts are produced by api/cron-scan.js.
     if (activeTradingProfile === 'hedging') return {pair:pair,hedgingMode:true};
     if (activeTradingProfile === 'scalping' && tf === '5' && !isScalpSessionNow()) return {pair:pair,final:'SESSION FILTER',sessionFiltered:true,buyScore:0,sellScore:0,strategy:'Scalping is restricted to 9:00 AM–6:00 PM Nigeria time (WAT).'};
     if (!marketSessionOpen(pair)) return {pair:pair,final:'MARKET CLOSED',marketClosed:true,buyScore:0,sellScore:0,strategy:'Market session is closed. Historical candles are not an executable signal.'};
     if (!groupsForActiveProfile().length) return {pair:pair,final:'NO ACTIVE STRATEGIES',noMethods:true,buyScore:0,sellScore:0,strategy:'Enable at least one detector group in this trading profile.'};
-    let url = `/api/market-data?pair=${encodeURIComponent(pair)}&tf=${encodeURIComponent(tf)}`;
+    var forceManual = Boolean(fetchOpts && fetchOpts.forceManual);
+    var autoParam = (!forceManual && activeScanOptions && (activeScanOptions.scheduled || activeScanOptions.resume)) ? '&auto=1' : '';
+    let url = `/api/market-data?pair=${encodeURIComponent(pair)}&tf=${encodeURIComponent(tf)}${autoParam}`;
     
     try {
       // Bound every market-data request so a stalled provider cannot leave the
@@ -437,19 +584,23 @@
         dagboTimeoutMs: 20000
       });
       var data;
-      var contentType = res.headers && res.headers.get ? (res.headers.get('content-type') || '') : '';
-      if (contentType && contentType.indexOf('application/json') === -1) {
-        throw new Error('Market-data endpoint returned a non-JSON response (HTTP ' + res.status + ').');
+      if (window.DagboResilience && typeof window.DagboResilience.safeJson === 'function') {
+        data = await window.DagboResilience.safeJson(res, 'Market-data endpoint returned an unexpected response.');
+      } else {
+        var contentType = res.headers && res.headers.get ? (res.headers.get('content-type') || '') : '';
+        if (contentType && contentType.indexOf('application/json') === -1) {
+          throw new Error('Market-data endpoint returned a non-JSON response (HTTP ' + res.status + ').');
+        }
+        data = await res.json();
       }
-      data = await res.json();
       
       if (!res.ok || data.error || data.status === 'error') {
         var apiError = data.error || data.message || res.statusText || ('HTTP ' + res.status);
-        console.error("Market data API Error:", apiError);
-        return { pair: pair, error: String(apiError), errorStage: 'provider' };
+        console.warn("Market data API unavailable:", apiError);
+        return { pair: pair, error: String(apiError), errorStage: 'provider', errorCode: data.errorCode || null, retryable: data.retryable !== false };
       }
       if (data.stale) {
-        return { pair: pair, error: 'Cached market candles are stale (' + Number(data.cacheAgeSeconds || 0) + ' seconds old). No fresh signal will be issued until live data returns.', errorStage: 'stale-data', provider: data.provider };
+        return { pair: pair, error: 'Cached market candles are stale (' + Number(data.cacheAgeSeconds || 0) + ' seconds old). No fresh signal will be issued until live data returns.', errorStage: 'stale-data', errorCode: 'STALE_DATA', provider: data.provider, retryable: true };
       }
 
       let candles = data.values;
@@ -463,8 +614,7 @@
         var stamp = Date.parse(raw.replace(' ', 'T') + (/(Z|[+-]\d\d:\d\d)$/.test(raw) ? '' : 'Z'));
         return Number.isFinite(stamp) && stamp + barMs <= Date.now();
       }).sort(function(a,b) {
-        // Twelve Data and Binance return opposite candle orders. Normalize
-        // both providers to oldest → newest before running indicators.
+        // Normalize provider candle order (oldest -> newest) before running indicators.
         function timeOf(c) {
           var raw = String(c.datetime || '');
           return Date.parse(raw.replace(' ', 'T') + (/(Z|[+-]\d\d:\d\d)$/.test(raw) ? '' : 'Z'));
@@ -481,8 +631,65 @@
         return ![o,h,l,cl].every(Number.isFinite) || o<=0 || h<=0 || l<=0 || cl<=0 || h<l || h<Math.max(o,cl) || l>Math.min(o,cl);
       });
       if (invalidCandle) return { pair: pair, error: 'Provider returned malformed OHLC candles. No trade levels were generated.', errorStage: 'invalid-candles' };
+      var latestBarRaw = String(candles[candles.length - 1].datetime || '');
+      var latestBarStamp = Date.parse(latestBarRaw.replace(' ', 'T') + (/(Z|[+-]\d\d:\d\d)$/.test(latestBarRaw) ? '' : 'Z'));
+      var maxAllowedAgeMs = String(tf) === '1' ? 25*60*1000 : String(tf) === '5' ? 45*60*1000 : String(tf) === '15' ? 90*60*1000 : String(tf) === '30' ? 3*3600*1000 : String(tf) === '60' ? 6*3600*1000 : String(tf) === '240' ? 16*3600*1000 : 5*86400*1000;
+      if (Number.isFinite(latestBarStamp) && Date.now() - (latestBarStamp + barMs) > maxAllowedAgeMs) {
+        return { pair: pair, error: 'Latest closed candle (' + latestBarRaw + ') is stale for an open market. Signal suppressed until live feed updates.', errorStage: 'stale-candles', provider: data.provider };
+      }
+      var tailSample = candles.slice(-12);
+      var flatTail = tailSample.filter(function(c) { return Number(c.high) === Number(c.low); }).length;
+      if (tailSample.length >= 10 && flatTail / tailSample.length >= 0.85 && String(tf) !== '1') {
+        return { pair: pair, error: 'Feed returned frozen flat candles for ' + pair + '. Signal suppressed.', errorStage: 'flat-candles', provider: data.provider };
+      }
 
-      var analysis=analyseAllMethods(candles, activeTradingProfile);
+      var effectiveProfileId = activeTradingProfile;
+      var effectiveStyleName = scannerProfileName();
+      var matchedStyles = [];
+      var stylesChecked = 1;
+      var analysis = null;
+      if (activeTradingProfile === 'all') {
+        var candidateIds = multiStyleCandidatesForTf(tf).filter(function(id) {
+          return id !== 'scalping' || String(tf) !== '5' || isScalpSessionNow();
+        });
+        if (!candidateIds.length) candidateIds = ['day'];
+        var evaluations = [];
+        candidateIds.forEach(function(id) {
+          var pObj = profileApi ? profileApi.getProfile(id) : null;
+          var resA = analyseAllMethods(candles, id);
+          if (!resA) return;
+          evaluations.push({
+            id: id,
+            name: (pObj && pObj.name) || id,
+            analysis: resA,
+            isDir: resA.final.indexOf('BUY') >= 0 || resA.final.indexOf('SELL') >= 0,
+            score: Math.max(Number(resA.buyScore || 0), Number(resA.sellScore || 0)),
+            confidence: Number(resA.confidence || 0)
+          });
+        });
+        stylesChecked = evaluations.length;
+        var dirHits = evaluations.filter(function(ev) { return ev.isDir; }).sort(function(a, b) {
+          return (b.confidence - a.confidence) || (b.score - a.score);
+        });
+        if (dirHits.length) {
+          var chosenHit = dirHits[0];
+          analysis = chosenHit.analysis;
+          effectiveProfileId = chosenHit.id;
+          effectiveStyleName = chosenHit.name;
+          matchedStyles = dirHits.map(function(ev) {
+            return { id: ev.id, name: ev.name, direction: ev.analysis.direction, confidence: ev.confidence };
+          });
+        } else if (evaluations.length) {
+          evaluations.sort(function(a, b) {
+            return (b.score - a.score) || (b.confidence - a.confidence);
+          });
+          analysis = evaluations[0].analysis;
+          effectiveProfileId = evaluations[0].id;
+          effectiveStyleName = evaluations[0].name;
+        }
+      } else {
+        analysis = analyseAllMethods(candles, activeTradingProfile);
+      }
       if (!analysis) return { pair: pair, error: 'Analysis engine could not evaluate the returned candles.', errorStage: 'analysis' };
 
       // Independent spike department. It supplements the existing eight-method
@@ -503,10 +710,7 @@
               complete: true
             };
           });
-          var decimals = /JPY$/.test(pair) ? 3 :
-            /^(XAUUSD|GOLD)$/.test(pair) ? 2 :
-            /^(BTC|BTCUSD|BTCUSDT|ETH|ETHUSD|ETHUSDT)$/.test(pair) ? 1 :
-            /^(US30|US100|NAS100|US500)$/.test(pair) ? 1 : 5;
+          var decimals = decimalsForPair(pair);
           // Only accept a pre-news candidate written by the server-side
           // high-impact calendar monitor. This is a directional watch, not
           // a claim that the headline itself predicts the market reaction.
@@ -663,7 +867,7 @@
       // Missing or mixed context fails closed rather than guessing.
       if(final.indexOf('BUY')>=0||final.indexOf('SELL')>=0){
         try{
-          timeframeContext=await fetchHigherTimeframeContext(pair,activeTradingProfile,tf);
+          timeframeContext=await fetchHigherTimeframeContext(pair,effectiveProfileId,tf);
           var primaryDirection=String(final).replace(/^HIGH CONFIDENCE\s+/,'');
           if(timeframeContext.checked&&timeframeContext.direction!==primaryDirection){
             analysis.final='NO TRADE';analysis.direction='WAIT';
@@ -701,6 +905,7 @@
       if(final.indexOf('BUY')<0&&final.indexOf('SELL')<0){
         return {
           pair:pair,final:'NO TRADE',timeframeContext:timeframeContext,
+          styleId:effectiveProfileId,styleName:effectiveStyleName,matchedStyles:matchedStyles,stylesChecked:stylesChecked,
           provider:data.provider||'Market data',marketDataType:data.marketDataType||'DIRECT',
           sourceSymbol:data.sourceSymbol||null,marketLabel:data.marketLabel||null,proxyNotice:data.proxyNotice||null,
           strategy:(analysis.evidence||[]).join(' · ')||'The confluence engine found insufficient directional agreement.',
@@ -709,7 +914,8 @@
           source:analysis.source,threshold:analysis.threshold,rsiValue:analysis.rsi,
           emaTrend:analysis.emaTrend==='BUY'?'BULLISH':analysis.emaTrend==='SELL'?'BEARISH':'MIXED',
           macdValue:analysis.macd,bb:analysis.bb,volume:analysis.volume,pattern:analysis.pattern,
-          structure:analysis.structureName,sweep:analysis.sweep,fvg:analysis.fvg
+          structure:analysis.structureName,sweep:analysis.sweep,fvg:analysis.fvg,
+          dealingRange:analysis.dealingRange||null,smcDetail:analysis.smcDetail||null
         };
       }
       // Do not surface another entry for a pair that already has an OPEN
@@ -730,32 +936,63 @@
         }
       }
       var isBuy=final.includes('BUY'),isSell=final.includes('SELL');
-      var quoteResponse=await fetchQueuedMarketData('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(tf)+'&quote=1',{cache:'no-store',headers:{'Accept':'application/json'},dagboTimeoutMs:12000});
-      var liveQuote=await quoteResponse.json();
+      var quoteAutoParam = (activeScanOptions && (activeScanOptions.scheduled || activeScanOptions.resume)) ? '&auto=1' : '';
+      var quoteResponse=await fetchQueuedMarketData('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(tf)+'&quote=1'+quoteAutoParam,{cache:'no-store',headers:{'Accept':'application/json'},dagboTimeoutMs:12000});
+      var liveQuote=window.DagboResilience&&window.DagboResilience.safeJson
+        ? await window.DagboResilience.safeJson(quoteResponse,'Live quote endpoint returned an unexpected response.')
+        : await quoteResponse.json();
       if(!quoteResponse.ok||!Number.isFinite(Number(liveQuote.price))||Number(liveQuote.price)<=0){
         return {pair:pair,error:liveQuote.error||'Live executable quote is unavailable. No entry, SL or TP issued.',errorStage:'live-quote'};
       }
-      var entry=Number(liveQuote.price);
-      var atrSum=0;
-      for(var i=1;i<=14;i++){
-        var candle=candles[candles.length-i],previous=candles[candles.length-i-1];
-        var high=Number(candle.high),low=Number(candle.low),previousClose=Number(previous.close);
-        atrSum+=Math.max(high-low,Math.abs(high-previousClose),Math.abs(low-previousClose));
+      var dp=decimalsForPair(pair);
+      var entry=Number(Number(liveQuote.price).toFixed(dp));
+      var atr=Number.isFinite(Number(analysis.atr))&&Number(analysis.atr)>0?Number(analysis.atr):0;
+      if(!atr){
+        var atrSum=0;
+        for(var i=1;i<=14;i++){
+          var candle=candles[candles.length-i],previous=candles[candles.length-i-1];
+          var high=Number(candle.high),low=Number(candle.low),previousClose=Number(previous.close);
+          atrSum+=Math.max(high-low,Math.abs(high-previousClose),Math.abs(low-previousClose));
+        }
+        atr=atrSum/14;
       }
-      var atr=atrSum/14,slDist=atr*1.5;
-      // RR is selected from the active trading profile and independently confirmed confluence.
-      // Higher targets are reserved for stronger, multi-method setups; never force 1:7 on weak signals.
-      var rr=activeTradingProfile==='scalping'?1:
-        activeTradingProfile==='swing'?3:
-        activeTradingProfile==='position'?5:
-        activeTradingProfile==='event'?2:2;
+      var slDist=atr*1.5;
+      // RR is selected from the matched trading style and independently confirmed confluence.
+      // Verlos Style targets opposing dealing-range liquidity (min 1:2 R:R) with a structure guard.
+      var rr=effectiveProfileId==='scalping'?1:
+        effectiveProfileId==='swing'||effectiveProfileId==='trend-following'?3:
+        effectiveProfileId==='position'?5:
+        effectiveProfileId==='verlos'?2.5:
+        effectiveProfileId==='event'?2:2;
       var activeEvidence=Array.isArray(analysis.evidence)?analysis.evidence.length:0;
       if(analysis.confidence>=90&&activeEvidence>=5) rr=7;
       else if(analysis.confidence>=85&&activeEvidence>=4) rr=Math.max(rr,5);
       else if(analysis.confidence>=80&&activeEvidence>=4) rr=Math.max(rr,4);
       else if(analysis.confidence>=75&&activeEvidence>=3) rr=Math.max(rr,3);
       var tp1Dist=slDist*rr,tp2Dist=slDist*Math.min(7,rr+1);
-      var sl=isBuy?entry-slDist:entry+slDist,tp1=isBuy?entry+tp1Dist:entry-tp1Dist,tp2=isBuy?entry+tp2Dist:entry-tp2Dist;
+      var sl=Number((isBuy?entry-slDist:entry+slDist).toFixed(dp));
+      var tp1=Number((isBuy?entry+tp1Dist:entry-tp1Dist).toFixed(dp));
+      var tp2=Number((isBuy?entry+tp2Dist:entry-tp2Dist).toFixed(dp));
+      if(effectiveProfileId==='verlos'&&analysis.dealingRange){
+        var vDr=analysis.dealingRange;
+        var vStructSl=isBuy?Number(vDr.low)-atr*0.25:Number(vDr.high)+atr*0.25;
+        var vStructDist=Math.abs(entry-vStructSl);
+        if(Number.isFinite(vStructDist)&&vStructDist>=atr*0.6&&vStructDist<=atr*3.0){
+          slDist=vStructDist;
+          sl=Number(vStructSl.toFixed(dp));
+        }
+        var vLiqTarget=isBuy?Number(vDr.high):Number(vDr.low);
+        var vLiqDist=isBuy?(vLiqTarget-entry):(entry-vLiqTarget);
+        if(Number.isFinite(vLiqDist)&&vLiqDist>=slDist*2){
+          rr=Number((vLiqDist/slDist).toFixed(2));
+          tp1=Number(vLiqTarget.toFixed(dp));
+          tp2=Number((isBuy?entry+slDist*Math.min(7,rr+1):entry-slDist*Math.min(7,rr+1)).toFixed(dp));
+        }else{
+          tp1=Number((isBuy?entry+slDist*2:entry-slDist*2).toFixed(dp));
+          tp2=Number((isBuy?entry+slDist*3:entry-slDist*3).toFixed(dp));
+          rr=2;
+        }
+      }
       if (!isFinite(entry) || entry<=0 || !isFinite(atr) || atr<=0 ||
           ![sl,tp1,tp2].every(Number.isFinite) ||
           (isBuy && !(sl<entry && tp1>entry && tp2>tp1)) ||
@@ -765,17 +1002,21 @@
       var lastC=candles[candles.length-1];
       return {
         pair:pair,final:final,entry:entry,currentPrice:entry,quoteProvider:liveQuote.provider||'Live quote',quoteTime:liveQuote.quoteTime||null,sl:sl,tp1:tp1,tp2:tp2,rr:'1:'+rr,rrMultiple:rr,timeframeContext:timeframeContext,
+        styleId:effectiveProfileId,styleName:effectiveStyleName,matchedStyles:matchedStyles,stylesChecked:stylesChecked,
         provider:data.provider||'Market data',marketDataType:'DIRECT',sourceSymbol:data.sourceSymbol||null,marketLabel:data.marketLabel||null,proxyNotice:null,
         s1:analysis.emaTrend,s2:analysis.candleName,s3:analysis.structure,
         strategy:analysis.evidence.length?analysis.evidence.join(' · '):'No method produced directional evidence',
         departmentReports:analysis.departmentReports||[],methodReports:analysis.methodReports||[],evidence:analysis.evidence,buyScore:analysis.buyScore,sellScore:analysis.sellScore,totalMethods:analysis.totalMethods,
-        lastCandleOpen:Number(lastC.open).toFixed(2),lastCandleClose:Number(lastC.close).toFixed(2),
+        lastCandleOpen:Number(lastC.open).toFixed(dp),lastCandleClose:Number(lastC.close).toFixed(dp),
         rsiValue:analysis.rsi,emaTrend:analysis.emaTrend==='BUY'?'BULLISH':analysis.emaTrend==='SELL'?'BEARISH':'MIXED',
-        macdValue:analysis.macd,structure:analysis.structureName,sweep:analysis.sweep,fvg:analysis.fvg,bb:analysis.bb,volume:analysis.volume,candlePattern:analysis.candlePattern||analysis.candleName,candleDirection:analysis.candleDirection,indicatorCombo:analysis.indicatorCombo,keyLevel:analysis.keyLevel,pattern:analysis.pattern,patternDirection:analysis.patternDirection,patternConfirmed:analysis.patternConfirmed,confidence:analysis.confidence,quality:analysis.quality,source:analysis.source,threshold:analysis.threshold,momentumTrigger:analysis.momentumTrigger,atrOk:analysis.atrOk,candleTime:analysis.candleTime
+        macdValue:analysis.macd,structure:analysis.structureName,sweep:analysis.sweep,fvg:analysis.fvg,bb:analysis.bb,volume:analysis.volume,candlePattern:analysis.candlePattern||analysis.candleName,candleDirection:analysis.candleDirection,indicatorCombo:analysis.indicatorCombo,keyLevel:analysis.keyLevel,pattern:analysis.pattern,patternDirection:analysis.patternDirection,patternConfirmed:analysis.patternConfirmed,confidence:analysis.confidence,quality:analysis.quality,source:analysis.source,threshold:analysis.threshold,momentumTrigger:analysis.momentumTrigger,atrOk:analysis.atrOk,candleTime:analysis.candleTime,
+        dealingRange:analysis.dealingRange||null,smcDetail:analysis.smcDetail||null
       };
     } catch(e) {
-      console.error('DAGBO market-data request failed for '+pair, e);
-      var message = e && e.name === 'AbortError' ? 'Market-data request timed out. Retry this pair.' : String(e && e.message || e || 'Unknown market-data error');
+      console.warn('DAGBO market-data request failed for '+pair, e);
+      var message = e && e.name === 'AbortError'
+        ? 'Market-data request timed out. Retry this pair.'
+        : (window.DagboResilience ? window.DagboResilience.friendlyError(e, 'Unable to load market data right now.') : String(e && e.message || e || 'Unknown market-data error'));
       return { pair: pair, error: message, errorStage: e && e.name === 'AbortError' ? 'timeout' : 'exception' };
     }
   }
@@ -878,8 +1119,13 @@
       previous[pair] = next;
     });
     snapshots[currentSignalTF] = previous;
-    localStorage.setItem('dagbo_signal_tf_snapshots',JSON.stringify(snapshots));
-    localStorage.setItem('dagbo_alert_history',JSON.stringify(history.slice(-100)));
+    if (window.DagboResilience && window.DagboResilience.safeStorage) {
+      window.DagboResilience.safeStorage.setJson('dagbo_signal_tf_snapshots', snapshots);
+      window.DagboResilience.safeStorage.setJson('dagbo_alert_history', history.slice(-100));
+    } else {
+      try { localStorage.setItem('dagbo_signal_tf_snapshots',JSON.stringify(snapshots)); } catch(e) {}
+      try { localStorage.setItem('dagbo_alert_history',JSON.stringify(history.slice(-100))); } catch(e) {}
+    }
   }
 
   function escapeNewsText(value) {
@@ -1002,32 +1248,461 @@
     return {direction:'WAIT',status:latestCalendarEvents.length?'NEUTRAL':'UNAVAILABLE',event:'',source:calendarSource,detail:latestCalendarEvents.length?'No pair-relevant high-impact release with a verified actual-versus-forecast surprise in the current window.':'Economic calendar feed unavailable; check FCS/FMP credentials and provider access.'};
   }
 
+  function pipSizeForPair(pair) {
+    var p = String(pair || '').toUpperCase();
+    if (p === 'XAUUSD') return 0.1;
+    if (p === 'XAGUSD') return 0.01;
+    if (p === 'BTCUSD' || p === 'ETHUSD' || p === 'US30' || p === 'US100' || p === 'US500' || p === 'NAS100') return 1;
+    if (p.length === 6 && p.slice(3, 6) === 'JPY') return 0.01;
+    return 0.0001;
+  }
+
+  function pipDistanceText(pair, entry, target) {
+    var e = Number(entry), t = Number(target);
+    if (!Number.isFinite(e) || !Number.isFinite(t) || e <= 0 || t <= 0) return '';
+    var pSize = pipSizeForPair(pair);
+    var pips = Math.abs(t - e) / pSize;
+    return pips >= 100 ? Math.round(pips) + ' pips' : pips.toFixed(1) + ' pips';
+  }
+
+  function triggerHaptic() {
+    try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(15); } catch (e) {}
+  }
+
+  function copySinglePrice(valueText, label, el) {
+    triggerHaptic();
+    var done = function(ok) {
+      if (ok) {
+        showSignalToast('Copied ' + label + ': ' + valueText);
+        if (el) {
+          el.classList.add('is-copied');
+          setTimeout(function() { el.classList.remove('is-copied'); }, 900);
+        }
+      } else {
+        showSignalToast('Clipboard blocked. Long-press to copy ' + valueText, true);
+      }
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(valueText).then(function() { done(true); }).catch(function() {
+        done(fallbackCopyText(valueText));
+      });
+    } else {
+      done(fallbackCopyText(valueText));
+    }
+  }
+
+  function fallbackCopyText(text) {
+    var field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01';
+    document.body.appendChild(field);
+    field.focus();
+    field.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    field.remove();
+    return ok;
+  }
+
+  function isPairTakenInJournal(pair) {
+    try {
+      var list = JSON.parse(localStorage.getItem('dagbo_journal') || '[]') || [];
+      var target = String(pair || '').toUpperCase();
+      return Array.isArray(list) && list.some(function(t) {
+        return t && String(t.pair || '').toUpperCase() === target && String(t.result || t.status || '').toUpperCase() === 'OPEN';
+      });
+    } catch (e) { return false; }
+  }
+
+  function statusBucketFor(s) {
+    if (!s) return 'WATCHING';
+    if (s.error) return 'ERROR';
+    if (s.marketClosed || s.lifecycleStatus === 'EXPIRED' || (s.lifecycleStatus === 'NO_TRADE' && s.lifecycleDemoted)) return 'CLOSED';
+    if (s.final && (String(s.final).indexOf('BUY') >= 0 || String(s.final).indexOf('SELL') >= 0)) return 'ACTIVE';
+    return 'WATCHING';
+  }
+
+  function isNearSetup(s) {
+    if (!s || s.final !== 'NO TRADE') return false;
+    return Number(s.buyScore || 0) >= 2 || Number(s.sellScore || 0) >= 2;
+  }
+
+  function tradingViewSymbolFor(pair) {
+    var p = String(pair || 'XAUUSD').toUpperCase();
+    var map = {
+      XAUUSD: 'OANDA:XAUUSD', XAGUSD: 'OANDA:XAGUSD',
+      EURUSD: 'FX:EURUSD', GBPUSD: 'FX:GBPUSD', USDJPY: 'FX:USDJPY', GBPJPY: 'FX:GBPJPY',
+      AUDUSD: 'FX:AUDUSD', USDCAD: 'FX:USDCAD', USDCHF: 'FX:USDCHF', NZDUSD: 'FX:NZDUSD',
+      EURJPY: 'FX:EURJPY', EURGBP: 'FX:EURGBP',
+      BTCUSD: 'BINANCE:BTCUSDT', ETHUSD: 'BINANCE:ETHUSDT',
+      US30: 'TVC:DJI', US100: 'NASDAQ:NDX', NAS100: 'NASDAQ:NDX', US500: 'SP:SPX'
+    };
+    return map[p] || ('FX:' + p);
+  }
+
+  function findUpcomingNewsWarning(pair) {
+    if (!Array.isArray(latestCalendarEvents) || !latestCalendarEvents.length) return null;
+    var p = String(pair || '').toUpperCase();
+    var currencies = [];
+    if (p === 'XAUUSD' || p === 'XAGUSD' || p === 'BTCUSD' || p === 'ETHUSD' || p === 'US30' || p === 'US100' || p === 'NAS100' || p === 'US500') {
+      currencies = ['USD'];
+    } else if (p.length === 6) {
+      currencies = [p.slice(0, 3), p.slice(3, 6)];
+    }
+    var now = Date.now();
+    for (var i = 0; i < latestCalendarEvents.length; i++) {
+      var ev = latestCalendarEvents[i] || {};
+      var imp = String(ev.impact || '').toUpperCase();
+      if (imp.indexOf('HIGH') < 0 && imp.indexOf('RED') < 0) continue;
+      var cur = String(ev.currency || '').toUpperCase();
+      if (currencies.indexOf(cur) < 0) continue;
+      var stamp = Date.parse(ev.date || '');
+      if (!Number.isFinite(stamp)) continue;
+      var diffMins = Math.round((stamp - now) / 60000);
+      if (diffMins >= -10 && diffMins <= 60) {
+        var when = diffMins <= 0 ? 'now' : ('in ' + diffMins + ' mins');
+        return 'High-impact ' + cur + ' news ' + when + ': ' + String(ev.name || ev.title || 'Economic release') + '. Watch out for spread spikes.';
+      }
+    }
+    return null;
+  }
+
+  function buildSetupZoneSvg(s, isAfter, outcome) {
+    var dp = decimalsForPair(s.pair);
+    var isBuy = String(s.final || '').indexOf('BUY') >= 0;
+    var entry = Number(s.entry || s.close || 0);
+    var sl = Number(s.sl || 0);
+    var tp1 = Number(s.tp1 || 0);
+    var tp2 = Number(s.tp2 || tp1);
+    var minP = Math.min(entry, sl, tp1, tp2);
+    var maxP = Math.max(entry, sl, tp1, tp2);
+    var pad = Math.max((maxP - minP) * 0.2, entry * 0.0005);
+    minP -= pad; maxP += pad;
+    var yOf = function(val) { return Math.max(16, Math.min(204, 204 - ((val - minP) / Math.max(1e-9, maxP - minP)) * 188)); };
+    var yE = yOf(entry), ySL = yOf(sl), yTP1 = yOf(tp1), yTP2 = yOf(tp2);
+    var pathD = isBuy
+      ? 'M 20 ' + (yE + 22) + ' Q 90 ' + (yE + 8) + ' 160 ' + yE + ' T 340 ' + yTP1 + ' T 480 ' + yTP2
+      : 'M 20 ' + (yE - 22) + ' Q 90 ' + (yE - 8) + ' 160 ' + yE + ' T 340 ' + yTP1 + ' T 480 ' + yTP2;
+    if (isAfter && outcome && Number.isFinite(Number(outcome.hitPrice))) {
+      var yHit = yOf(Number(outcome.hitPrice));
+      pathD = 'M 20 ' + yE + ' L 150 ' + yE + ' Q 290 ' + ((yE + yHit) / 2) + ' 480 ' + yHit;
+    }
+    var strokeColor = isAfter && outcome
+      ? (outcome.status === 'SL_HIT' ? '#FF4444' : '#00FF88')
+      : (isBuy ? '#00FF88' : '#FF4444');
+    var labelRight = isAfter && outcome
+      ? (String(outcome.status || '').replace('_', ' ') + ' @ ' + Number(outcome.hitPrice || entry).toFixed(dp))
+      : 'Projected path';
+    return '<svg viewBox="0 0 520 220" width="100%" height="220" role="img" aria-label="Annotated setup levels" style="display:block;background:#0A0A0A">' +
+      '<rect x="0" y="' + Math.min(yE, ySL) + '" width="520" height="' + Math.abs(ySL - yE) + '" fill="rgba(255,68,68,0.12)"/>' +
+      '<rect x="0" y="' + Math.min(yE, yTP1) + '" width="520" height="' + Math.abs(yTP1 - yE) + '" fill="rgba(0,255,136,0.12)"/>' +
+      '<line x1="0" y1="' + yTP2 + '" x2="520" y2="' + yTP2 + '" stroke="#00FF88" stroke-dasharray="4 4" stroke-width="1"/>' +
+      '<line x1="0" y1="' + yTP1 + '" x2="520" y2="' + yTP1 + '" stroke="#00FF88" stroke-width="1.4"/>' +
+      '<line x1="0" y1="' + yE + '" x2="520" y2="' + yE + '" stroke="#FFFFFF" stroke-width="1.4"/>' +
+      '<line x1="0" y1="' + ySL + '" x2="520" y2="' + ySL + '" stroke="#FF4444" stroke-width="1.4"/>' +
+      '<path d="' + pathD + '" fill="none" stroke="' + strokeColor + '" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<text x="10" y="' + (yTP1 - 5) + '" fill="#00FF88" font-size="11" font-family="monospace">TP1 ' + tp1.toFixed(dp) + '</text>' +
+      '<text x="10" y="' + (yE - 5) + '" fill="#FFFFFF" font-size="11" font-family="monospace">ENTRY ' + entry.toFixed(dp) + '</text>' +
+      '<text x="10" y="' + (ySL + 13) + '" fill="#FF4444" font-size="11" font-family="monospace">SL ' + sl.toFixed(dp) + '</text>' +
+      '<text x="510" y="18" text-anchor="end" fill="#94A3B8" font-size="11" font-family="monospace">' + escapeNewsText(labelRight) + '</text>' +
+      '</svg>';
+  }
+
+  function findLatestOutcomeForPair(pair) {
+    if (!window.DagboAppControl || typeof window.DagboAppControl.getSignalOutcomes !== 'function') return null;
+    var p = String(pair || '').toUpperCase();
+    var list = window.DagboAppControl.getSignalOutcomes() || [];
+    return list.find(function(o) { return o && String(o.pair || '').toUpperCase() === p; }) || null;
+  }
+
+  var activeModalPair = null;
+  function renderSetupModalView(mode) {
+    var s = activeModalPair ? signalsData[activeModalPair] : null;
+    if (!s) return;
+    var box = document.getElementById('setupDetailChartBox');
+    var outcome = findLatestOutcomeForPair(s.pair);
+    var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    document.querySelectorAll('#setupViewToggle button').forEach(function(b) {
+      var active = b.getAttribute('data-view') === mode;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (mode === 'chart') {
+      var tvSym = encodeURIComponent(tradingViewSymbolFor(s.pair));
+      var theme = isDark ? 'dark' : 'light';
+      var interval = String(currentSignalTF) === '1day' ? 'D' : String(currentSignalTF) === '1week' ? 'W' : String(currentSignalTF);
+      box.innerHTML = '<iframe title="TradingView chart for ' + escapeNewsText(s.pair) + '" loading="lazy" src="https://s.tradingview.com/widgetembed/?symbol=' + tvSym + '&interval=' + encodeURIComponent(interval) + '&theme=' + theme + '&style=1&timezone=Etc%2FUTC&hide_side_toolbar=1&allow_symbol_change=0"></iframe>';
+    } else if (mode === 'after' && outcome) {
+      box.innerHTML = buildSetupZoneSvg(s, true, outcome);
+    } else {
+      box.innerHTML = buildSetupZoneSvg(s, false, null);
+    }
+  }
+
+  function updateSetupCalculator() {
+    var s = activeModalPair ? signalsData[activeModalPair] : null;
+    var resEl = document.getElementById('setupCalcResult');
+    var noteEl = document.getElementById('setupCalcNote');
+    var rrEl = document.getElementById('setupCalcRr');
+    if (!s || !resEl || !window.DagboAppControl || typeof window.DagboAppControl.calculateLotSizeAndRisk !== 'function') return;
+    var bal = Number(document.getElementById('setupCalcBalance').value) || 100;
+    var risk = Number(document.getElementById('setupCalcRisk').value) || 1;
+    var out = window.DagboAppControl.calculateLotSizeAndRisk({
+      pair: s.pair,
+      accountSize: bal,
+      riskPct: risk,
+      entry: Number(s.entry),
+      sl: Number(s.sl),
+      tp: Number(s.tp1)
+    });
+    if (!out.valid) {
+      resEl.textContent = out.error || 'No executable entry/SL levels for this setup yet.';
+      if (noteEl) noteEl.textContent = '';
+      if (rrEl) rrEl.textContent = '';
+      return;
+    }
+    resEl.textContent = 'Use ' + out.recommendedLot.toFixed(2) + ' Lots ($' + out.actualRiskUsd.toFixed(2) + ' risk · ' + out.slPips.toFixed(1) + ' ' + out.unitLabel + ')';
+    if (rrEl) rrEl.textContent = '1:' + out.rrRatio.toFixed(2) + ' R:R';
+    if (noteEl) noteEl.textContent = out.contractNote + (out.exceedsBudgetAtMinLot ? ' · Min 0.01 lot exceeds budget.' : '');
+  }
+
+  function openSetupDetailModal(pair) {
+    var s = signalsData[pair];
+    if (!s) return;
+    activeModalPair = pair;
+    var modal = document.getElementById('setupDetailModal');
+    if (!modal) return;
+    var isBuy = String(s.final || '').indexOf('BUY') >= 0;
+    var isSell = String(s.final || '').indexOf('SELL') >= 0;
+    var badge = document.getElementById('setupDetailBadge');
+    badge.textContent = isBuy ? 'BUY NOW' : isSell ? 'SELL NOW' : isNearSetup(s) ? 'WATCHING' : 'NO TRADE';
+    badge.className = 'dg-sig-dir ' + (isBuy ? 'dg-sig-dir--buy' : isSell ? 'dg-sig-dir--sell' : isNearSetup(s) ? 'dg-sig-dir--watch' : 'dg-sig-dir--flat');
+    document.getElementById('setupDetailTitle').textContent = s.pair + ' · ' + timeframeLabel(currentSignalTF);
+    var drText = s.dealingRange ? (' · ' + s.dealingRange.zone + ' ' + s.dealingRange.rangePct + '%' + (s.dealingRange.ote ? ' (OTE)' : '')) : '';
+    var modalStyle = s.styleName || scannerProfileName();
+    var modalAgree = Array.isArray(s.matchedStyles) && s.matchedStyles.length > 1
+      ? (' (+' + (s.matchedStyles.length - 1) + ' agree: ' + s.matchedStyles.slice(1).map(function(m){return m.name;}).join(', ') + ')')
+      : '';
+    document.getElementById('setupDetailSub').textContent = modalStyle + modalAgree + ' · ' + (s.quality || 'UNRATED') + ' confidence (' + Number(s.confidence || 0) + '%)' + drText;
+    document.getElementById('setupOpenFullChart').href = 'chart.html?pair=' + encodeURIComponent(s.pair);
+
+    var warnEl = document.getElementById('setupDetailNewsWarn');
+    var warnMsg = findUpcomingNewsWarning(s.pair);
+    if (warnMsg) {
+      warnEl.textContent = '⚠ ' + warnMsg;
+      warnEl.hidden = false;
+    } else {
+      warnEl.hidden = true;
+    }
+
+    var outcome = findLatestOutcomeForPair(s.pair);
+    var afterTab = document.getElementById('setupAfterTab');
+    afterTab.hidden = !(outcome && outcome.status && outcome.status !== 'ACTIVE');
+
+    var levelsEl = document.getElementById('setupDetailLevels');
+    if (isBuy || isSell) {
+      var dp = decimalsForPair(s.pair);
+      levelsEl.innerHTML =
+        '<button type="button" class="dg-copy-cell" data-copy-val="' + Number(s.entry).toFixed(dp) + '" data-copy-lbl="Entry"><span class="dg-copy-label">Entry <span>Copy</span></span><span class="dg-copy-val">' + Number(s.entry).toFixed(dp) + '</span></button>' +
+        '<button type="button" class="dg-copy-cell" data-copy-val="' + Number(s.sl).toFixed(dp) + '" data-copy-lbl="SL"><span class="dg-copy-label">Stop Loss <span>Copy</span></span><span class="dg-copy-val">' + Number(s.sl).toFixed(dp) + '</span><span class="dg-copy-sub is-neg">-' + pipDistanceText(s.pair, s.entry, s.sl) + '</span></button>' +
+        '<button type="button" class="dg-copy-cell" data-copy-val="' + Number(s.tp1).toFixed(dp) + '" data-copy-lbl="TP1"><span class="dg-copy-label">TP 1 <span>Copy</span></span><span class="dg-copy-val">' + Number(s.tp1).toFixed(dp) + '</span><span class="dg-copy-sub is-pos">+' + pipDistanceText(s.pair, s.entry, s.tp1) + '</span></button>' +
+        '<button type="button" class="dg-copy-cell" data-copy-val="' + Number(s.tp2 || s.tp1).toFixed(dp) + '" data-copy-lbl="TP2"><span class="dg-copy-label">TP 2 <span>Copy</span></span><span class="dg-copy-val">' + Number(s.tp2 || s.tp1).toFixed(dp) + '</span><span class="dg-copy-sub is-pos">+' + pipDistanceText(s.pair, s.entry, s.tp2 || s.tp1) + '</span></button>';
+    } else {
+      levelsEl.innerHTML = '';
+    }
+
+    var thesisItems = [];
+    if (Array.isArray(s.evidence) && s.evidence.length) {
+      thesisItems = s.evidence.slice(0, 3);
+    } else {
+      thesisItems = [
+        'Trend (EMA/MACD): ' + (s.emaTrend || 'Neutral'),
+        'Market structure: ' + (s.structure || 'No confirmed break') + ' · RSI ' + Number(s.rsiValue || 50).toFixed(1),
+        'Volume & volatility: ' + (s.volume || 'Neutral') + ' · ' + (s.bb || 'Normal')
+      ];
+    }
+    document.getElementById('setupDetailThesis').innerHTML =
+      '<strong style="font-size:13px">The "Why" (Confluence Thesis)</strong>' +
+      '<ol style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--dg-text-2)">' +
+      thesisItems.map(function(line) { return '<li>' + escapeNewsText(line) + '</li>'; }).join('') +
+      '</ol>';
+
+    var freshSettings = {};
+    try { freshSettings = JSON.parse(localStorage.getItem('dagbo_settings') || '{}') || {}; } catch (e) {}
+    document.getElementById('setupCalcBalance').value = Number(freshSettings.accountSize) || 1000;
+    document.getElementById('setupCalcRisk').value = Number(freshSettings.risk) || 1;
+    updateSetupCalculator();
+
+    var timelineRows = [];
+    var cycle = cycleFor(s.pair, currentSignalTF);
+    if (cycle && cycle.anchor) {
+      timelineRows.push({
+        time: new Date(cycle.anchor).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        text: (isBuy || isSell) ? 'Setup triggered on ' + timeframeLabel(currentSignalTF) + ' closed candle.' : 'Market scanned — watching for confirmation.'
+      });
+    }
+    if (cycle && cycle.lastConfirmedAt && cycle.status === 'RECONFIRMED') {
+      timelineRows.push({
+        time: new Date(cycle.lastConfirmedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        text: 'Direction reconfirmed at checkpoint scan.'
+      });
+    }
+    if (outcome) {
+      var oTime = outcome.hitAt || outcome.createdAt;
+      var oMsg = outcome.status === 'TP1_HIT' ? 'TP1 hit — consider securing partials & moving SL to breakeven.'
+        : outcome.status === 'TP2_HIT' ? 'TP2 hit — target completed.'
+        : outcome.status === 'SL_HIT' ? 'Stop Loss hit — setup closed.'
+        : outcome.status === 'EXPIRED' ? 'Validity window expired.'
+        : 'Outcome tracker active (' + outcome.pair + ' ' + outcome.direction + ').';
+      timelineRows.push({
+        time: oTime ? new Date(oTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live',
+        text: oMsg
+      });
+    }
+    document.getElementById('setupDetailTimeline').innerHTML =
+      '<strong style="font-size:13px">Live Trade Updates Timeline</strong>' +
+      (timelineRows.length
+        ? timelineRows.map(function(r) {
+            return '<div class="dg-timeline-row"><span class="dg-timeline-time">' + escapeNewsText(r.time) + '</span><span>' + escapeNewsText(r.text) + '</span></div>';
+          }).join('')
+        : '<div class="dg-sig-meta">Waiting for lifecycle updates.</div>');
+
+    renderSetupModalView('chart');
+    modal.hidden = false;
+  }
+
+  (function bindSetupModalEvents() {
+    var modal = document.getElementById('setupDetailModal');
+    if (!modal) return;
+    var close = function() { modal.hidden = true; activeModalPair = null; };
+    document.getElementById('btnCloseSetupModal').addEventListener('click', close);
+    modal.addEventListener('click', function(ev) {
+      if (ev.target === modal) close();
+      var copyBtn = ev.target.closest('button[data-copy-val]');
+      if (copyBtn) copySinglePrice(copyBtn.getAttribute('data-copy-val'), copyBtn.getAttribute('data-copy-lbl'), copyBtn);
+      var tabBtn = ev.target.closest('#setupViewToggle button[data-view]');
+      if (tabBtn) renderSetupModalView(tabBtn.getAttribute('data-view'));
+    });
+    document.getElementById('setupCalcBalance').addEventListener('input', updateSetupCalculator);
+    document.getElementById('setupCalcRisk').addEventListener('input', updateSetupCalculator);
+    document.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape' && !modal.hidden) close();
+    });
+  })();
+
+  function describeSignalError(s) {
+    var raw = String((s && s.error) || 'Market data temporarily unavailable.');
+    var code = String((s && s.errorCode) || '');
+    if (code === 'RATE_LIMITED' || /per-minute.*limit/i.test(raw)) {
+      return {
+        badge: 'Paused · Limit',
+        summary: 'Too many backup requests in the last minute. Wait a few seconds and tap Retry to fetch fresh candles.',
+        detail: raw
+      };
+    }
+    if (code === 'STALE_DATA' || /stale candles|latest closed candle.*stale/i.test(raw)) {
+      return {
+        badge: 'Stale Feed',
+        summary: 'The market feed is still showing older candles (common right after Sunday reopen). No fake signal was shown.',
+        detail: raw
+      };
+    }
+    if (s && s.errorStage === 'timeout' || /timed out/i.test(raw)) {
+      return {
+        badge: 'Timed Out',
+        summary: 'The data provider took too long to reply for this pair. Tap Retry to try again.',
+        detail: raw
+      };
+    }
+    return {
+      badge: 'Data Error',
+      summary: raw,
+      detail: ''
+    };
+  }
+
   // --- RENDER UI ---
   function renderCards() {
     var grid = document.getElementById('signals-grid');
     if (grid && !grid.dataset.dagboTradeActionsBound) {
       grid.dataset.dagboTradeActionsBound = '1';
       grid.addEventListener('click', function(event) {
+        var copyCell = event.target.closest('button[data-copy-val]');
+        if (copyCell && grid.contains(copyCell)) {
+          copySinglePrice(copyCell.getAttribute('data-copy-val'), copyCell.getAttribute('data-copy-lbl'), copyCell);
+          return;
+        }
         var button = event.target.closest('button[data-dagbo-action]');
         if (!button || !grid.contains(button)) return;
         var read = function(name) {
           try { return decodeURIComponent(button.getAttribute('data-' + name) || ''); }
           catch (e) { return ''; }
         };
+        var action = button.getAttribute('data-dagbo-action');
         var pair = read('pair'), signal = read('signal');
         var entry = Number(button.getAttribute('data-entry'));
         var sl = Number(button.getAttribute('data-sl'));
         var tp = Number(button.getAttribute('data-tp'));
-        if (button.getAttribute('data-dagbo-action') === 'journal') {
+        if (action === 'retry-pair') {
+          button.disabled = true;
+          button.textContent = 'Retrying…';
+          fetchPairData(pair, currentSignalTF, { forceManual: true }).then(function(res) {
+            if (res) signalsData[pair] = res;
+            renderCards();
+            if (res && res.error) showSignalToast(pair + ': ' + describeSignalError(res).summary, true);
+            else showSignalToast('Refreshed ' + pair + ' successfully.');
+          }).catch(function() {
+            button.disabled = false;
+            button.textContent = 'Retry';
+            showSignalToast('Could not retry ' + pair + ' right now.', true);
+          });
+        } else if (action === 'details') {
+          openSetupDetailModal(pair);
+        } else if (action === 'take-trade') {
+          triggerHaptic();
+          if (window.DagboAppControl && typeof window.DagboAppControl.oneTapLogToJournal === 'function') {
+            var res = window.DagboAppControl.oneTapLogToJournal({
+              pair: pair,
+              direction: signal,
+              entry: entry,
+              sl: sl,
+              tp1: tp,
+              strategy: read('strategy') || scannerProfileName(),
+              timeframe: timeframeLabel(currentSignalTF)
+            });
+            if (!res.ok) {
+              showSignalToast(res.error || 'Could not log this trade.', true);
+            } else {
+              showSignalToast(res.duplicate ? (pair + ' is already tracked in your Journal.') : ('Saved ' + pair + ' to your Journal.'));
+              renderCards();
+            }
+          } else {
+            window.executeTrade(pair, signal, entry, sl, tp, read('strategy'));
+          }
+        } else if (action === 'journal') {
           window.executeTrade(pair, signal, entry, sl, tp, read('strategy'));
-        } else if (button.getAttribute('data-dagbo-action') === 'copy') {
+        } else if (action === 'copy') {
+          triggerHaptic();
           window.copySignalTrade(pair, signal, entry, sl, tp, Number(button.getAttribute('data-tp2')));
+        } else if (action === 'share-wa' || action === 'share-tg' || action === 'share-png') {
+          window.shareSignalAction(action, pair);
         }
       });
     }
-    var listHtml = '';
 
     var sortedPairs = enabledPairs.slice().sort(function(a,b){
+      var sA = signalsData[a], sB = signalsData[b];
+      var rank = function(x) {
+        if (!x) return 3;
+        if (x.error) return 4;
+        if (String(x.final || '').indexOf('BUY') >= 0 || String(x.final || '').indexOf('SELL') >= 0) return 0;
+        if (isNearSetup(x)) return 1;
+        if (x.marketClosed || x.lifecycleStatus === 'EXPIRED' || (x.lifecycleStatus === 'NO_TRADE' && x.lifecycleDemoted)) return 5;
+        return 2;
+      };
+      var rDiff = rank(sA) - rank(sB);
+      if (rDiff !== 0) return rDiff;
       var typeA = PAIR_TYPES[String(a).toUpperCase()] || 'FX';
       var typeB = PAIR_TYPES[String(b).toUpperCase()] || 'FX';
       if (typeA === typeB) return 0;
@@ -1036,175 +1711,219 @@
       return typeA.localeCompare(typeB);
     });
 
+    var groups = { active: [], watching: [], waiting: [], errors: [], closed: [] };
+
     sortedPairs.forEach(function(pair) {
       var type = PAIR_TYPES[String(pair).toUpperCase()] || 'FX';
       if (currentFilter !== 'ALL' && currentFilter !== type) return;
-      
       var s = signalsData[pair];
       if (!s) return;
-      if (s.hedgingMode) { listHtml += '<section class="dg-card"><strong>'+escapeNewsText(s.pair)+' · BASKET HEDGE MONITOR</strong><div class="dg-muted" style="margin-top:6px">Hedging is evaluated separately across correlated pairs and combined currency exposure. This screen will not invent a single-pair BUY/SELL signal. Independent Smart Pair Hedge alerts are delivered by the scheduled hedge engine.</div></section>'; return; }
+      var bucket = statusBucketFor(s);
+      if (currentStatusFilter !== 'ALL' && currentStatusFilter !== bucket) return;
+
+      if (s.hedgingMode) {
+        groups.waiting.push('<section class="dg-card dg-sig-card"><div class="dg-sig-head"><span class="dg-sig-pair">'+escapeNewsText(s.pair)+'</span><span class="dg-sig-dir dg-sig-dir--watch">Hedge Monitor</span></div><div class="dg-sig-meta">Hedging is evaluated separately across correlated pairs and combined currency exposure.</div></section>');
+        return;
+      }
       if (s.error) {
-        listHtml += '<section class="dg-card" style="border:1px solid #b7791f"><strong>' + escapeNewsText(s.pair) + ' · DATA ERROR</strong><div class="dg-muted" style="margin-top:6px">' + escapeNewsText(s.error) + '</div></section>';
+        var errInfo = describeSignalError(s);
+        groups.errors.push(
+          '<section class="dg-card dg-sig-card is-error">' +
+            '<div class="dg-sig-head">' +
+              '<div class="dg-sig-pair-wrap">' +
+                '<div class="dg-sig-pair">' + escapeNewsText(s.pair) + ' <span class="dg-sig-meta" style="font-weight:600">' + timeframeLabel(currentSignalTF) + '</span></div>' +
+                '<div class="dg-sig-meta">Live feed unavailable · no fake levels shown</div>' +
+              '</div>' +
+              '<span class="dg-sig-dir dg-sig-dir--error">' + escapeNewsText(errInfo.badge) + '</span>' +
+            '</div>' +
+            '<div class="dg-sig-error-box">' +
+              escapeNewsText(errInfo.summary) +
+              (errInfo.detail && errInfo.detail !== errInfo.summary ? '<div class="dg-sig-error-detail">' + escapeNewsText(errInfo.detail) + '</div>' : '') +
+            '</div>' +
+            '<div class="dg-sig-actions">' +
+              '<button type="button" class="dg-sig-btn" data-dagbo-action="retry-pair" data-pair="' + encodeURIComponent(s.pair) + '">↻ Retry ' + escapeNewsText(s.pair) + '</button>' +
+              '<a class="dg-sig-btn dg-sig-btn--ghost" href="chart.html?pair=' + encodeURIComponent(s.pair) + '">Chart</a>' +
+            '</div>' +
+          '</section>'
+        );
+        return;
+      }
+      if (s.sessionFiltered) {
+        groups.waiting.push('<section class="dg-card dg-sig-card"><div class="dg-sig-head"><span class="dg-sig-pair">'+escapeNewsText(s.pair)+'</span><span class="dg-sig-dir dg-sig-dir--flat">Session Filter</span></div><div class="dg-sig-meta">5m Scalp scans 9:00 AM–6:00 PM WAT. Switch to 15m Intraday outside this window.</div></section>');
+        return;
+      }
+      if (s.noMethods) {
+        groups.waiting.push('<section class="dg-card dg-sig-card"><div class="dg-sig-head"><span class="dg-sig-pair">'+escapeNewsText(s.pair)+'</span><span class="dg-sig-dir dg-sig-dir--flat">No Detectors</span></div><div class="dg-sig-meta">Enable at least one strategy in the selected Trading Profile.</div></section>');
+        return;
+      }
+      if (s.marketClosed) {
+        var closedNote = PAIR_TYPES[String(s.pair || '').toUpperCase()] === 'INDEX'
+          ? 'Direct index CFD pricing is not connected or index futures session is closed.'
+          : 'Market is closed. Historical candles are not live entries.';
+        groups.closed.push('<section class="dg-card dg-sig-card is-closed"><div class="dg-sig-head"><span class="dg-sig-pair">'+escapeNewsText(s.pair)+'</span><span class="dg-sig-dir dg-sig-dir--flat">Closed</span></div><div class="dg-sig-meta">'+closedNote+'</div></section>');
+        return;
+      }
+      if (s.lifecycleStatus === 'EXPIRED' || (s.lifecycleStatus === 'NO_TRADE' && s.lifecycleDemoted)) {
+        var cycle = cycleFor(s.pair, currentSignalTF);
+        var statusTitle = s.lifecycleStatus === 'EXPIRED' ? 'Expired' : 'Closed';
+        var nextText = cycle ? 'Next fresh scan: ' + new Date(cycle.anchor + tfDuration(currentSignalTF) * scanFactor(currentSignalTF)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Waiting for next scan';
+        groups.closed.push('<section class="dg-card dg-sig-card is-closed"><div class="dg-sig-head"><span class="dg-sig-pair">'+escapeNewsText(s.pair)+'</span><span class="dg-sig-dir dg-sig-dir--flat">'+statusTitle+'</span></div><div class="dg-sig-meta">'+(s.lifecycleStatus === 'EXPIRED' ? 'Validity window ended. Do not enter using old levels. ' : 'Setup did not hold confirmation at checkpoint. ')+escapeNewsText(nextText)+'</div></section>');
         return;
       }
 
-      if (s.sessionFiltered) { listHtml += '<section class="dg-card" style="border:1px solid var(--dg-line)"><strong>'+s.pair+' · SCALP SESSION FILTER</strong><div class="dg-muted" style="margin-top:6px">The 5m Scalp Profile scans 9:00 AM–6:00 PM Nigeria time (WAT). Switch to 15m Intraday outside this window.</div></section>'; return; }
-      if (s.noMethods) { listHtml += '<section class="dg-card"><strong>'+escapeNewsText(s.pair)+' · NO ACTIVE STRATEGIES</strong><div class="dg-muted" style="margin-top:6px">Enable at least one strategy in the selected Trading Profile to run this scan.</div></section>'; return; }
-      if (s.marketClosed) { var closedNote=PAIR_TYPES[String(s.pair||'').toUpperCase()] === 'INDEX' ? 'Direct index CFD pricing is not connected. DAGBO will not substitute an ETF price or issue an index signal.' : 'No fresh signal or notification is generated while this market is closed. Historical candles are not live entries.'; listHtml += '<section class="dg-card" style="border:1px solid #d69e2e"><strong>'+escapeNewsText(s.pair)+' · MARKET CLOSED</strong><div class="dg-muted" style="margin-top:6px">'+closedNote+'</div></section>'; return; }
-      if(s.lifecycleStatus==='EXPIRED'||s.lifecycleStatus==='NO_TRADE'){
-        var cycle=cycleFor(s.pair,currentSignalTF);
-        var statusTitle=s.lifecycleStatus==='EXPIRED'?'SIGNAL EXPIRED':'NO TRADE';
-        var nextText=cycle?'Next fresh scan: '+new Date(cycle.anchor+tfDuration(currentSignalTF)*scanFactor(currentSignalTF)).toLocaleString():'Waiting for next scan';
-        listHtml+='<section class="dg-card" style="border:1px solid var(--dg-line)"><div class="dg-card__head"><h2 class="dg-card__title">'+escapeNewsText(s.pair)+'</h2><span class="dg-pill dg-pill--wait">'+statusTitle+'</span></div><div class="dg-muted" style="font-size:13px;margin-top:7px">'+(s.lifecycleStatus==='EXPIRED'?'The signal validity window has ended. Do not enter using the old levels.':'No active trade setup is available. Wait for the scheduled fresh scan.')+'</div><div class="dg-help" style="margin-top:7px">'+escapeNewsText(nextText)+'</div></section>';
-        return;
-      }
-      var isBuy = s.final.includes('BUY');
-      var isSell = s.final.includes('SELL');
-      var cls = isBuy ? 'dg-signal__word--buy' : (isSell ? 'dg-signal__word--sell' : 'dg-signal__word--wait');
-      var pillCls = isBuy ? 'dg-pill--buy' : (isSell ? 'dg-pill--sell' : 'dg-pill--wait');
-      var pillText = isBuy ? 'BUY' : (isSell ? 'SELL' : 'WAIT');
-      var newsConfirmed = !!(latestNewsCandidate &&
-        String(s.pair).toUpperCase() === String(latestNewsCandidate.pair).toUpperCase() &&
-        ((isBuy && latestNewsCandidate.direction === 'BUY') || (isSell && latestNewsCandidate.direction === 'SELL')) &&
-        Date.now() < new Date(latestNewsCandidate.expiresAt).getTime());
+      var isBuy = String(s.final || '').indexOf('BUY') >= 0;
+      var isSell = String(s.final || '').indexOf('SELL') >= 0;
+      var watching = isNearSetup(s);
+      var cardTone = isBuy ? 'is-buy' : isSell ? 'is-sell' : watching ? 'is-watching' : '';
+      var dirCls = isBuy ? 'dg-sig-dir--buy' : isSell ? 'dg-sig-dir--sell' : watching ? 'dg-sig-dir--watch' : 'dg-sig-dir--flat';
+      var dirLabel = isBuy ? 'BUY NOW' : isSell ? 'SELL NOW' : watching ? 'WATCHING' : 'NO TRADE';
+      var newsWarn = findUpcomingNewsWarning(s.pair);
+      var taken = isPairTakenInJournal(s.pair);
+      var postedAt = s.quoteTime ? new Date(s.quoteTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeframeLabel(currentSignalTF);
 
-      // Visual Debug Box
-      var debugText = '<div style="font-size:11px;color:var(--dg-text-2);background:var(--dg-inset);padding:10px;border-radius:9px;margin-bottom:10px;line-height:1.6;">' +
-        (s.proxyNotice ? '<b>DATA SOURCE NOTICE:</b> '+escapeNewsText(s.proxyNotice)+'<br>' : '') +
-        '<b>'+escapeNewsText(scannerProfileName())+' · active detector groups</b><br>Trend (EMA/MACD): '+s.emaTrend+' · RSI: '+Number(s.rsiValue).toFixed(1)+'<br>' +
-        'Volatility: '+s.bb+' · Volume: '+s.volume+'<br>Chart pattern: '+(s.pattern||'No confirmed pattern')+'<br>' +
-        'Market structure: '+s.structure+' · Sweep: '+s.sweep+' · FVG: '+s.fvg+
-        '<br><b>Group score:</b> BUY '+s.buyScore+'/'+(s.totalMethods||12)+' · SELL '+s.sellScore+'/'+(s.totalMethods||12)+' · '+Number(s.confidence||0)+'% '+(s.quality||'UNRATED')+' confidence</div>';
-      
-      var departmentAuditHtml = '<div style="margin-top:12px;padding:11px;border:1px solid var(--dg-line);border-radius:11px"><b style="font-size:12px">THREE INDEPENDENT ANALYSIS DEPARTMENTS</b><div style="display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px">' +
-        (Array.isArray(s.departmentReports)?s.departmentReports.map(function(d){
-          var status=String(d.status||'UNAVAILABLE');
-          var label=status==='ACTIVE'?'ACTIVE':status==='NEUTRAL'?'NEUTRAL':status==='CONFLICT'?'CONFLICT':status==='CONTEXT ONLY'?'CONTEXT ONLY':status==='RISK WINDOW'?'HIGH-IMPACT RISK WINDOW':'FEED UNAVAILABLE';
-          var color=status==='ACTIVE'?'var(--dg-green)':status==='NEUTRAL'?'var(--dg-text-2)':'#b7791f';
-          return '<div style="padding:8px;border-radius:8px;background:var(--dg-fill);min-width:0"><div style="font-size:11px;font-weight:800">'+escapeNewsText(d.name)+'</div><div style="font-size:10px;font-weight:800;color:'+color+';margin-top:3px">'+label+' · '+escapeNewsText(d.direction||'WAIT')+'</div><div style="font-size:10px;color:var(--dg-text-2);line-height:1.4;margin-top:3px">'+escapeNewsText(d.detail||'No department detail available')+'</div></div>';
-        }).join(''):'<div class="dg-muted" style="font-size:11px">Department diagnostics unavailable.</div>') +
-        '</div><div class="dg-help" style="margin-top:8px">The Master Decision Engine uses verified directional evidence only. Missing fundamental feeds are shown honestly and cannot invent a BUY/SELL signal.</div></div>';
-      var methodAuditHtml = '<div style="margin-top:12px;padding:11px;border:1px solid var(--dg-line);border-radius:11px"><b style="font-size:12px">BOSS1 · METHOD AUDIT</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px">' +
-        (Array.isArray(s.methodReports)?s.methodReports.map(function(m){
-          var status=String(m.status||'UNAVAILABLE');
-          var label=status==='ACTIVE'?'ACTIVE':status==='CONFIRMED_SPIKE'?'CONFIRMED SPIKE':status==='POTENTIAL_SPIKE'?'POTENTIAL SPIKE':status==='NEUTRAL'?'NEUTRAL':status==='CONFLICT'?'CONFLICT':status==='CONTEXT ONLY'?'CONTEXT ONLY':status==='RESEARCH'?'RESEARCH ONLY':status==='NOT RUN'?'NOT RUN':status==='ERROR'?'ERROR':status==='UNAVAILABLE'?'UNAVAILABLE':'UNAVAILABLE';
-          var color=(status==='ACTIVE'||status==='CONFIRMED_SPIKE')?'var(--dg-green)':status==='POTENTIAL_SPIKE'?'#b7791f':status==='NEUTRAL'?'var(--dg-text-2)':'#b7791f';
-          return '<div style="padding:7px 8px;border-radius:8px;background:var(--dg-fill);min-width:0"><div style="font-size:11px;font-weight:800">'+escapeNewsText(m.name)+'</div><div style="font-size:10px;font-weight:800;color:'+color+';margin-top:3px">'+label+' · '+escapeNewsText(m.direction||'WAIT')+'</div><div style="font-size:10px;color:var(--dg-text-2);line-height:1.4;margin-top:3px">'+escapeNewsText(m.detail||'No detail available')+'</div></div>';
-        }).join(''):'<div class="dg-muted" style="font-size:11px">Method audit unavailable for this result.</div>') +
-        '</div><div class="dg-help" style="margin-top:8px">Unavailable methods do not count as confirmation. Quantitative diagnostics are research-only and do not independently trigger trades.</div></div>';
-      var quota = getDailyRiskQuota();
-      var quotaNotice = quota.exhausted ? '<div class="dg-pill dg-pill--sell" style="margin:0 0 9px;display:inline-flex">RISK QUOTA EXHAUSTED · SIGNAL ONLY</div>' : '';
-      var cardInner = '';
-      if (s.final === 'NO TRADE') {
-        cardInner = 
-          debugText + departmentAuditHtml + methodAuditHtml +
-          '<div style="text-align:center;padding:16px 0">' +
-            '<div class="dg-signal__word ' + cls + '" style="font-size:28px">NO TRADE</div>' +
-            '<div class="dg-muted" style="font-size:13px;margin-top:4px">'+escapeNewsText(s.activeTradeOnPair?'An OPEN Journal trade already exists for this pair. No duplicate signal will be issued until it is closed.':(s.strategy||'The strategy did not confirm a trade setup.'))+'</div>' +
-          '</div>';
-      } else {
-        // Smart Decimal Logic: format each market with its appropriate price precision.
-        var dp = 2;
-        var pUpper = String(s.pair || '').toUpperCase();
-        if (pUpper.includes('JPY')) dp = 3;
-        else if (pUpper === 'XAUUSD' || pUpper === 'GOLD') dp = 2;
-        else if (pUpper.includes('BTC') || pUpper.includes('ETH')) dp = 1;
-        else if (pUpper.includes('US30') || pUpper.includes('US100') || pUpper.includes('NAS') || pUpper.includes('US500')) dp = 1;
-        else if (pUpper.includes('USD') || pUpper.includes('EUR') || pUpper.includes('GBP') || pUpper.includes('CHF') || pUpper.includes('CAD') || pUpper.includes('AUD') || pUpper.includes('NZD')) dp = 5;
+      var cardStyleName = s.styleName || scannerProfileName();
+      var extraAgreeCount = Array.isArray(s.matchedStyles) && s.matchedStyles.length > 1 ? s.matchedStyles.length - 1 : 0;
+      var styleTagText = cardStyleName + (extraAgreeCount ? (' +' + extraAgreeCount + ' agree') : (activeTradingProfile === 'all' && Number(s.stylesChecked || 0) > 1 ? (' · ' + s.stylesChecked + ' styles checked') : ''));
 
+      var auditBody = '<div style="font-size:11px;color:var(--dg-text-2);background:var(--dg-inset);padding:10px;border-radius:9px;margin-bottom:8px;line-height:1.55">' +
+        '<b>'+escapeNewsText(cardStyleName)+'</b>' + (Array.isArray(s.matchedStyles) && s.matchedStyles.length > 1 ? ' (also confirmed by: ' + escapeNewsText(s.matchedStyles.slice(1).map(function(m){return m.name;}).join(', ')) + ')' : '') + ' · Trend: '+escapeNewsText(s.emaTrend || 'Neutral')+' · RSI: '+Number(s.rsiValue || 0).toFixed(1)+' · Volatility: '+escapeNewsText(s.bb || '-')+' · Volume: '+escapeNewsText(s.volume || '-')+'<br>' +
+        'Structure: '+escapeNewsText(s.structure || '-')+' · Sweep: '+escapeNewsText(s.sweep || '-')+' · FVG: '+escapeNewsText(s.fvg || '-')+'<br>' +
+        'Group score: BUY '+s.buyScore+'/'+(s.totalMethods || 12)+' · SELL '+s.sellScore+'/'+(s.totalMethods || 12)+' · '+Number(s.confidence || 0)+'% '+escapeNewsText(s.quality || 'UNRATED')+'</div>' +
+        (Array.isArray(s.methodReports) ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + s.methodReports.map(function(m) {
+          return '<div style="padding:7px;border-radius:8px;background:var(--dg-inset);font-size:10px"><b>'+escapeNewsText(m.name)+'</b><div style="color:var(--dg-text-2);margin-top:2px">'+escapeNewsText(m.status || 'UNAVAILABLE')+' · '+escapeNewsText(m.direction || 'WAIT')+'</div></div>';
+        }).join('') + '</div>' : '');
+
+      var middleHtml = '';
+      if (isBuy || isSell) {
+        var dp = decimalsForPair(s.pair);
         var fEntry = Number(s.entry).toFixed(dp);
         var fSl = Number(s.sl).toFixed(dp);
         var fTp1 = Number(s.tp1).toFixed(dp);
-        var fTp2 = Number(s.tp2).toFixed(dp);
+        var fTp2 = Number(s.tp2 || s.tp1).toFixed(dp);
+        var livePx = Number(s.close || s.entry);
+        var span = Number(s.tp1) - Number(s.sl);
+        var pct = Math.abs(span) > 0 ? Math.max(4, Math.min(96, ((livePx - Number(s.sl)) / span) * 100)) : 35;
 
-        cardInner =
-          debugText + quotaNotice +
-          '<div class="dg-signal__word ' + cls + '" style="font-size:28px;text-align:left">' + s.final + '</div>' +
-          '<div class="dg-muted" style="font-size:13px;margin-bottom:5px">' + (scannerProfileName()+' Setup') + ' · '+(s.quality||'LOW')+' CONFIDENCE · '+Number(s.confidence||0)+'%</div>' +
-          '<div class="dg-muted" style="font-size:11px;margin-bottom:12px">Source: '+escapeNewsText(s.source||'Main confluence')+(s.momentumTrigger?' · '+escapeNewsText(s.momentumTrigger):'')+'</div>' +
-          '<div class="dg-help" style="margin:-5px 0 10px">'+(s.lifecycleStatus==='RECONFIRMED'?'Fresh scan reconfirmed this direction.':'Signal expires after '+timeframeLabel(currentSignalTF)+' unless reconfirmed.')+'</div>' +
-          '<div style="font-size:12px;font-weight:800;margin:0 0 8px;color:var(--dg-text-2)">RISK : REWARD · '+escapeNewsText(s.rr||'1:1')+'</div>' +
-          '<div class="dg-grid-4" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-            '<div class="dg-level" style="padding:8px 10px"><span style="font-size:11px">Entry · Live quote</span><strong style="font-size:15px">' + fEntry + '</strong><small style="display:block;font-size:10px;color:var(--dg-text-2)">'+escapeNewsText(s.quoteProvider||'Live quote')+(s.quoteTime?' · '+new Date(s.quoteTime).toLocaleTimeString():'')+'</small></div>' +
-            '<div class="dg-level" style="padding:8px 10px"><span style="font-size:11px">Stop Loss</span><strong style="font-size:15px" class="dg-neg">' + fSl + '</strong></div>' +
-            '<div class="dg-level" style="padding:8px 10px"><span style="font-size:11px">TP 1</span><strong style="font-size:15px" class="dg-pos">' + fTp1 + '</strong></div>' +
-            '<div class="dg-level" style="padding:8px 10px"><span style="font-size:11px">TP 2</span><strong style="font-size:15px" class="dg-pos">' + fTp2 + '</strong></div>' +
+        middleHtml =
+          '<div class="dg-copy-grid">' +
+            '<button type="button" class="dg-copy-cell" data-copy-val="' + fEntry + '" data-copy-lbl="Entry"><span class="dg-copy-label">Entry <span>Copy</span></span><span class="dg-copy-val">' + fEntry + '</span><span class="dg-copy-sub">' + escapeNewsText(s.quoteProvider || 'Live quote') + '</span></button>' +
+            '<button type="button" class="dg-copy-cell" data-copy-val="' + fSl + '" data-copy-lbl="SL"><span class="dg-copy-label">SL <span>Copy</span></span><span class="dg-copy-val">' + fSl + '</span><span class="dg-copy-sub is-neg">-' + pipDistanceText(s.pair, s.entry, s.sl) + '</span></button>' +
+            '<button type="button" class="dg-copy-cell" data-copy-val="' + fTp1 + '" data-copy-lbl="TP1"><span class="dg-copy-label">TP1 <span>Copy</span></span><span class="dg-copy-val">' + fTp1 + '</span><span class="dg-copy-sub is-pos">+' + pipDistanceText(s.pair, s.entry, s.tp1) + '</span></button>' +
+            '<button type="button" class="dg-copy-cell" data-copy-val="' + fTp2 + '" data-copy-lbl="TP2"><span class="dg-copy-label">TP2 <span>Copy</span></span><span class="dg-copy-val">' + fTp2 + '</span><span class="dg-copy-sub is-pos">+' + pipDistanceText(s.pair, s.entry, s.tp2 || s.tp1) + '</span></button>' +
           '</div>' +
-          departmentAuditHtml + methodAuditHtml +
-          '<div style="font-size:12px;color:var(--dg-text-2);margin-top:10px;"><b>Signal sources / evidence:</b><br>' + (s.evidence||[]).map(escapeNewsText).join('<br>') + '</div>' +
-          (newsConfirmed ? '<div style="font-size:12px;margin-top:8px;padding:9px;border-radius:9px;background:var(--dg-inset);color:var(--dg-text-2)"><b>News confirmation:</b> ' + escapeNewsText(latestNewsCandidate.event) + ' bias agrees with the technical scan. ' + escapeNewsText(latestNewsCandidate.evidence) + '</div>' : '');
+          '<div class="dg-progress-wrap">' +
+            '<div class="dg-progress-labels"><span>SL ' + fSl + '</span><span>Live ' + livePx.toFixed(dp) + ' · ' + escapeNewsText(s.rr || '1:1') + ' R:R</span><span>TP1 ' + fTp1 + '</span></div>' +
+            '<div class="dg-progress-track"><div class="dg-progress-bar"></div><div class="dg-progress-marker" style="left:' + pct.toFixed(1) + '%"></div></div>' +
+          '</div>';
+      } else {
+        middleHtml = '<div class="dg-sig-meta" style="line-height:1.5">' + escapeNewsText(s.activeTradeOnPair ? 'An OPEN Journal trade already exists for this pair.' : (watching ? 'Building confluence (' + s.buyScore + ' BUY / ' + s.sellScore + ' SELL). Prepare ahead of confirmation.' : (s.strategy || 'Waiting for higher-probability alignment on closed candles.'))) + '</div>';
       }
 
-      listHtml += 
-        '<section class="dg-card" style="padding:16px;margin-bottom:12px">' +
-          '<div class="dg-card__head" style="margin-bottom:8px">' +
-            '<div style="display:flex;align-items:center;gap:8px">' +
-              '<h2 class="dg-card__title" style="font-size:18px;margin:0">' + s.pair + '</h2>' +
-              '<span class="dg-pill ' + pillCls + '" style="min-height:22px;font-size:11px;padding:0 8px">' + pillText + '</span>' +
-              (newsConfirmed ? '<span class="dg-pill dg-pill--buy" style="min-height:22px;font-size:10px;padding:0 7px">NEWS CONFIRMED</span>' : '') +
+      var cardHtml =
+        '<article class="dg-card dg-sig-card ' + cardTone + '">' +
+          '<div class="dg-sig-head">' +
+            '<div class="dg-sig-pair-wrap">' +
+              '<div class="dg-sig-pair">' + escapeNewsText(s.pair) + ' <span class="dg-sig-meta" style="font-weight:600">' + timeframeLabel(currentSignalTF) + '</span></div>' +
+              '<div class="dg-sig-meta"><span style="font-weight:700;color:var(--dg-text)">' + escapeNewsText(styleTagText) + '</span> · ' + Number(s.confidence || 0) + '% · ' + escapeNewsText(postedAt) +
+                (s.dealingRange ? ' · <span style="font-weight:700;color:' + (s.dealingRange.zone === 'DISCOUNT' ? 'var(--dg-green)' : s.dealingRange.zone === 'PREMIUM' ? 'var(--dg-red)' : 'var(--dg-amber)') + '">' + escapeNewsText(s.dealingRange.zone + ' ' + s.dealingRange.rangePct + '%' + (s.dealingRange.ote ? ' · OTE' : '')) + '</span>' : '') +
+              '</div>' +
             '</div>' +
-            '<span style="font-size:11px;color:var(--dg-text-2)">' + timeframeLabel(currentSignalTF) + '</span>' +
+            '<span class="dg-sig-dir ' + dirCls + '">' + dirLabel + '</span>' +
           '</div>' +
-          cardInner +
-          '<div style="margin-top:12px;display:flex;gap:7px;align-items:center;">' +
-            (s.final === 'NO TRADE' ? '' :
-              '<button type="button" data-dagbo-action="journal" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-strategy="' + encodeURIComponent(s.strategy || '') + '" style="flex:1;min-width:0;padding:10px 5px;border-radius:10px;background:var(--dg-green);color:#fff;font-weight:bold;border:none;font-size:12px;cursor:pointer;">Add to Journal</button>' +
-              '<button type="button" data-dagbo-action="copy" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-tp2="' + Number(s.tp2) + '" style="flex:1;min-width:0;padding:10px 5px;border-radius:10px;background:var(--dg-fill);color:var(--dg-text);font-weight:bold;border:1px solid var(--dg-line);font-size:12px;cursor:pointer;">Copy Trade</button>') +
-            '<a href="chart.html?pair=' + encodeURIComponent(s.pair) + '" style="flex:1;min-width:0;text-align:center;padding:10px 5px;border-radius:10px;background:var(--dg-fill);color:var(--dg-text);font-weight:bold;text-decoration:none;font-size:12px;">View Chart</a>' +
+          (newsWarn ? '<div class="dg-news-warn">⚠ ' + escapeNewsText(newsWarn) + '</div>' : '') +
+          middleHtml +
+          '<div class="dg-sig-actions">' +
+            ((isBuy || isSell) ? '<button type="button" class="dg-sig-btn ' + (taken ? 'dg-sig-btn--taken' : 'dg-sig-btn--primary') + '" data-dagbo-action="take-trade" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-strategy="' + encodeURIComponent(cardStyleName + (s.strategy ? ' · ' + s.strategy : '')) + '">' + (taken ? '✓ Taken · Open' : 'I took this trade') + '</button>' : '') +
+            '<button type="button" class="dg-sig-btn" data-dagbo-action="details" data-pair="' + encodeURIComponent(s.pair) + '">Setup Details</button>' +
+            ((isBuy || isSell) ? '<button type="button" class="dg-sig-btn dg-sig-btn--ghost" data-dagbo-action="copy" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-tp2="' + Number(s.tp2 || s.tp1) + '">Copy All</button>' : '') +
+            '<a class="dg-sig-btn dg-sig-btn--ghost" href="chart.html?pair=' + encodeURIComponent(s.pair) + '">Chart</a>' +
           '</div>' +
-        '</section>';
+          '<details class="dg-sig-audit-fold"><summary>Method Audit &amp; Evidence (' + Number(s.buyScore || 0) + ' BUY / ' + Number(s.sellScore || 0) + ' SELL)</summary>' + auditBody + '</details>' +
+        '</article>';
+
+      if (isBuy || isSell) groups.active.push(cardHtml);
+      else if (watching) groups.watching.push(cardHtml);
+      else groups.waiting.push(cardHtml);
     });
 
-    // Pair-by-pair scan diagnostics: make every enabled market's outcome visible,
-    // including data failures and valid NO TRADE decisions.
+    function buildGroupHtml(title, subtitle, dotClass, cards) {
+      if (!cards.length) return '';
+      return '<section class="dg-sig-group">' +
+        '<div class="dg-sig-group__head">' +
+          '<span class="dg-sig-group__title"><span class="dg-sig-group__dot ' + dotClass + '"></span>' + escapeNewsText(title) + '</span>' +
+          '<span class="dg-sig-group__count">' + cards.length + '</span>' +
+        '</div>' +
+        (subtitle ? '<div class="dg-sig-group__sub">' + escapeNewsText(subtitle) + '</div>' : '') +
+        '<div class="dg-sig-group__list">' + cards.join('') + '</div>' +
+      '</section>';
+    }
+
+    var listHtml =
+      buildGroupHtml('Active Signals', 'Confirmed BUY and SELL setups ready with Entry, SL, and TP levels.', 'is-active', groups.active) +
+      buildGroupHtml('Watching · Building Setup', 'Pairs close to triggering confirmation. Watch these before entry.', 'is-watching', groups.watching) +
+      buildGroupHtml('Waiting · No Trade', 'No valid setup right now. Patience protects your account.', 'is-wait', groups.waiting) +
+      buildGroupHtml('Data Errors', 'Pairs that could not load fresh candles. Tap Retry on any pair below.', 'is-error', groups.errors) +
+      buildGroupHtml('Closed & Expired', 'Markets currently closed or setups whose validity window ended.', 'is-closed', groups.closed);
+
     var diagnosticRows = '';
-    var diagnosticCounts = {signal:0,wait:0,closed:0,error:0,other:0};
+    var diagnosticCounts = { signal: 0, wait: 0, closed: 0, error: 0, other: 0 };
+    var visibleCount = 0;
     sortedPairs.forEach(function(pair) {
       var type = PAIR_TYPES[String(pair).toUpperCase()] || 'FX';
       if (currentFilter !== 'ALL' && currentFilter !== type) return;
+      visibleCount++;
       var item = signalsData[pair];
-      if (!item) {
-        diagnosticCounts.other++;
-        diagnosticRows += '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--dg-line)"><b>'+escapeNewsText(pair)+'</b><span class="dg-muted">Waiting for scan</span></div>';
-        return;
-      }
-      var status='NO TRADE', reason='No confirmed directional setup on the latest closed candles.';
-      if(item.error){status='DATA ERROR';reason=item.error;diagnosticCounts.error++;}
-      else if(item.marketClosed){status='CLOSED';reason=type==='INDEX'?'Direct index CFD price feed is not connected.':'Market session is closed.';diagnosticCounts.closed++;}
-      else if(item.sessionFiltered){status='SESSION FILTER';reason='Scalping runs only during its configured session.';diagnosticCounts.other++;}
-      else if(item.noMethods){status='NO DETECTORS';reason='This profile has no enabled detector groups.';diagnosticCounts.other++;}
-      else if(item.hedgingMode){status='HEDGE MONITOR';reason='Basket-level hedge analysis runs separately.';diagnosticCounts.other++;}
-      else if(String(item.final||'').indexOf('BUY')>=0||String(item.final||'').indexOf('SELL')>=0){status='SIGNAL';reason='Directional setup confirmed; executable levels are shown on its card.';diagnosticCounts.signal++;}
-      else if(item.lifecycleStatus==='EXPIRED'){status='EXPIRED';reason='The previous setup validity window ended.';diagnosticCounts.wait++;}
-      else if(item.lifecycleStatus==='NO_TRADE'){status='NO TRADE';reason='The setup did not remain confirmed at its checkpoint.';diagnosticCounts.wait++;}
-      else {reason=item.strategy||'Confluence or higher-timeframe confirmation was insufficient.';diagnosticCounts.wait++;}
-      diagnosticRows += '<div style="padding:8px 0;border-bottom:1px solid var(--dg-line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+escapeNewsText(pair)+'</b><span style="font-size:10px;font-weight:800">'+escapeNewsText(status)+'</span></div><div class="dg-muted" style="font-size:11px;line-height:1.45;margin-top:3px">'+escapeNewsText(reason)+'</div></div>';
+      if (!item) { diagnosticCounts.other++; return; }
+      var status = 'NO TRADE', reason = 'No confirmed directional setup on the latest closed candles.';
+      if (item.error) { status = 'DATA ERROR'; reason = item.error; diagnosticCounts.error++; }
+      else if (item.marketClosed) { status = 'CLOSED'; reason = type === 'INDEX' ? 'Direct index CFD price feed is not connected.' : 'Market session is closed.'; diagnosticCounts.closed++; }
+      else if (item.sessionFiltered) { status = 'SESSION FILTER'; reason = 'Scalping runs only during its configured session.'; diagnosticCounts.other++; }
+      else if (item.noMethods) { status = 'NO DETECTORS'; reason = 'This profile has no enabled detector groups.'; diagnosticCounts.other++; }
+      else if (item.hedgingMode) { status = 'HEDGE MONITOR'; reason = 'Basket-level hedge analysis runs separately.'; diagnosticCounts.other++; }
+      else if (String(item.final || '').indexOf('BUY') >= 0 || String(item.final || '').indexOf('SELL') >= 0) { status = 'SIGNAL'; reason = 'Directional setup confirmed.'; diagnosticCounts.signal++; }
+      else if (item.lifecycleStatus === 'EXPIRED') { status = 'EXPIRED'; reason = 'Previous setup validity window ended.'; diagnosticCounts.wait++; }
+      else if (item.lifecycleStatus === 'NO_TRADE' && item.lifecycleDemoted) { status = 'NO TRADE'; reason = 'Setup did not remain confirmed at checkpoint.'; diagnosticCounts.wait++; }
+      else { reason = item.strategy || 'Confluence or higher-timeframe confirmation was insufficient.'; diagnosticCounts.wait++; }
+      diagnosticRows += '<div style="padding:7px 0;border-bottom:1px solid var(--dg-line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+escapeNewsText(pair)+'</b><span style="font-size:10px;font-weight:800">'+escapeNewsText(status)+'</span></div><div class="dg-muted" style="font-size:11px;margin-top:2px">'+escapeNewsText(reason)+'</div></div>';
     });
-    var diagnosticHtml='<section class="dg-card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13px">SCAN DIAGNOSTICS</b><span class="dg-muted" style="font-size:10px">'+sortedPairs.length+' enabled markets</span></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0"><div style="background:var(--dg-fill);padding:8px;border-radius:8px;text-align:center"><b>'+diagnosticCounts.signal+'</b><div class="dg-muted" style="font-size:10px">Signals</div></div><div style="background:var(--dg-fill);padding:8px;border-radius:8px;text-align:center"><b>'+diagnosticCounts.wait+'</b><div class="dg-muted" style="font-size:10px">No trade</div></div><div style="background:var(--dg-fill);padding:8px;border-radius:8px;text-align:center"><b>'+diagnosticCounts.closed+'</b><div class="dg-muted" style="font-size:10px">Closed</div></div><div style="background:var(--dg-fill);padding:8px;border-radius:8px;text-align:center"><b>'+diagnosticCounts.error+'</b><div class="dg-muted" style="font-size:10px">Data errors</div></div></div>'+diagnosticRows+'</section>';
+
+    var diagnosticHtml = '<details class="dg-card dg-sig-audit-fold" style="padding:12px 14px;margin-top:22px;margin-bottom:8px"><summary>Scan Diagnostics · ' + diagnosticCounts.signal + ' Active · ' + diagnosticCounts.wait + ' Watching/Wait · ' + diagnosticCounts.closed + ' Closed · ' + diagnosticCounts.error + ' Errors</summary>' + diagnosticRows + '</details>';
     if (listHtml === '') {
-      listHtml = '<div class="dg-card" style="text-align:center;padding:32px 16px"><p class="dg-muted">No signals available. Waiting for market data...</p></div>';
+      listHtml = '<div class="dg-card" style="text-align:center;padding:32px 16px"><p class="dg-muted" style="margin:0">No setups match this filter right now. Try switching to All Status.</p></div>';
     }
-    grid.innerHTML = diagnosticHtml + listHtml;
+    grid.innerHTML = listHtml + diagnosticHtml;
     updateScalpStats();
     renderInsights();
+  }
+
+  var toastTimer = null;
+  function showSignalToast(message, isError) {
+    var toast = document.getElementById('signalToast');
+    if (!toast) return;
+    toast.textContent = String(message || '');
+    toast.style.borderColor = isError ? '#b7791f' : 'var(--dg-green)';
+    toast.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.style.display = 'none'; }, 4000);
   }
 
   window.copySignalTrade = async function(pair, signal, entry, sl, tp1, tp2) {
     var direction = String(signal || '').includes('BUY') ? 'BUY' :
       String(signal || '').includes('SELL') ? 'SELL' : 'WAIT';
     if (direction === 'WAIT') {
-      alert('NO TRADE: there are no confirmed trade levels to copy.');
+      showSignalToast('NO TRADE: there are no confirmed trade levels to copy.', true);
       return;
     }
+    var dp = decimalsForPair(pair);
     var tradeText = [
       'DAGBO SIGNAL',
       'Pair: ' + pair,
       'Signal: ' + signal,
       'Timeframe: ' + timeframeLabel(currentSignalTF),
-      'Entry: ' + entry,
-      'Stop Loss: ' + sl,
-      'Take Profit 1: ' + tp1,
-      'Take Profit 2: ' + tp2,
+      'Entry: ' + Number(entry).toFixed(dp),
+      'Stop Loss: ' + Number(sl).toFixed(dp),
+      'Take Profit 1: ' + Number(tp1).toFixed(dp),
+      'Take Profit 2: ' + Number(tp2).toFixed(dp),
       'Risk : Reward: 1:' + (Math.abs(Number(tp1)-Number(entry))/Math.abs(Number(entry)-Number(sl))).toFixed(2)
     ].join('\n');
 
@@ -1212,7 +1931,7 @@
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(tradeText);
-        alert('Trade details copied.');
+        showSignalToast('Trade details copied for ' + pair + '.');
         return;
       }
     } catch (clipboardError) {
@@ -1239,20 +1958,85 @@
     field.remove();
 
     if (copied) {
-      alert('Trade details copied.');
+      showSignalToast('Trade details copied for ' + pair + '.');
     } else {
-      window.prompt('Copy your trade details:', tradeText);
+      showSignalToast('Clipboard access was blocked by the browser. Use Add to Journal to store trade levels.', true);
+    }
+  };
+
+  window.shareSignalAction = function(action, pair) {
+    var ctrl = window.DagboAppControl;
+    var s = signalsData[pair];
+    if (!ctrl || !s) return;
+    var payload = {
+      pair: s.pair,
+      direction: s.final,
+      timeframe: timeframeLabel(currentSignalTF),
+      style: scannerProfileName(),
+      confidence: s.confidence,
+      entry: s.entry,
+      sl: s.sl,
+      tp1: s.tp1,
+      tp2: s.tp2
+    };
+    if (action === 'share-wa') {
+      var wa = ctrl.getSignalShareLinks(payload).whatsappUrl;
+      window.location.href = wa;
+    } else if (action === 'share-tg') {
+      var tg = ctrl.getSignalShareLinks(payload).telegramUrl;
+      window.location.href = tg;
+    } else if (action === 'share-png') {
+      try {
+        var pngUrl = ctrl.renderChartSetupImage({
+          pair: s.pair,
+          timeframe: timeframeLabel(currentSignalTF),
+          style: scannerProfileName(),
+          direction: directionOf(s.final),
+          liveData: true,
+          sourceLabel: s.provider || 'Live Candles',
+          analysis: { entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, rsi: s.rsiValue, confidence: s.confidence }
+        });
+        var a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = 'dagbo-' + s.pair.toLowerCase() + '-' + timeframeLabel(currentSignalTF).toLowerCase() + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showSignalToast('Signal chart PNG downloaded for ' + s.pair + '.');
+      } catch (e) {
+        showSignalToast('Could not generate PNG card right now.', true);
+      }
     }
   };
 
   window.executeTrade = function(pair, signal, entry, sl, tp, strategy) {
+    var ctrl = window.DagboAppControl;
+    if (ctrl && typeof ctrl.oneTapLogToJournal === 'function') {
+      var res = ctrl.oneTapLogToJournal({
+        pair: pair,
+        direction: signal,
+        entry: entry,
+        sl: sl,
+        tp1: tp,
+        strategy: strategy || scannerProfileName(),
+        timeframe: timeframeLabel(currentSignalTF)
+      });
+      if (!res.ok) {
+        showSignalToast(res.error || 'Invalid trade levels.', true);
+        return;
+      }
+      try { sessionStorage.setItem('dagbo_open_journal_trade', res.trade.id); } catch (e) {}
+      window.location.href = 'journal.html';
+      return;
+    }
     var dir = String(signal || '').includes('BUY') ? 'BUY' : String(signal || '').includes('SELL') ? 'SELL' : null;
-    if (!dir) { alert('This is not an executable BUY or SELL setup. Wait for confirmation.'); return; }
-    entry=Number(entry); sl=Number(sl); tp=Number(tp);
+    if (!dir) { showSignalToast('This is not an executable BUY or SELL setup. Wait for confirmation.', true); return; }
+    var dp = decimalsForPair(pair);
+    entry=Number(Number(entry).toFixed(dp)); sl=Number(Number(sl).toFixed(dp)); tp=Number(Number(tp).toFixed(dp));
     if (![entry,sl,tp].every(Number.isFinite) || entry<=0 || sl<=0 || tp<=0 ||
         (dir==='BUY' && !(sl<entry && tp>entry)) ||
         (dir==='SELL' && !(sl>entry && tp<entry))) {
-      alert('This signal has invalid Entry / Stop Loss / Take Profit levels. Refresh the signal before tracking it.');
+      showSignalToast('This signal has invalid Entry / Stop Loss / Take Profit levels. Refresh the signal before tracking it.', true);
       return;
     }
 
@@ -1263,10 +2047,8 @@
       return String(t.pair).toUpperCase()===String(pair).toUpperCase() && t.result==='OPEN';
     });
     if (duplicate) {
-      // Do not leave the button appearing dead: take the user to the existing open
-      // trade instead of silently blocking the Journal hand-off.
       try { sessionStorage.setItem('dagbo_open_journal_trade', duplicate.id); }
-      catch (e) { alert('Could not open the existing Journal trade. Please check browser storage.'); return; }
+      catch (e) { showSignalToast('Could not open the existing Journal trade. Please check browser storage.', true); return; }
       window.location.href='journal.html';
       return;
     }
@@ -1294,21 +2076,29 @@
       monitoringPending:true
     };
 
-    // Save locally first so the button works even if push permission or cloud monitoring is unavailable.
     try {
       journal.push(trade);
       localStorage.setItem('dagbo_journal',JSON.stringify(journal));
       sessionStorage.setItem('dagbo_open_journal_trade',trade.id);
     } catch(e) {
-      alert('Could not save this trade on your device. Check your phone storage and try again.');
+      showSignalToast('Could not save this trade on your device. Check browser storage and try again.', true);
       return;
     }
-
-    // The Journal page owns cloud registration. This avoids duplicate server trades and works without push permission.
 
     window.location.href='journal.html';
   };
 
+  var statusFilterEl = document.getElementById('statusFilterChips');
+  if (statusFilterEl) {
+    statusFilterEl.addEventListener('click', function(e){
+      var btn = e.target.closest('.dg-chip');
+      if (!btn) return;
+      document.querySelectorAll('#statusFilterChips .dg-chip').forEach(function(c){ c.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      currentStatusFilter = btn.dataset.status || 'ALL';
+      renderCards();
+    });
+  }
   document.getElementById('filterChips').addEventListener('click', function(e){
     var btn = e.target.closest('.dg-chip');
     if (!btn) return;
@@ -1337,9 +2127,11 @@
       var errors = items.filter(function(x){ return !!x.error; }).length;
       var noTrade = Math.max(0, items.length - active - errors);
       var summary = active + ' trade setup(s), ' + noTrade + ' no-trade/filtered, ' + errors + ' data error(s).';
-      var response = await fetch('/api/push?action=scan-summary', {
+      var fetcher = (window.DagboResilience && window.DagboResilience.safeFetch) ? window.DagboResilience.safeFetch : fetch;
+      var response = await fetcher('/api/push?action=scan-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        timeoutMs: 10000,
         body: JSON.stringify({
           subscription: subscription,
           summary: summary,
@@ -1352,22 +2144,25 @@
         console.warn('DAGBO scan notification was not sent:', result.error || response.status);
       }
     } catch (error) {
-      console.warn('DAGBO scan notification unavailable:', error.message);
+      console.warn('DAGBO scan notification unavailable:', error && error.message);
     }
   }
 
   // --- INITIALIZE ---
   async function loadAllSignals(options) {
     options=options||{};
+    activeScanOptions=options;
     var thisScan=++scanGeneration;
+    if(activeScanAbortController){try{activeScanAbortController.abort();}catch(e){}}
     if(signalLoadInProgress) {
-      // Queue the latest requested profile/timeframe instead of silently dropping it.
+      // Queue the latest requested profile/timeframe and abort older in-flight fetches.
       pendingScanOptions=options;
       var busyLabel=document.getElementById('loadingText');
-      if(busyLabel)busyLabel.innerText='Switching scanner profile · finishing the previous request safely...';
+      if(busyLabel)busyLabel.innerText='Switching scanner profile · cancelling previous request...';
       return;
     }
     signalLoadInProgress=true;
+    activeScanAbortController=typeof AbortController!=='undefined'?new AbortController():null;
     var loading = document.getElementById('loadingText');
     var updatedLabel = document.getElementById('lastUpdated');
     if (loading) loading.innerText = 'Scanning '+scannerProfileName()+' ('+timeframeLabel(currentSignalTF)+') live candles...';
@@ -1411,12 +2206,7 @@
       // it can evaluate a directional setup. Other profiles keep this optional.
       await Promise.all([loadNewsSignalContext(),loadFundamentalCalendar()]);
 
-      // Respect the shared Twelve Data Basic-tier request budget.
-      // The API endpoint allows at most six uncached Twelve Data calls per
-      // rolling minute. Parallel requests previously caused later FX/Gold
-      // symbols to be rejected as quota-busy and then showed DATA ERROR.
-      // Queue pair requests at a safe interval; cached pairs return quickly
-      // and do not consume a new provider request.
+      // Queue pair requests cleanly for live multi-market scanning.
       var completedPairs = 0;
       var results = [];
       for (var pairIndex = 0; pairIndex < openPairs.length; pairIndex++) {
@@ -1447,10 +2237,38 @@
 
       applyFreshScanCycles(options);
       recordSignalSnapshot();
+      try { settings = JSON.parse(localStorage.getItem('dagbo_settings')) || settings || {}; } catch(e){}
+      var foundSignals = Object.keys(signalsData).map(function(p){ return signalsData[p]; }).filter(function(item){
+        return item && !item.error && !item.marketClosed && (String(item.final || '').indexOf('BUY') >= 0 || String(item.final || '').indexOf('SELL') >= 0);
+      });
+      if (foundSignals.length && window.DagboAppControl && typeof window.DagboAppControl.notifySignalDetected === 'function') {
+        foundSignals.slice(0, 3).forEach(function(item) {
+          window.DagboAppControl.notifySignalDetected({
+            pair: item.pair,
+            timeframe: currentSignalTF,
+            timeframeLabel: timeframeLabel(currentSignalTF),
+            profile: scannerProfileName(),
+            signal: item.final,
+            direction: directionOf(item.final),
+            entry: item.entry,
+            sl: item.sl,
+            tp1: item.tp1,
+            tp2: item.tp2,
+            confidence: item.confidence,
+            candleTime: item.candleTime,
+            provider: item.quoteProvider || item.provider
+          });
+        });
+      } else if (foundSignals.length && settings.sound === true && window.DagboAppControl && typeof window.DagboAppControl.playSignalSound === 'function') {
+        var hasStrong = foundSignals.some(function(item){ return /HIGH CONFIDENCE/i.test(String(item.final || '')); });
+        window.DagboAppControl.playSignalSound(hasStrong ? 'strong' : 'signal', { cooldownMs: 1200 });
+      }
       var now = new Date();
       if (updatedLabel) updatedLabel.innerText = 'Updated: ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-      if (loading && closedPairs.length) {
-        loading.innerText = closedPairs.length + ' market(s) closed. Open markets scanned normally.';
+      if (loading) {
+        loading.innerText = closedPairs.length
+          ? closedPairs.length + ' market(s) closed. ' + openPairs.length + ' open market(s) scanned.'
+          : 'Scan complete (' + openPairs.length + ' market(s) checked).';
       }
       renderCards();
       await notifyCompletedScan();
@@ -1497,6 +2315,47 @@
     catch (error) { console.warn('DAGBO scalp statistics unavailable:', error); }
   }, 0);
 
+  function renderKillzoneMeter() {
+    if (!window.DagboAppControl || typeof window.DagboAppControl.getKillzoneStatus !== 'function') return;
+    var kz = window.DagboAppControl.getKillzoneStatus();
+    var lbl = document.getElementById('kzLabel');
+    var pill = document.getElementById('kzLiquidityPill');
+    var clocks = document.getElementById('kzClocks');
+    var next = document.getElementById('kzNext');
+    var tip = document.getElementById('kzTip');
+    if (lbl) lbl.textContent = kz.label;
+    if (pill) {
+      pill.textContent = kz.liquidityLevel + ' LIQUIDITY';
+      pill.className = 'dg-pill ' + (kz.tone === 'buy' ? 'dg-pill--buy' : kz.tone === 'sell' ? 'dg-pill--sell' : 'dg-pill--wait');
+    }
+    if (clocks) clocks.textContent = 'WAT ' + kz.watTime + ' · UTC ' + kz.utcTime + (kz.sessionsActive.length ? ' · ' + kz.sessionsActive.join(' + ') : '');
+    if (next) next.textContent = kz.nextTransitionLabel;
+    if (tip) tip.textContent = kz.tip;
+  }
+
+  function renderOutcomeStatsStrip() {
+    if (!window.DagboAppControl || typeof window.DagboAppControl.getSignalOutcomeStats !== 'function') return;
+    var st = window.DagboAppControl.getSignalOutcomeStats();
+    var sub = document.getElementById('outcomeStripSub');
+    var badge = document.getElementById('outcomeStripBadge');
+    if (sub) sub.textContent = st.total + ' tracked · ' + st.wins + ' TP hits · ' + st.losses + ' SL hits · ' + st.active + ' active';
+    if (badge) {
+      badge.textContent = st.winRatePct !== null ? (st.winRatePct + '% WIN') : (st.active + ' LIVE');
+      badge.className = 'dg-pill ' + (st.winRatePct === null ? 'dg-pill--open' : st.winRatePct >= 50 ? 'dg-pill--buy' : 'dg-pill--sell');
+    }
+  }
+
+  renderKillzoneMeter();
+  renderOutcomeStatsStrip();
+  setInterval(renderKillzoneMeter, 15000);
+  window.addEventListener('dagbo:app-control', function(ev) {
+    var name = ev && ev.detail && ev.detail.event;
+    if (name === 'signalOutcomesChanged') renderOutcomeStatsStrip();
+  });
+  window.addEventListener('dagbo:cloud-sync', function(ev) {
+    if (ev && ev.detail && !ev.detail.syncing) renderOutcomeStatsStrip();
+  });
+
   try { startLifecycleClock(); }
   catch (error) { console.warn('DAGBO signal lifecycle clock unavailable:', error); }
   // Scan once per selected candle timeframe while the page is active.
@@ -1510,20 +2369,133 @@
   }
   resetSignalAutoScanTimer();
 
+  function renderAutoScanCard(status) {
+    var ctl = window.DagboAppControl;
+    var cfg = ctl && ctl.getAutoScanSettings ? ctl.getAutoScanSettings() : { enabled: true, intervalSec: 45, timeframe: '15' };
+    var data = status || (ctl && ctl.getCachedAutoScanState ? ctl.getCachedAutoScanState() : null);
+    var tg = document.getElementById('tgAutoScan');
+    var pill = document.getElementById('autoScanPill');
+    var meta = document.getElementById('autoScanMeta');
+    var btnNotif = document.getElementById('btnEnableAutoNotif');
+    if (tg) tg.checked = !!cfg.enabled;
+    if (btnNotif) {
+      var permOk = ('Notification' in window) && Notification.permission === 'granted';
+      btnNotif.style.display = permOk ? 'none' : 'inline-flex';
+    }
+    if (pill) {
+      if (!cfg.enabled) {
+        pill.textContent = 'PAUSED';
+        pill.className = 'dg-pill dg-pill--wait';
+      } else if (data && data.consecutiveFailures >= 2 && data.lastError) {
+        pill.textContent = 'FEED WARNING';
+        pill.className = 'dg-pill dg-pill--sell';
+      } else {
+        pill.textContent = 'LIVE · AUTO-SCAN';
+        pill.className = 'dg-pill dg-pill--buy';
+      }
+    }
+    if (meta) {
+      if (data && data.creditGuard) {
+        var creditsUsed = Number(data.creditGuard.paidCreditsUsedToday || 0);
+        var dailyCap = Number(data.creditGuard.paidDailyCap || 150);
+        var freeChecks = Number(data.creditGuard.freeFeedCalls || 0);
+        var provLabel = data.lastProvider || data.creditGuard.lastProviderUsed || 'Public Feed';
+        var lastPair = data.activePair ? ('Last: ' + data.activePair + ' (' + provLabel + ')') : 'Ready';
+        var nextPair = data.nextPair ? (' · Next: ' + data.nextPair) : '';
+        var hits = Number(data.signalsFoundCount || 0);
+        var errNote = (data.lastError && data.lastError.message) ? (' · Last error: ' + data.lastError.pair + ' — ' + data.lastError.message) : '';
+        meta.textContent = (cfg.enabled ? ('Every ' + (data.intervalSec || cfg.intervalSec) + 's (' + (data.timeframeLabel || '15m') + ') · ' + lastPair + nextPair) : 'Auto-scan paused') +
+          ' · ' + freeChecks + ' free checks · ' + creditsUsed + '/' + dailyCap + ' TD credits · ' + hits + ' alert(s)' + errNote;
+      } else {
+        meta.textContent = cfg.enabled
+          ? ('Checking 1 pair every ' + cfg.intervalSec + 's via public feeds (Binance, Swissquote, Yahoo) + credit-guarded Twelve Data failover.')
+          : 'Auto-scan paused. Toggle on to resume signal-for-signal scanning.';
+      }
+    }
+  }
+
+  var tgAutoScan = document.getElementById('tgAutoScan');
+  if (tgAutoScan) {
+    tgAutoScan.addEventListener('change', function(e) {
+      if (!window.DagboAppControl || !window.DagboAppControl.saveAutoScanSettings) return;
+      window.DagboAppControl.saveAutoScanSettings({ enabled: !!e.target.checked });
+      renderAutoScanCard();
+      if (e.target.checked && window.DagboAppControl.pollAutoScanner) {
+        window.DagboAppControl.pollAutoScanner(true).then(renderAutoScanCard);
+      }
+    });
+  }
+
+  var btnScanNextNow = document.getElementById('btnScanNextNow');
+  if (btnScanNextNow) {
+    btnScanNextNow.addEventListener('click', function() {
+      if (!window.DagboAppControl || !window.DagboAppControl.triggerAutoScanNext) return;
+      btnScanNextNow.disabled = true;
+      btnScanNextNow.textContent = 'Scanning…';
+      window.DagboAppControl.triggerAutoScanNext().then(function(res) {
+        renderAutoScanCard(res);
+      }).finally(function() {
+        btnScanNextNow.disabled = false;
+        btnScanNextNow.textContent = '⚡ Scan Next';
+      });
+    });
+  }
+
+  var btnEnableAutoNotif = document.getElementById('btnEnableAutoNotif');
+  if (btnEnableAutoNotif) {
+    btnEnableAutoNotif.addEventListener('click', function() {
+      btnEnableAutoNotif.disabled = true;
+      var run = (window.DagboPWA && typeof window.DagboPWA.enableNotifications === 'function')
+        ? window.DagboPWA.enableNotifications()
+        : (('Notification' in window) ? Notification.requestPermission() : Promise.resolve('denied'));
+      Promise.resolve(run).then(function() {
+        if (window.DagboAppControl && window.DagboAppControl.saveAutoScanSettings) {
+          window.DagboAppControl.saveAutoScanSettings({ autoScanNotify: true });
+        }
+        renderAutoScanCard();
+      }).catch(function() {
+        renderAutoScanCard();
+      }).finally(function() {
+        btnEnableAutoNotif.disabled = false;
+      });
+    });
+  }
+
+  window.addEventListener('dagbo:auto-scan', function(ev) {
+    renderAutoScanCard(ev && ev.detail);
+  });
+  window.addEventListener('dagbo:settings-changed', function() {
+    renderAutoScanCard();
+  });
+  renderAutoScanCard();
+
   window.addEventListener('load', async function() {
     try {
       if (!window.DagboPWA || !window.DagboPWA.getSubscription) return;
       var subscription = await window.DagboPWA.getSubscription();
       if (!subscription) return;
-      await fetch('/api/trades?action=preferences', {
+      var fetcher = (window.DagboResilience && window.DagboResilience.safeFetch) ? window.DagboResilience.safeFetch : fetch;
+      await fetcher('/api/trades?action=preferences', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        timeoutMs: 10000,
         body: JSON.stringify({ subscription: subscription, pairs: enabledPairs })
       });
     } catch(e) {
       console.warn('Could not sync scanner market preferences:', e);
     }
   });
+
+  if (window.DagboResilience && typeof window.DagboResilience.onAppResume === 'function') {
+    window.DagboResilience.onAppResume(function() {
+      renderKillzoneMeter();
+      renderOutcomeStatsStrip();
+      renderAutoScanCard();
+      if (!signalLoadInProgress && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        loadAllSignals({ resume: true }).catch(function(){});
+      }
+    }, { minGapMs: 15000 });
+  }
 
 
   } catch (startupError) {

@@ -1,0 +1,399 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Global Hardened Primitives ─────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function userProfileExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function validStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validNum(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // ── Entity Validation Blueprints ───────────────────────────────────────
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        validStr(data.uid, 1, 128) &&
+        (!('displayName' in data) || validStr(data.displayName, 0, 120)) &&
+        (!('email' in data) || validStr(data.email, 0, 254)) &&
+        (!('photoURL' in data) || validStr(data.photoURL, 0, 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['userId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'name', 'accountSize', 'risk', 'maxDailyLossPct', 'maxOpenTrades',
+          'currencyDisplay', 'defaultPair', 'pairs', 'theme', 'language', 'sound',
+          'autoRead', 'dumTheme', 'dumVoice', 'dumVoiceSpeed', 'dumVoicePitch',
+          'dumFontSize', 'dumMemory', 'whatsappPhone', 'whatsappEnabled',
+          'whatsappSignalAlerts', 'whatsappPriceAlerts', 'whatsappNewsAlerts',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.userId, 1, 128) &&
+        (!('name' in data) || validStr(data.name, 0, 80)) &&
+        (!('accountSize' in data) || validNum(data.accountSize, 0, 1000000000)) &&
+        (!('risk' in data) || validNum(data.risk, 0.1, 100)) &&
+        (!('maxDailyLossPct' in data) || validNum(data.maxDailyLossPct, 0.5, 100)) &&
+        (!('maxOpenTrades' in data) || validNum(data.maxOpenTrades, 1, 100)) &&
+        (!('currencyDisplay' in data) || data.currencyDisplay in ['USD', 'NGN']) &&
+        (!('defaultPair' in data) || validStr(data.defaultPair, 1, 16)) &&
+        (!('pairs' in data) || (data.pairs is list && data.pairs.size() <= 40 && (data.pairs.size() == 0 || data.pairs[0] is string))) &&
+        (!('theme' in data) || data.theme in ['dark', 'light']) &&
+        (!('language' in data) || validStr(data.language, 1, 16)) &&
+        (!('sound' in data) || data.sound is bool) &&
+        (!('autoRead' in data) || data.autoRead is bool) &&
+        (!('dumTheme' in data) || validStr(data.dumTheme, 1, 24)) &&
+        (!('dumVoice' in data) || validStr(data.dumVoice, 1, 24)) &&
+        (!('dumVoiceSpeed' in data) || validNum(data.dumVoiceSpeed, 0.5, 2.0)) &&
+        (!('dumVoicePitch' in data) || validNum(data.dumVoicePitch, 0.5, 2.0)) &&
+        (!('dumFontSize' in data) || validNum(data.dumFontSize, 10, 28)) &&
+        (!('dumMemory' in data) || validStr(data.dumMemory, 0, 2000)) &&
+        (!('whatsappPhone' in data) || (validStr(data.whatsappPhone, 0, 20) && data.whatsappPhone.matches('^(\\+[1-9][0-9]{6,14})?$'))) &&
+        (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
+        (!('whatsappSignalAlerts' in data) || data.whatsappSignalAlerts is bool) &&
+        (!('whatsappPriceAlerts' in data) || data.whatsappPriceAlerts is bool) &&
+        (!('whatsappNewsAlerts' in data) || data.whatsappNewsAlerts is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId, entryId) {
+      return data.keys().hasAll(['id', 'userId', 'pair', 'direction', 'result', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'pair', 'direction', 'result', 'entry', 'stopLoss', 'takeProfit',
+          'lotSize', 'riskAmount', 'pnl', 'rMultiple', 'strategy', 'timeframe', 'notes',
+          'dateOpened', 'dateClosed', 'exit', 'closeReason', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == entryId &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.id, 1, 100) &&
+        validStr(data.userId, 1, 128) &&
+        validStr(data.pair, 1, 32) &&
+        data.direction in ['BUY', 'SELL'] &&
+        data.result in ['OPEN', 'WIN', 'LOSS', 'BREAKEVEN'] &&
+        (!('entry' in data) || validNum(data.entry, 0, 100000000)) &&
+        (!('stopLoss' in data) || validNum(data.stopLoss, 0, 100000000)) &&
+        (!('takeProfit' in data) || validNum(data.takeProfit, 0, 100000000)) &&
+        (!('lotSize' in data) || validNum(data.lotSize, 0.001, 10000)) &&
+        (!('riskAmount' in data) || validNum(data.riskAmount, 0, 100000000)) &&
+        (!('pnl' in data) || validNum(data.pnl, -100000000, 100000000)) &&
+        (!('rMultiple' in data) || validNum(data.rMultiple, -1000, 1000)) &&
+        (!('exit' in data) || data.exit == null || validNum(data.exit, 0, 100000000)) &&
+        (!('closeReason' in data) || data.closeReason == null || validStr(data.closeReason, 0, 40)) &&
+        (!('strategy' in data) || validStr(data.strategy, 0, 120)) &&
+        (!('timeframe' in data) || validStr(data.timeframe, 0, 24)) &&
+        (!('notes' in data) || validStr(data.notes, 0, 2000)) &&
+        (!('dateOpened' in data) || validStr(data.dateOpened, 0, 64)) &&
+        (!('dateClosed' in data) || data.dateClosed == null || validStr(data.dateClosed, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChartDrawing(data, userId, drawingId) {
+      return data.keys().hasAll(['id', 'userId', 'pair', 'type', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'pair', 'timeframe', 'type', 'price', 'high', 'low',
+          'label', 'color', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == drawingId &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.id, 1, 100) &&
+        validStr(data.userId, 1, 128) &&
+        validStr(data.pair, 1, 32) &&
+        validStr(data.type, 1, 32) &&
+        (!('timeframe' in data) || validStr(data.timeframe, 0, 16)) &&
+        (!('price' in data) || data.price == null || validNum(data.price, 0, 100000000)) &&
+        (!('high' in data) || data.high == null || validNum(data.high, 0, 100000000)) &&
+        (!('low' in data) || data.low == null || validNum(data.low, 0, 100000000)) &&
+        (!('label' in data) || validStr(data.label, 0, 120)) &&
+        (!('color' in data) || validStr(data.color, 0, 32)) &&
+        (!('source' in data) || validStr(data.source, 0, 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPriceAlert(data, userId, alertId) {
+      return data.keys().hasAll(['id', 'userId', 'pair', 'condition', 'targetPrice', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'pair', 'condition', 'targetPrice', 'note', 'status',
+          'triggeredPrice', 'triggeredAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == alertId &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.id, 1, 100) &&
+        validStr(data.userId, 1, 128) &&
+        validStr(data.pair, 1, 32) &&
+        data.condition in ['ABOVE', 'BELOW'] &&
+        validNum(data.targetPrice, 0.000001, 100000000) &&
+        data.status in ['ACTIVE', 'TRIGGERED', 'PAUSED'] &&
+        (!('note' in data) || validStr(data.note, 0, 240)) &&
+        (!('triggeredPrice' in data) || data.triggeredPrice == null || validNum(data.triggeredPrice, 0, 100000000)) &&
+        (!('triggeredAt' in data) || data.triggeredAt == null || validStr(data.triggeredAt, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSignalOutcome(data, userId, outcomeId) {
+      return data.keys().hasAll(['id', 'userId', 'pair', 'direction', 'entry', 'sl', 'tp1', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'pair', 'timeframe', 'profile', 'direction', 'entry', 'sl', 'tp1', 'tp2',
+          'confidence', 'status', 'hitPrice', 'hitAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == outcomeId &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.id, 1, 100) &&
+        validStr(data.userId, 1, 128) &&
+        validStr(data.pair, 1, 32) &&
+        (!('timeframe' in data) || validStr(data.timeframe, 0, 24)) &&
+        (!('profile' in data) || validStr(data.profile, 0, 64)) &&
+        data.direction in ['BUY', 'SELL'] &&
+        validNum(data.entry, 0.000001, 100000000) &&
+        validNum(data.sl, 0.000001, 100000000) &&
+        validNum(data.tp1, 0.000001, 100000000) &&
+        (!('tp2' in data) || data.tp2 == null || validNum(data.tp2, 0.000001, 100000000)) &&
+        (!('confidence' in data) || validNum(data.confidence, 0, 100)) &&
+        data.status in ['ACTIVE', 'TP1_HIT', 'TP2_HIT', 'SL_HIT', 'EXPIRED'] &&
+        (!('hitPrice' in data) || data.hitPrice == null || validNum(data.hitPrice, 0, 100000000)) &&
+        (!('hitAt' in data) || data.hitAt == null || validStr(data.hitAt, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDumConversation(data, userId, convId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'messages', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'title', 'pairs', 'timeframes', 'messages', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == convId &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        validStr(data.id, 1, 100) &&
+        validStr(data.userId, 1, 128) &&
+        validStr(data.title, 1, 120) &&
+        (!('pairs' in data) || (data.pairs is list && data.pairs.size() <= 10 && (data.pairs.size() == 0 || data.pairs[0] is string))) &&
+        (!('timeframes' in data) || (data.timeframes is list && data.timeframes.size() <= 10 && (data.timeframes.size() == 0 || data.timeframes[0] is string))) &&
+        data.messages is list &&
+        data.messages.size() <= 160 &&
+        (data.messages.size() == 0 || data.messages[0] is map) &&
+        (!('clientUpdatedAt' in data) || validNum(data.clientUpdatedAt, 0, 9999999999999)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ── Root User Profile (PII-isolated, owner-only) ───────────────────────
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    // ── User Settings ──────────────────────────────────────────────────────
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(settingId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(settingId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'accountSize', 'risk', 'maxDailyLossPct', 'maxOpenTrades',
+          'currencyDisplay', 'defaultPair', 'pairs', 'theme', 'language', 'sound',
+          'autoRead', 'dumTheme', 'dumVoice', 'dumVoiceSpeed', 'dumVoicePitch',
+          'dumFontSize', 'dumMemory', 'whatsappPhone', 'whatsappEnabled',
+          'whatsappSignalAlerts', 'whatsappPriceAlerts', 'whatsappNewsAlerts',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isValidId(settingId) && isVerifiedOwner(userId);
+    }
+
+    // ── Trading Journal Entries ────────────────────────────────────────────
+    match /users/{userId}/journal/{entryId} {
+      allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(entryId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidJournalEntry(incoming(), userId, entryId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(entryId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidJournalEntry(incoming(), userId, entryId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pair', 'direction', 'result', 'entry', 'stopLoss', 'takeProfit',
+          'lotSize', 'riskAmount', 'pnl', 'rMultiple', 'strategy', 'timeframe',
+          'notes', 'dateClosed', 'exit', 'closeReason', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isValidId(entryId) && isVerifiedOwner(userId);
+    }
+
+    // ── Chart Drawings ─────────────────────────────────────────────────────
+    match /users/{userId}/drawings/{drawingId} {
+      allow get: if isValidId(userId) && isValidId(drawingId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(drawingId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidChartDrawing(incoming(), userId, drawingId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(drawingId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidChartDrawing(incoming(), userId, drawingId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pair', 'timeframe', 'type', 'price', 'high', 'low', 'label', 'color', 'source', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isValidId(drawingId) && isVerifiedOwner(userId);
+    }
+
+    // ── Custom Price Alerts ────────────────────────────────────────────────
+    match /users/{userId}/alerts/{alertId} {
+      allow get: if isValidId(userId) && isValidId(alertId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(alertId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidPriceAlert(incoming(), userId, alertId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(alertId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidPriceAlert(incoming(), userId, alertId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'TRIGGERED' &&
+        (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'triggeredPrice', 'triggeredAt', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['condition', 'targetPrice', 'note', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isValidId(alertId) && isVerifiedOwner(userId);
+    }
+
+    // ── Tracked Signal Outcomes ────────────────────────────────────────────
+    match /users/{userId}/signalOutcomes/{outcomeId} {
+      allow get: if isValidId(userId) && isValidId(outcomeId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(outcomeId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidSignalOutcome(incoming(), userId, outcomeId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(outcomeId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidSignalOutcome(incoming(), userId, outcomeId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        !(existing().status in ['TP2_HIT', 'SL_HIT', 'EXPIRED']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'hitPrice', 'hitAt', 'updatedAt']);
+      allow delete: if isValidId(userId) && isValidId(outcomeId) && isVerifiedOwner(userId);
+    }
+
+    // ── DUM AI Conversations ───────────────────────────────────────────────
+    match /users/{userId}/conversations/{convId} {
+      allow get: if isValidId(userId) && isValidId(convId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(convId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidDumConversation(incoming(), userId, convId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(convId) &&
+        isVerifiedOwner(userId) &&
+        userProfileExists(userId) &&
+        isValidDumConversation(incoming(), userId, convId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'pairs', 'timeframes', 'messages', 'clientUpdatedAt', 'updatedAt']);
+      allow delete: if isValidId(userId) && isValidId(convId) && isVerifiedOwner(userId);
+    }
+  }
+}

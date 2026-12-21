@@ -2,30 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000" id="themeColor"><title>DAGBO SIGNAL · Home</title>
-<!-- Sentry browser error monitoring -->
-<script src="https://browser.sentry-cdn.com/latest/bundle.min.js" crossorigin="anonymous"></script>
+<meta name="theme-color" content="#000000" id="themeColor"><title>DAGBO SIGNAL</title>
+<meta name="description" content="Smart multi-timeframe forex, gold, crypto, and indices signal scanner with DUM AI trading assistant and live TradingView integration.">
+<meta property="og:title" content="DAGBO SIGNAL">
+<meta property="og:description" content="Smart multi-timeframe forex, gold, crypto, and indices signal scanner with DUM AI trading assistant and live TradingView integration.">
+<!-- Sentry browser error monitoring (non-blocking) -->
 <script>
-  if (window.Sentry) {
-    window.Sentry.init({
-      dsn: "https://26cd75b80bc02242934d749dc21f3cc4@o4512550570688512.ingest.us.sentry.io/4512551139082240",
-      environment: "production",
-      sendDefaultPii: false
-    });
-  }
-
-  // One-time Sentry verification: open the app with ?sentry_test=1
-  // The deliberate error is caught and reported, so it will not interrupt app startup.
-  if (window.Sentry && new URLSearchParams(window.location.search).get("sentry_test") === "1") {
-    try {
-      myUndefinedFunction();
-    } catch (error) {
-      window.Sentry.captureException(error);
-      console.info("DAGBO SIGNAL: Sentry test error submitted.");
+  (function () {
+    function initSentry() {
+      if (!window.Sentry) return;
+      try {
+        window.Sentry.init({
+          dsn: "https://26cd75b80bc02242934d749dc21f3cc4@o4512550570688512.ingest.us.sentry.io/4512551139082240",
+          environment: "production",
+          sendDefaultPii: false
+        });
+        if (new URLSearchParams(window.location.search).get("sentry_test") === "1") {
+          try {
+            myUndefinedFunction();
+          } catch (error) {
+            window.Sentry.captureException(error);
+            console.info("DAGBO SIGNAL: Sentry test error submitted.");
+          }
+        }
+      } catch (_) {}
     }
-  }
+    var s = document.createElement("script");
+    s.src = "https://browser.sentry-cdn.com/latest/bundle.min.js";
+    s.crossOrigin = "anonymous";
+    s.async = true;
+    s.onload = initSentry;
+    document.head.appendChild(s);
+  })();
 </script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/dagbo-orbit.svg"><link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='dark'?'dark':'light')}catch(e){}})();</script>
 <style>
 body{background:var(--dg-bg);color:var(--dg-text)}
@@ -97,7 +108,7 @@ body{background:var(--dg-bg);color:var(--dg-text)}
   <p>A calm workspace to study the markets, check trade ideas, manage risk and learn from your decisions. Built for Forex, metals, indices, commodities and crypto.</p>
   <a class="home-cta" href="signals.html">Open signal board <span>→</span></a>
  </section>
- <img class="home-image" src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1400&q=85" alt="Trading desk with financial market charts" loading="eager">
+ <img class="home-image" src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1000&q=80" alt="Trading desk with financial market charts" loading="eager" decoding="async" fetchpriority="high">
  <div class="home-image-caption"><span>Market perspective</span><span>DAGBO SIGNAL · 01</span></div>
 
  <section class="home-section"><h2>Your trading workspace</h2><p>Everything you need, arranged simply.</p></section>
@@ -108,9 +119,8 @@ body{background:var(--dg-bg);color:var(--dg-text)}
   <a class="home-linkrow" href="boss1.html"><span class="home-icon">◈</span><span><strong>BOSS1 Edge Engine</strong><small>Market conditions and opportunity analysis</small></span><span class="home-arrow">›</span></a>
   <a class="home-linkrow" href="ai.html"><span class="home-icon">✳</span><span><strong>DUM</strong><small>Ask questions and understand trading concepts</small></span><span class="home-arrow">›</span></a>
   <a class="home-linkrow" href="journal.html"><span class="home-icon">▤</span><span><strong>Trading Journal</strong><small>Track trades and review your decisions</small></span><span class="home-arrow">›</span></a>
-  <a class="home-linkrow" href="trader-score.html"><span class="home-icon">◎</span><span><strong>Trader Score</strong><small>Measure consistency and discipline</small></span><span class="home-arrow">›</span></a>
-  <a class="home-linkrow" href="strategy-lab.html"><span class="home-icon">⌘</span><span><strong>Strategy Lab</strong><small>Study and compare trading strategies</small></span><span class="home-arrow">›</span></a>
-  <a class="home-linkrow" href="signal-insights.html"><span class="home-icon">⌖</span><span><strong>Opportunity Intelligence</strong><small>Best Opportunity Finder and Trend Agreement</small></span><span class="home-arrow">›</span></a>
+  <a class="home-linkrow" href="market-heatmap.html"><span class="home-icon">◫</span><span><strong>Market Heatmap</strong><small>Live technical bias across pairs and indices</small></span><span class="home-arrow">›</span></a>
+  <a class="home-linkrow" href="alerts.html"><span class="home-icon">🔔</span><span><strong>Smart Alerts</strong><small>Price targets, signal lifecycle and push tracking</small></span><span class="home-arrow">›</span></a>
   <a class="home-linkrow" href="settings.html"><span class="home-icon">⚙</span><span><strong>Settings</strong><small>Personalise your trading workspace</small></span><span class="home-arrow">›</span></a>
  </nav>
 
@@ -136,7 +146,7 @@ body{background:var(--dg-bg);color:var(--dg-text)}
 
  <section class="home-section"><h2>Build a stronger trading process</h2><p>Good trading is more than finding an entry.</p></section>
  <div class="home-list">
-  <a class="home-linkrow" href="signal-insights.html"><span class="home-icon">01</span><span><strong>Compare opportunities</strong><small>Review system agreement and timeframe alignment.</small></span><span class="home-arrow">›</span></a>
+  <a class="home-linkrow" href="signals.html"><span class="home-icon">01</span><span><strong>Scan setups clearly</strong><small>Review live confluence, trend agreement and entry plans.</small></span><span class="home-arrow">›</span></a>
   <a class="home-linkrow" href="chart.html"><span class="home-icon">02</span><span><strong>Plan risk first</strong><small>Know your invalidation level before entering a trade.</small></span><span class="home-arrow">›</span></a>
   <a class="home-linkrow" href="journal.html"><span class="home-icon">03</span><span><strong>Review every decision</strong><small>Record what worked, what failed and what to improve.</small></span><span class="home-arrow">›</span></a>
  </div>
@@ -150,12 +160,12 @@ body{background:var(--dg-bg);color:var(--dg-text)}
  <section class="home-section"><h2>Learn. Practise. Improve.</h2><p>Build knowledge and discipline one decision at a time.</p></section>
  <div class="home-photo-row">
   <div class="home-photo-card"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80" alt="Person studying at a desk" loading="lazy"><strong>Keep learning</strong><small>Ask DUM to explain unfamiliar market terms.</small></div>
-  <div class="home-photo-card"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80" alt="Quiet modern workspace" loading="lazy"><strong>Stay consistent</strong><small>Use your journal and Trader Score to review progress.</small></div>
+  <div class="home-photo-card"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80" alt="Quiet modern workspace" loading="lazy"><strong>Stay consistent</strong><small>Use your journal to review progress and discipline.</small></div>
  </div>
  <div class="home-list" style="margin-top:18px">
   <a class="home-linkrow" href="ai.html"><span class="home-icon">✳</span><span><strong>Ask DUM</strong><small>Get plain-language explanations about trading.</small></span><span class="home-arrow">›</span></a>
-  <a class="home-linkrow" href="strategy-lab.html"><span class="home-icon">⌘</span><span><strong>Explore Strategy Lab</strong><small>Understand how different approaches work.</small></span><span class="home-arrow">›</span></a>
-  <a class="home-linkrow" href="trader-score.html"><span class="home-icon">◎</span><span><strong>Review your Trader Score</strong><small>Check your habits and performance records.</small></span><span class="home-arrow">›</span></a>
+  <a class="home-linkrow" href="signals.html"><span class="home-icon">↗</span><span><strong>Open Signal Board</strong><small>Inspect real-time multi-timeframe setups across pairs.</small></span><span class="home-arrow">›</span></a>
+  <a class="home-linkrow" href="journal.html"><span class="home-icon">▤</span><span><strong>Review your Journal</strong><small>Check your open trades and performance records.</small></span><span class="home-arrow">›</span></a>
  </div>
 
 
@@ -218,23 +228,46 @@ body{background:var(--dg-bg);color:var(--dg-text)}
 
  <footer class="home-footer">DAGBO SIGNAL · SIGNAL WEY NO DEY LIE<br>Market analysis is educational. Signals are not guaranteed results. Always manage risk and verify prices with your broker. DAGBO currently records journal trades; this does not mean a broker order has been placed.</footer>
 </main>
+<script src="dagbo-app-control.js" defer></script>
+<script src="firebase-sync.js" defer></script>
 <script src="pwa.js" defer></script>
 <script>
 (function(){
- var settings={};try{settings=JSON.parse(localStorage.getItem('dagbo_settings'))||{}}catch(e){}
- var name=(settings.name||'').replace(/^Oga\s+/i,'');
- var account=Number(settings.accountSize)||100,risk=Number(settings.risk)||1,hour=new Date().getHours();
- var greeting=hour<12?'Good morning':(hour<17?'Good afternoon':'Good evening');
- document.getElementById('hello').textContent=name?greeting+', '+name:greeting;
- document.getElementById('statAccount').textContent='$'+account.toLocaleString();
- document.getElementById('statRisk').textContent=risk+'%';
- try{
-  var trades=JSON.parse(localStorage.getItem('dagbo_journal'))||[];
-  var closed=trades.filter(function(t){return t.result&&t.result!=='OPEN'});
-  if(closed.length){var wins=closed.filter(function(t){return t.result==='WIN'}).length;document.getElementById('statWinRate').textContent=Math.round(wins/closed.length*100)+'%'}
-  document.getElementById('statTrades').textContent=trades.length;
-  document.getElementById('statClosed').textContent=closed.length;
- }catch(e){}
+ function renderHomeStats(){
+  var safeStore=window.DagboResilience&&window.DagboResilience.safeStorage;
+  var settings={};
+  if(safeStore){settings=safeStore.getJson('dagbo_settings',{});}
+  else{try{settings=JSON.parse(localStorage.getItem('dagbo_settings'))||{}}catch(e){}}
+  var name=(settings.name||'').replace(/^Oga\s+/i,'');
+  var account=Number(settings.accountSize)||100,risk=Number(settings.risk)||1,hour=new Date().getHours();
+  var greeting=hour<12?'Good morning':(hour<17?'Good afternoon':'Good evening');
+  document.getElementById('hello').textContent=name?greeting+', '+name:greeting;
+  document.getElementById('statAccount').textContent='$'+account.toLocaleString();
+  document.getElementById('statRisk').textContent=risk+'%';
+  try{
+   var trades=safeStore?safeStore.getJson('dagbo_journal',[]):(JSON.parse(localStorage.getItem('dagbo_journal'))||[]);
+   if(!Array.isArray(trades))trades=[];
+   var closed=trades.filter(function(t){return t.result&&t.result!=='OPEN'});
+   if(closed.length){var wins=closed.filter(function(t){return t.result==='WIN'}).length;document.getElementById('statWinRate').textContent=Math.round(wins/closed.length*100)+'%'}
+   else{document.getElementById('statWinRate').textContent='--'}
+   document.getElementById('statTrades').textContent=trades.length;
+   document.getElementById('statClosed').textContent=closed.length;
+  }catch(e){}
+ }
+ document.addEventListener('error',function(ev){
+  var el=ev&&ev.target;
+  if(el&&el.tagName==='IMG'&&!el.dataset.dgHandled){
+   el.dataset.dgHandled='1';
+   el.style.display='none';
+  }
+ },true);
+ renderHomeStats();
+ window.addEventListener('dagbo:cloud-sync', function(ev){
+  if(ev && ev.detail && !ev.detail.syncing && ev.detail.lastSyncAt) renderHomeStats();
+ });
+ if(window.DagboResilience&&typeof window.DagboResilience.onAppResume==='function'){
+  window.DagboResilience.onAppResume(renderHomeStats,{minGapMs:10000});
+ }
 })();
 </script>
 <script src="navigation.js" defer></script>

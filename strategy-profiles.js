@@ -47,6 +47,21 @@
       ]
     },
     {
+      id:'verlos', name:'Verlos Style', tag:'15m–4h · FVG + Premium/Discount', timeframes:['5m','15m','1h','4h'], primary:'15m', primaryTf:'15',
+      sessions:['London session','New York session','London–New York overlap'], nigeriaWindow:'Best in London & NY killzones (WAT)',
+      objective:'Trade Smart Money Concepts with strict dealing-range discipline: only BUY in Discount (<50% equilibrium) and only SELL in Premium (>50% equilibrium) after liquidity sweep, displacement/BOS, and Fair Value Gap (FVG) alignment.',
+      filters:['Higher-timeframe bias agreement (1h/4h/1D)','Strict rule: never BUY in Premium or SELL in Discount','Require liquidity sweep or BOS/displacement','Require fresh or unmitigated FVG / OTE confluence','Target opposing swing liquidity with structural stop'],
+      indicators:['Dealing Range (40-bar swing high/low)','50% Equilibrium (Premium/Discount)','OTE Zone (62%–79% retracement)','Fair Value Gaps (FVG)','Liquidity Sweeps & BOS/MSS','ATR (14) structure guard'],
+      priority:[
+        ['Structure','BOS / CHoCH / MSS + Displacement','Require clear swing direction and impulsive displacement'],
+        ['SMC','Fair Value Gap (FVG) + OTE','Wait for FVG inside Discount (buys) or Premium (sells)'],
+        ['Liquidity','Equal Highs/Lows Sweep','Confirm resting liquidity sweep before reversal or continuation'],
+        ['Retracement','Premium / Discount Dealing Range','Strict 50% equilibrium rule — no chasing highs or lows'],
+        ['Candlestick','Engulfing / Pin Bar','Optional close confirmation at the FVG zone'],
+        ['Risk','Structure stop + opposing liquidity TP','Stop behind swing extreme; target opposing external liquidity']
+      ]
+    },
+    {
       id:'swing', name:'Swing Trading', tag:'4h–1d · days to weeks', timeframes:['4h','1d'], primary:'4h', primaryTf:'240',
       sessions:['Multi-session'], nigeriaWindow:'No intraday session gate',
       objective:'Capture multi-day directional legs and pullbacks while accounting for overnight and weekend gaps.',

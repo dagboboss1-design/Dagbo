@@ -1,0 +1,6 @@
+{
+  "name": "DAGBO SIGNAL",
+  "description": "Smart multi-timeframe forex, gold, crypto, and indices signal scanner with DUM AI trading assistant and live TradingView integration.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

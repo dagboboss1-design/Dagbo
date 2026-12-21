@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated owner",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Synced user preferences, DUM voice/memory settings, and trading pairs",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "accountSize": { "type": "number" },
+        "risk": { "type": "number" },
+        "maxDailyLossPct": { "type": "number" },
+        "maxOpenTrades": { "type": "number" },
+        "currencyDisplay": { "type": "string", "enum": ["USD", "NGN"], "maxLength": 8 },
+        "defaultPair": { "type": "string", "maxLength": 16 },
+        "pairs": { "type": "array" },
+        "theme": { "type": "string", "enum": ["dark", "light"], "maxLength": 12 },
+        "language": { "type": "string", "maxLength": 16 },
+        "sound": { "type": "boolean" },
+        "autoRead": { "type": "boolean" },
+        "dumTheme": { "type": "string", "maxLength": 24 },
+        "dumVoice": { "type": "string", "maxLength": 24 },
+        "dumVoiceSpeed": { "type": "number" },
+        "dumVoicePitch": { "type": "number" },
+        "dumFontSize": { "type": "number" },
+        "dumMemory": { "type": "string", "maxLength": 2000 },
+        "whatsappPhone": { "type": "string", "maxLength": 20, "pattern": "^(\\+[1-9][0-9]{6,14})?$" },
+        "whatsappEnabled": { "type": "boolean" },
+        "whatsappSignalAlerts": { "type": "boolean" },
+        "whatsappPriceAlerts": { "type": "boolean" },
+        "whatsappNewsAlerts": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Trader journal entry record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "pair": { "type": "string", "maxLength": 32 },
+        "direction": { "type": "string", "maxLength": 16 },
+        "result": { "type": "string", "maxLength": 32 },
+        "entry": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit": { "type": "number" },
+        "lotSize": { "type": "number" },
+        "riskAmount": { "type": "number" },
+        "pnl": { "type": "number" },
+        "rMultiple": { "type": "number" },
+        "strategy": { "type": "string", "maxLength": 120 },
+        "timeframe": { "type": "string", "maxLength": 24 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "dateOpened": { "type": "string", "maxLength": 64 },
+        "dateClosed": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "pair", "direction", "result", "createdAt", "updatedAt"]
+    },
+    "ChartDrawing": {
+      "title": "ChartDrawing",
+      "description": "Custom chart drawing saved by user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "pair": { "type": "string", "maxLength": 32 },
+        "timeframe": { "type": "string", "maxLength": 16 },
+        "type": { "type": "string", "maxLength": 32 },
+        "price": { "type": "number" },
+        "high": { "type": "number" },
+        "low": { "type": "number" },
+        "label": { "type": "string", "maxLength": 120 },
+        "color": { "type": "string", "maxLength": 32 },
+        "source": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "pair", "type", "createdAt", "updatedAt"]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User-defined target price alert",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "pair": { "type": "string", "maxLength": 32 },
+        "condition": { "type": "string", "enum": ["ABOVE", "BELOW"], "maxLength": 12 },
+        "targetPrice": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["ACTIVE", "TRIGGERED", "PAUSED"], "maxLength": 20 },
+        "triggeredPrice": { "type": "number" },
+        "triggeredAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "pair", "condition", "targetPrice", "status", "createdAt", "updatedAt"]
+    },
+    "SignalOutcome": {
+      "title": "SignalOutcome",
+      "description": "Tracked signal setup outcome for real win-rate tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "pair": { "type": "string", "maxLength": 32 },
+        "timeframe": { "type": "string", "maxLength": 24 },
+        "profile": { "type": "string", "maxLength": 64 },
+        "direction": { "type": "string", "enum": ["BUY", "SELL"], "maxLength": 12 },
+        "entry": { "type": "number" },
+        "sl": { "type": "number" },
+        "tp1": { "type": "number" },
+        "tp2": { "type": "number" },
+        "confidence": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "TP1_HIT", "TP2_HIT", "SL_HIT", "EXPIRED"], "maxLength": 20 },
+        "hitPrice": { "type": "number" },
+        "hitAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "pair", "direction", "entry", "sl", "tp1", "status", "createdAt", "updatedAt"]
+    },
+    "DumConversation": {
+      "title": "DumConversation",
+      "description": "Synced DUM AI conversation history (text metadata without large base64 images)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "pairs": { "type": "array" },
+        "timeframes": { "type": "array" },
+        "messages": { "type": "array" },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "messages", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User preferences document"
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "User journal entries collection"
+    },
+    "/users/{userId}/drawings/{drawingId}": {
+      "schema": { "$ref": "#/entities/ChartDrawing" },
+      "description": "User chart drawings collection"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "User custom price alerts collection"
+    },
+    "/users/{userId}/signalOutcomes/{outcomeId}": {
+      "schema": { "$ref": "#/entities/SignalOutcome" },
+      "description": "User tracked signal outcome records"
+    },
+    "/users/{userId}/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/DumConversation" },
+      "description": "User synced DUM AI conversations"
+    }
+  }
+}

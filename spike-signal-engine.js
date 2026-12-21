@@ -423,14 +423,25 @@
       fundamentalAligned: fundamentals.available && fundamentals.direction === direction && fundamentals.score >= 60,
       sentimentAligned: sentiment.available && sentiment.direction === direction && sentiment.score >= 60
     };
-    let raw = 0, expansionCount = 0;
+    let raw = 0, availableMaxRaw = 0, expansionCount = 0;
     const reasons = [];
-    for (const f of SCORING_FACTORS) if (f.test(ctx)) {
-      raw += f.points; reasons.push(f.id); if (f.expansion) expansionCount++;
+    const optionalUnavailable = {
+      VOLUME_EXPANSION: !volume.available,
+      MULTI_TIMEFRAME_ALIGNMENT: !(timeframes && timeframes.available >= CONFIG.minimumTimeframes),
+      NEWS_DIRECTION_CONFIRMATION: !(news && news.available),
+      FUNDAMENTAL_CONFIRMATION: !(fundamentals && fundamentals.available),
+      SENTIMENT_CONFIRMATION: !(sentiment && sentiment.available)
+    };
+    for (const f of SCORING_FACTORS) {
+      if (!optionalUnavailable[f.id]) availableMaxRaw += f.points;
+      if (f.test(ctx)) {
+        raw += f.points; reasons.push(f.id); if (f.expansion) expansionCount++;
+      }
     }
+    const denominator = Math.max(availableMaxRaw, 1);
     return {
-      score: clamp(Math.round(raw / MAX_RAW_SCORE * 100), 0, 100),
-      rawScore: raw, reasons, expansionCount,
+      score: clamp(Math.round(raw / denominator * 100), 0, 100),
+      rawScore: raw, maxAvailableScore: denominator, reasons, expansionCount,
       evidence: {
         rangeExpanded: ctx.rangeExpanded, atrExpanded: ctx.atrExpanded, volumeExpanded: ctx.volumeExpanded,
         breakout: ctx.breakout, sweep: ctx.sweep, technicalAligned: ctx.technicalAligned,

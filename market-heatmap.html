@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080d15"><title>BOSS1 Market Heatmap · DAGBO SIGNAL</title>
+<meta name="theme-color" content="#000000"><title>BOSS1 Market Heatmap · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 <style>
 body{background:var(--dg-bg);color:var(--dg-text)}
 .hm-page{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 110px}
@@ -19,17 +21,23 @@ body{background:var(--dg-bg);color:var(--dg-text)}
 .hm-count.side b{color:var(--dg-text)}.hm-count.unknown b{color:var(--dg-text-2)}
 .hm-group{margin-top:20px}.hm-group h3{font-size:14px;margin:0 0 8px}
 .hm-table{border-top:1px solid var(--dg-line)}
-.hm-row{display:grid;grid-template-columns:minmax(76px,1.2fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--dg-line)}
+.hm-row{display:grid;grid-template-columns:minmax(78px,1.25fr) repeat(4,minmax(0,1fr));gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--dg-line)}
 .hm-row.hm-head{color:var(--dg-text-2);font-size:9px;font-weight:800;letter-spacing:.6px}
 .hm-pair{font-size:12px;font-weight:800;min-width:0}
-.hm-cell{border:1px solid var(--dg-line);border-radius:6px;padding:6px 3px;text-align:center;font-size:10px;font-weight:800;background:var(--dg-inset);color:var(--dg-text-2)}
+.hm-pair small{display:block;font-size:9px;font-weight:600;color:var(--dg-text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-cell{display:block;border:1px solid var(--dg-line);border-radius:6px;padding:6px 3px;text-align:center;font-size:10px;font-weight:800;background:var(--dg-inset);color:var(--dg-text-2)}
 .hm-cell.buy{background:var(--dg-green-soft);color:var(--dg-green-ink);border-color:transparent}
 .hm-cell.sell{background:var(--dg-red-soft);color:var(--dg-red-ink);border-color:transparent}
 .hm-cell.flat{background:var(--dg-fill);color:var(--dg-text-2);border-color:transparent}
+.hm-cell.live{background:var(--dg-green-soft);color:var(--dg-green-ink);border-color:transparent}
+.hm-cell.old{background:rgba(245,158,11,.14);color:#F59E0B;border-color:transparent}
+.hm-cell.unavail{background:var(--dg-red-soft);color:var(--dg-red-ink);border-color:transparent}
+.hm-cell.closed{background:var(--dg-fill);color:var(--dg-text-2);border-color:transparent}
+.hm-meta-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .hm-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .hm-tool{border:1px solid var(--dg-line);border-radius:8px;padding:12px;text-decoration:none;color:inherit}
 .hm-tool b{display:block;font-size:12px}.hm-tool span{display:block;font-size:11px;color:var(--dg-text-2);margin-top:4px;line-height:1.4}
-@media(max-width:380px){.hm-summary{grid-template-columns:repeat(2,1fr)}.hm-row{grid-template-columns:minmax(68px,1fr) repeat(3,minmax(0,.9fr));gap:4px}.hm-cell{font-size:9px}}
+@media(max-width:420px){.hm-summary{grid-template-columns:repeat(2,1fr)}.hm-row{grid-template-columns:minmax(64px,1.05fr) repeat(4,minmax(0,.95fr));gap:4px}.hm-cell{font-size:9px;padding:5px 2px}}
 </style>
 </head>
 <body>
@@ -38,12 +46,12 @@ body{background:var(--dg-bg);color:var(--dg-text)}
  <section class="hm-hero">
   <div class="hm-kicker">BOSS1 FEATURE #1</div>
   <h1 class="hm-title">Market Heatmap</h1>
-  <p class="hm-muted">See which supported markets are bullish, bearish, moving sideways, mixed or waiting for a scan. The heatmap uses the latest 5m and 15m results saved by Signals; it never invents a live direction.</p>
+  <p class="hm-muted">Live 5m and 15m market conditions checked against verified candle feeds. Clearly marks <strong>LIVE</strong>, <strong>OLD / CACHED</strong>, <strong>CLOSED</strong>, and <strong>UNAVAILABLE</strong> states — never invents prices or signals.</p>
   <div class="hm-summary">
    <div class="hm-count bull"><b id="bullCount">0</b><span>BULLISH</span></div>
    <div class="hm-count bear"><b id="bearCount">0</b><span>BEARISH</span></div>
    <div class="hm-count side"><b id="sideCount">0</b><span>SIDEWAYS</span></div>
-   <div class="hm-count unknown"><b id="otherCount">0</b><span>MIXED / WAITING</span></div>
+   <div class="hm-count unknown"><b id="otherCount">0</b><span>MIXED / UNAVAIL</span></div>
   </div>
  </section>
  <section class="hm-card">
@@ -56,34 +64,159 @@ body{background:var(--dg-bg);color:var(--dg-text)}
    <a class="hm-tool" href="journal.html"><b>Journal</b><span>Risk Guardian and trade history</span></a>
    <a class="hm-tool" href="ai.html"><b>AI Commander</b><span>Ask about market concepts and saved signals</span></a>
   </div>
-  <p class="hm-muted" style="margin-bottom:0">Feature #1 stays here: the Market Heatmap compares the saved 5m and 15m directions. It is not a live execution signal.</p>
+  <p class="hm-muted" style="margin-bottom:0">Feature #1 stays here: the Market Heatmap compares live 5m and 15m conditions. Confirm price, spread, session and news before trading.</p>
  </section>
  <section class="hm-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-size:18px;margin:0">All market groups</h2><button class="dg-btn" id="refreshHeatmap">Refresh</button></div>
-  <p class="hm-muted">Run both 5m and 15m scans on the Signals page to populate the latest market direction.</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <h2 style="font-size:18px;margin:0">All market groups</h2>
+   <button class="dg-btn" id="refreshHeatmap">↻ Live Refresh</button>
+  </div>
+  <div class="hm-meta-bar">
+   <span class="dg-pill dg-pill--wait" id="hmFeedBadge">CHECKING LIVE FEEDS</span>
+   <span class="hm-muted" id="hmFeedMeta" style="font-size:12px">Loading latest scanner and live 5m/15m data…</span>
+  </div>
   <div id="heatmapGroups"></div>
  </section>
- <p class="hm-muted">Heatmap colours show agreement between signal directions, not probability of profit. Confirm price, spread, session and news before considering a trade.</p>
+ <p class="hm-muted">Heatmap colours show confluence direction, not probability of profit. Old or unavailable feeds are never masked as live.</p>
 </main>
 
+<script src="dagbo-app-control.js"></script>
+<script src="dagbo-confluence.js"></script>
 <script>
 (function(){
 'use strict';
 var settings={};try{settings=JSON.parse(localStorage.getItem('dagbo_settings'))||{}}catch(e){}
-var enabledPairs=Array.isArray(settings.pairs)?settings.pairs:['XAUUSD','EURUSD','GBPUSD','US30','BTCUSD'];
+var enabledRaw=Array.isArray(settings.pairs)&&settings.pairs.length?settings.pairs:['XAUUSD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','US30','US100','US500','BTCUSD','ETHUSD'];
+var enabledPairs=Array.from(new Set(enabledRaw.map(function(p){var s=String(p||'').toUpperCase();return s==='NAS100'?'US100':s==='GOLD'?'XAUUSD':s==='SILVER'?'XAGUSD':s==='BTC'?'BTCUSD':s==='ETH'?'ETHUSD':s;}).filter(Boolean)));
 var groups=[
- {name:'Gold',items:['XAUUSD']},
- {name:'Forex Majors',items:['EURUSD','GBPUSD','USDJPY','AUDUSD','USDCHF']},
- {name:'Forex Crosses',items:['GBPJPY']},
- {name:'Indices',items:['US30','US100','NAS100','US500']},
+ {name:'Gold & Metals',items:['XAUUSD','XAGUSD']},
+ {name:'Forex Majors',items:['EURUSD','GBPUSD','USDJPY','AUDUSD','USDCHF','USDCAD','NZDUSD']},
+ {name:'Forex Crosses',items:['GBPJPY','EURJPY','EURGBP']},
+ {name:'Indices',items:['US30','US100','US500']},
  {name:'Crypto',items:['BTCUSD','ETHUSD']}
 ];
-function direction(v){if(typeof v!=='string')return'WAIT';if(v.indexOf('BUY')>=0)return'BUY';if(v.indexOf('SELL')>=0)return'SELL';if(v==='NO TRADE'||v==='WAIT')return'FLAT';return'WAIT';}
+var rowState=Object.create(null);
+var isRefreshing=false;
+
+function direction(v){
+ if(typeof v!=='string')return'WAIT';
+ var up=v.toUpperCase();
+ if(up.indexOf('BUY')>=0)return'BUY';
+ if(up.indexOf('SELL')>=0)return'SELL';
+ if(up==='NO TRADE'||up==='WAIT'||up==='FLAT')return'FLAT';
+ if(up==='MARKET CLOSED'||up==='CLOSED')return'CLOSED';
+ return'WAIT';
+}
 function classFor(v){return v==='BUY'?'buy':v==='SELL'?'sell':v==='FLAT'?'flat':'';}
-function cell(v){var label=v==='BUY'?'BULL':v==='SELL'?'BEAR':v==='FLAT'?'FLAT':'—';return '<span class="hm-cell '+classFor(v)+'">'+label+'</span>';}
+function cell(v){
+ var label=v==='BUY'?'BULL':v==='SELL'?'BEAR':v==='FLAT'?'FLAT':v==='CLOSED'?'CLOSED':'—';
+ return '<span class="hm-cell '+classFor(v)+'">'+label+'</span>';
+}
+function statusCell(state){
+ var s=state&&state.freshness?state.freshness:'UNAVAILABLE';
+ var cls=s==='LIVE'?'live':s==='OLD'?'old':s==='CLOSED'?'closed':'unavail';
+ var label=s==='LIVE'?'LIVE':s==='OLD'?'OLD':s==='CLOSED'?'CLOSED':'UNAVAIL';
+ return '<span class="hm-cell '+cls+'">'+label+'</span>';
+}
+function fmtAge(iso){
+ var ts=Date.parse(iso||'');
+ if(!Number.isFinite(ts))return 'saved';
+ var mins=Math.max(0,Math.round((Date.now()-ts)/60000));
+ if(mins<2)return 'just now';
+ if(mins<60)return mins+'m ago';
+ return Math.round(mins/60)+'h ago';
+}
+function fmtWat(iso){
+ var d=iso?new Date(iso):new Date();
+ if(isNaN(d.getTime()))d=new Date();
+ try{return d.toLocaleTimeString('en-NG',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' WAT';}
+ catch(_){return d.toISOString().slice(11,16)+' UTC';}
+}
+function readSnapshots(){
+ try{return JSON.parse(localStorage.getItem('dagbo_signal_tf_snapshots'))||{};}catch(_){return {};}
+}
+function saveSnapshotDir(tfKey,pair,signalText){
+ try{
+  var snaps=readSnapshots();
+  if(!snaps[tfKey]||typeof snaps[tfKey]!=='object')snaps[tfKey]={};
+  snaps[tfKey][pair]=signalText;
+  if(!snaps._meta||typeof snaps._meta!=='object')snaps._meta={};
+  snaps._meta[pair]={at:new Date().toISOString()};
+  localStorage.setItem('dagbo_signal_tf_snapshots',JSON.stringify(snaps));
+ }catch(_){}
+}
+
+function hydrateFromOldSnapshots(){
+ var snaps=readSnapshots();
+ var five=snaps['5']||{},fifteen=snaps['15']||{},meta=snaps._meta||{};
+ groups.forEach(function(g){
+  g.items.forEach(function(pair){
+   if(enabledPairs.indexOf(pair)===-1)return;
+   if(rowState[pair]&&rowState[pair].freshness==='LIVE')return;
+   var a=direction(five[pair]),b=direction(fifteen[pair]);
+   var hasOld=(five[pair]||fifteen[pair]);
+   var savedAt=meta[pair]&&meta[pair].at?meta[pair].at:null;
+   rowState[pair]={
+    tf5:a,
+    tf15:b,
+    freshness:hasOld?'OLD':'UNAVAILABLE',
+    provider:hasOld?('Cached ('+fmtAge(savedAt)+')'):'No live scan yet',
+    updatedAt:savedAt
+   };
+  });
+ });
+}
+
+function parseClosedBars(values,tfKey){
+ var barMs=tfKey==='5'?300000:900000,now=Date.now();
+ return (Array.isArray(values)?values:[]).map(function(c){
+  var raw=String(c.datetime||'');
+  var stamp=Date.parse(raw.replace(' ','T')+(/(Z|[+-]\d\d:\d\d)$/.test(raw)?'':'Z'));
+  return {datetime:c.datetime,stamp:stamp,open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:Number(c.volume||0)};
+ }).filter(function(c){
+  return Number.isFinite(c.stamp)&&c.stamp+barMs<=now&&[c.open,c.high,c.low,c.close].every(function(n){return Number.isFinite(n)&&n>0;});
+ }).sort(function(a,b){return a.stamp-b.stamp;}).slice(-90);
+}
+
+async function analyzePairLiveTf(pair,tfKey){
+ var data=null;
+ try{
+  if(window.DagboResilience&&window.DagboResilience.safeFetch&&window.DagboResilience.safeJson){
+   var res=await window.DagboResilience.safeFetch('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(tfKey)+'&limit=110&auto=1',{timeoutMs:12000});
+   data=await window.DagboResilience.safeJson(res).catch(function(e){return (e&&e.data)||null;});
+  }else{
+   var r=await fetch('/api/market-data?pair='+encodeURIComponent(pair)+'&tf='+encodeURIComponent(tfKey)+'&limit=110&auto=1',{cache:'no-store'});
+   data=await r.json().catch(function(){return null;});
+   if(!r.ok)return {ok:false,error:(data&&data.error)||'Feed unavailable'};
+  }
+ }catch(err){
+  return {ok:false,error:window.DagboResilience?window.DagboResilience.friendlyError(err,'Feed unavailable'):'Feed unavailable'};
+ }
+ if(!data||data.error)return {ok:false,error:(data&&data.error)||'Feed unavailable'};
+ if(data.marketClosed)return {ok:false,closed:true,provider:data.provider||'Exchange Hours'};
+ if(data.stale)return {ok:false,stale:true,error:'Stale candle feed rejected'};
+ var closed=parseClosedBars(data.values,tfKey);
+ var minBars=tfKey==='5'?35:50;
+ if(closed.length<minBars)return {ok:false,error:'Insufficient live closed bars'};
+ var dir='FLAT',rawSig='NO TRADE';
+ if(window.DagboConfluence&&typeof window.DagboConfluence.analyze==='function'){
+  var profile=tfKey==='5'?'scalp':'intraday';
+  var out=window.DagboConfluence.analyze(closed,pair,profile,{
+   enabledGroups:['Trend','Momentum','Volatility','Volume','Chart pattern','Market structure'],
+   confidenceThreshold:tfKey==='5'?65:70
+  });
+  if(out&&out.signal){
+   rawSig=String(out.signal);
+   dir=direction(rawSig);
+  }
+ }
+ saveSnapshotDir(tfKey,pair,rawSig);
+ return {ok:true,dir:dir,provider:data.provider||'Live Feed',updatedAt:new Date().toISOString()};
+}
+
 function render(){
- var snaps={};try{snaps=JSON.parse(localStorage.getItem('dagbo_signal_tf_snapshots'))||{}}catch(e){}
- var five=snaps['5']||{},fifteen=snaps['15']||{},counts={bull:0,bear:0,side:0,other:0},root=document.getElementById('heatmapGroups');
+ var counts={bull:0,bear:0,side:0,other:0},root=document.getElementById('heatmapGroups');
+ var liveCount=0,oldCount=0,closedCount=0,unavailCount=0;
  root.textContent='';
  var visibleCount=0;
  groups.forEach(function(group){
@@ -93,26 +226,143 @@ function render(){
   var section=document.createElement('section');section.className='hm-group';
   var title=document.createElement('h3');title.textContent=group.name;section.appendChild(title);
   var table=document.createElement('div');table.className='hm-table';
-  var head=document.createElement('div');head.className='hm-row hm-head';head.innerHTML='<span>MARKET</span><span>5 MIN</span><span>15 MIN</span><span>BIAS</span>';table.appendChild(head);
+  var head=document.createElement('div');head.className='hm-row hm-head';head.innerHTML='<span>MARKET</span><span>5 MIN</span><span>15 MIN</span><span>BIAS</span><span>DATA</span>';table.appendChild(head);
   visibleItems.forEach(function(pair){
-   var a=direction(five[pair]),b=direction(fifteen[pair]),bias=a===b&&a!=='WAIT'?a:(a==='FLAT'&&b==='FLAT'?'FLAT':'WAIT');
+   var st=rowState[pair]||{tf5:'WAIT',tf15:'WAIT',freshness:'UNAVAILABLE',provider:'Waiting'};
+   if(st.freshness==='LIVE')liveCount++;else if(st.freshness==='OLD')oldCount++;else if(st.freshness==='CLOSED')closedCount++;else unavailCount++;
+   var a=st.tf5||'WAIT',b=st.tf15||'WAIT';
+   var bias='WAIT';
+   if(st.freshness==='CLOSED'){a='CLOSED';b='CLOSED';bias='CLOSED';}
+   else if(st.freshness==='LIVE'||st.freshness==='OLD'){
+    bias=(a===b&&a!=='WAIT')?a:(a==='FLAT'&&b==='FLAT'?'FLAT':'WAIT');
+   }
    if(bias==='BUY')counts.bull++;else if(bias==='SELL')counts.bear++;else if(bias==='FLAT')counts.side++;else counts.other++;
    var row=document.createElement('div');row.className='hm-row';
-   var name=document.createElement('span');name.className='hm-pair';name.textContent=pair;
+   var name=document.createElement('span');name.className='hm-pair';
+   name.innerHTML=pair+'<small>'+(st.provider||'')+(st.freshness==='LIVE'&&st.updatedAt?' · '+fmtWat(st.updatedAt):'')+'</small>';
    var fiveCell=document.createElement('span');fiveCell.innerHTML=cell(a);
    var fifteenCell=document.createElement('span');fifteenCell.innerHTML=cell(b);
    var biasCell=document.createElement('span');biasCell.innerHTML=cell(bias);
-   row.appendChild(name);row.appendChild(fiveCell);row.appendChild(fifteenCell);row.appendChild(biasCell);table.appendChild(row);
+   var dataCell=document.createElement('span');dataCell.innerHTML=statusCell(st);
+   row.appendChild(name);row.appendChild(fiveCell);row.appendChild(fifteenCell);row.appendChild(biasCell);row.appendChild(dataCell);table.appendChild(row);
   });
   section.appendChild(table);root.appendChild(section);
  });
- if(!visibleCount){var empty=document.createElement('p');empty.className='hm-muted';empty.textContent='No supported markets are selected. Choose markets in Settings, then refresh the heatmap.';root.appendChild(empty);}
+ if(!visibleCount){
+  var empty=document.createElement('p');empty.className='hm-muted';
+  empty.textContent='No supported markets are selected. Choose markets in Settings, then refresh the heatmap.';
+  root.appendChild(empty);
+ }
  document.getElementById('bullCount').textContent=counts.bull;
  document.getElementById('bearCount').textContent=counts.bear;
  document.getElementById('sideCount').textContent=counts.side;
  document.getElementById('otherCount').textContent=counts.other;
+
+ var badge=document.getElementById('hmFeedBadge');
+ var meta=document.getElementById('hmFeedMeta');
+ if(isRefreshing){
+  badge.className='dg-pill dg-pill--wait';
+  badge.textContent='CHECKING LIVE DATA';
+ }else if(liveCount>0&&unavailCount===0&&oldCount===0){
+  badge.className='dg-pill dg-pill--buy';
+  badge.textContent='LIVE VERIFIED';
+ }else if(liveCount>0){
+  badge.className='dg-pill dg-pill--open';
+  badge.textContent='PARTIAL LIVE';
+ }else if(oldCount>0){
+  badge.className='dg-pill dg-pill--wait';
+  badge.textContent='OLD / CACHED ONLY';
+ }else{
+  badge.className='dg-pill dg-pill--sell';
+  badge.textContent='DATA UNAVAILABLE';
+ }
+ meta.textContent=liveCount+' live · '+oldCount+' old/cached · '+closedCount+' closed · '+unavailCount+' unavail · Updated '+fmtWat();
 }
-document.getElementById('refreshHeatmap').addEventListener('click',render);render();
+
+var lastHeatmapRefreshAt=0;
+async function refreshLiveHeatmap(){
+ if(isRefreshing)return;
+ isRefreshing=true;
+ lastHeatmapRefreshAt=Date.now();
+ var btn=document.getElementById('refreshHeatmap');
+ if(btn){btn.disabled=true;btn.textContent='Checking…';}
+ hydrateFromOldSnapshots();
+ render();
+
+ try{
+  var autoRes=await (window.DagboResilience&&window.DagboResilience.fetchJson
+    ? window.DagboResilience.fetchJson('/api/auto-scan',{timeoutMs:10000}).catch(function(){return null;})
+    : fetch('/api/auto-scan',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}));
+  var autoByPair=(autoRes&&autoRes.latestByPair)||{};
+  var targetPairs=[];
+  groups.forEach(function(g){
+   g.items.forEach(function(pair){if(enabledPairs.indexOf(pair)>=0&&targetPairs.indexOf(pair)<0)targetPairs.push(pair);});
+  });
+
+  // Seed fresh results from /api/auto-scan if < 15 minutes old
+  targetPairs.forEach(function(pair){
+   var item=autoByPair[pair];
+   if(!item)return;
+   if(item.marketClosed){
+    rowState[pair]={tf5:'CLOSED',tf15:'CLOSED',freshness:'CLOSED',provider:'Market Closed',updatedAt:item.scannedAt};
+   }
+  });
+
+  // Fetch live 5m & 15m conditions in batches of 3 to avoid overwhelming rate limits
+  for(var i=0;i<targetPairs.length;i+=3){
+   var batch=targetPairs.slice(i,i+3);
+   await Promise.all(batch.map(async function(pair){
+    try{
+     var r15=await analyzePairLiveTf(pair,'15');
+     if(r15.closed){
+      rowState[pair]={tf5:'CLOSED',tf15:'CLOSED',freshness:'CLOSED',provider:'Weekend/Session Closed',updatedAt:new Date().toISOString()};
+      return;
+     }
+     var r5=await analyzePairLiveTf(pair,'5');
+     if(r5.closed){
+      rowState[pair]={tf5:'CLOSED',tf15:'CLOSED',freshness:'CLOSED',provider:'Weekend/Session Closed',updatedAt:new Date().toISOString()};
+      return;
+     }
+     if(r15.ok&&r5.ok){
+      rowState[pair]={tf5:r5.dir,tf15:r15.dir,freshness:'LIVE',provider:r15.provider,updatedAt:r15.updatedAt};
+     }else if(r15.ok||r5.ok){
+      var autoItem=autoByPair[pair];
+      var prev=rowState[pair]||{};
+      rowState[pair]={
+       tf5:r5.ok?r5.dir:(prev.tf5||'WAIT'),
+       tf15:r15.ok?r15.dir:(autoItem&&!autoItem.marketDataUnavailable?direction(autoItem.signal):(prev.tf15||'WAIT')),
+       freshness:'OLD',
+       provider:(r15.provider||r5.provider||'Partial')+' (partial)',
+       updatedAt:(r15.updatedAt||r5.updatedAt)
+      };
+     }else{
+      var prevRow=rowState[pair];
+      if(!prevRow||prevRow.freshness!=='OLD'){
+       rowState[pair]={tf5:'WAIT',tf15:'WAIT',freshness:'UNAVAILABLE',provider:r15.error||r5.error||'Feed unavailable',updatedAt:null};
+      }
+     }
+    }catch(_){
+     if(!rowState[pair]||rowState[pair].freshness!=='OLD'){
+      rowState[pair]={tf5:'WAIT',tf15:'WAIT',freshness:'UNAVAILABLE',provider:'Feed error',updatedAt:null};
+     }
+    }
+   }));
+   render();
+  }
+ }finally{
+  isRefreshing=false;
+  if(btn){btn.disabled=false;btn.textContent='↻ Live Refresh';}
+  render();
+ }
+}
+
+document.getElementById('refreshHeatmap').addEventListener('click',refreshLiveHeatmap);
+refreshLiveHeatmap();
+if(window.DagboResilience&&typeof window.DagboResilience.onAppResume==='function'){
+ window.DagboResilience.onAppResume(function(){
+  if(Date.now()-lastHeatmapRefreshAt>180000)refreshLiveHeatmap();
+ }, {minIntervalMs:8000});
+}
 })();</script>
-<script src="navigation.js" defer></script>
+<script src="navigation.js" defer></script><script src="pwa.js" defer></script>
 </body></html>

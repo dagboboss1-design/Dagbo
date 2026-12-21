@@ -2,43 +2,463 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F5F5F7"><title>Smart Alert Centre · DAGBO SIGNAL</title>
+<meta name="theme-color" content="#000000"><title>Smart Alert Centre · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="dagbo.css">
-<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};var dark=s.theme==='dark';document.documentElement.setAttribute('data-theme',dark?'dark':'light')}catch(e){}})();</script>
+<script src="dagbo-resilience.js"></script>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
 <body>
 <main class="dg-page">
-<div class="dg-top"><div class="dg-brand">◈ DAGBO SIGNAL</div><div class="dg-badge">SIGNALS</div></div>
+<div class="dg-top"><div class="dg-brand">◈ DAGBO SIGNAL</div><div class="dg-badge">ALERTS</div></div>
 <h1 class="dg-title">Smart Alert Centre</h1>
-<p class="dg-subtitle">A record of signal changes detected on this device.</p>
-<section class="dg-card">
-<div class="dg-card__head"><h2 class="dg-card__title">Signal activity</h2><span class="dg-pill dg-pill--open" id="alertCount">0 alerts</span></div>
-<p class="dg-muted" style="font-size:13px">This feed records signal changes when you refresh the Signals page. Server push notifications are delivered separately and are not yet stored in this feed.</p>
-<div id="alertList" style="margin-top:14px"></div>
+<p class="dg-subtitle">Custom live price alerts, automatic signal TP/SL tracking, and activity history.</p>
+
+<section class="dg-card" style="padding:14px 16px;margin-top:14px" id="bgSyncBar">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div>
+      <strong style="font-size:13px">Background Push Monitor</strong>
+      <div class="dg-muted" id="bgSyncStatusText" style="font-size:12px;margin-top:2px">Checking device notification status…</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="dg-pill dg-pill--wait" id="bgSyncStatusPill">CHECKING</span>
+      <a href="settings.html#whatsappCard" class="dg-pill dg-pill--wait" id="waAlertStatusPill" style="text-decoration:none">WHATSAPP</a>
+      <button type="button" class="dg-btn" id="btnEnablePushAlerts" style="min-height:34px;padding:0 12px;font-size:12px;display:none">Enable Push</button>
+    </div>
+  </div>
 </section>
-<a class="dg-btn dg-btn--primary dg-btn--block" href="signals.html">Back to Signals</a>
+
+<!-- CREATE CUSTOM PRICE ALERT -->
+<section class="dg-card" style="padding:16px;margin-top:16px">
+  <div class="dg-card__head"><h2 class="dg-card__title">Create Custom Price Alert</h2><span class="dg-pill dg-pill--buy">LIVE WATCH</span></div>
+  <div class="dg-grid-2" style="margin-top:12px">
+    <label class="dg-field" style="margin:0">
+      <span class="dg-label">Pair</span>
+      <select id="alPair" class="dg-input"></select>
+    </label>
+    <label class="dg-field" style="margin:0">
+      <span class="dg-label">Condition</span>
+      <select id="alCondition" class="dg-input">
+        <option value="ABOVE">Price reaches ABOVE</option>
+        <option value="BELOW">Price drops BELOW</option>
+      </select>
+    </label>
+  </div>
+  <div class="dg-grid-2" style="margin-top:12px;align-items:end">
+    <label class="dg-field" style="margin:0">
+      <span class="dg-label">Target Price</span>
+      <input type="number" id="alTarget" class="dg-input" step="any" placeholder="e.g. 2650.00" style="font-variant-numeric:tabular-nums">
+    </label>
+    <button type="button" class="dg-btn" id="btnFillLivePrice" style="min-height:44px">Use Live Price</button>
+  </div>
+  <div id="alLiveQuoteHint" class="dg-help" style="margin-top:6px">Tap "Use Live Price" to load the current live quote before setting your target.</div>
+  <label class="dg-field" style="margin-top:12px">
+    <span class="dg-label">Optional Note</span>
+    <input type="text" id="alNote" class="dg-input" maxlength="160" placeholder="e.g. London liquidity sweep or FVG fill">
+  </label>
+  <button type="button" class="dg-btn dg-btn--primary dg-btn--block" id="btnCreateAlert" style="margin-top:14px;min-height:46px">+ Create Price Alert</button>
+  <div id="alFormMsg" class="dg-help" role="status" aria-live="polite" style="margin-top:8px"></div>
+</section>
+
+<!-- YOUR CUSTOM PRICE ALERTS -->
+<section class="dg-card" style="padding:16px">
+  <div class="dg-card__head">
+    <h2 class="dg-card__title">Your Price Alerts</h2>
+    <span class="dg-pill dg-pill--open" id="priceAlertCount">0 alerts</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <span class="dg-muted" style="font-size:12px" id="alertCheckStatus">Checks active targets automatically every 35s while open.</span>
+    <button type="button" class="dg-btn" id="btnCheckAlertsNow" style="min-height:36px;padding:0 12px;font-size:12px">↻ Check Live Prices</button>
+  </div>
+  <div id="priceAlertsList" style="margin-top:12px"></div>
+</section>
+
+<!-- TRACKED SIGNAL OUTCOMES & REAL STRATEGY WIN RATE -->
+<section class="dg-card" style="padding:16px">
+  <div class="dg-card__head">
+    <h2 class="dg-card__title">Tracked Signal Outcomes</h2>
+    <span class="dg-pill dg-pill--open" id="outcomeWinRatePill">No resolved signals</span>
+  </div>
+  <p class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:6px">Confirmed BUY/SELL setups from the Signals scanner are tracked automatically against live prices for TP1, TP2, or SL hits.</p>
+  <div class="dg-grid-2" style="margin-top:12px">
+    <div class="dg-level"><span>Total Tracked</span><strong id="outTotal" style="font-variant-numeric:tabular-nums">0</strong></div>
+    <div class="dg-level"><span>Active Monitoring</span><strong id="outActive" style="font-variant-numeric:tabular-nums">0</strong></div>
+    <div class="dg-level"><span>TP Hits (Wins)</span><strong id="outWins" class="dg-pos" style="font-variant-numeric:tabular-nums">0</strong></div>
+    <div class="dg-level"><span>SL Hits (Losses)</span><strong id="outLosses" class="dg-neg" style="font-variant-numeric:tabular-nums">0</strong></div>
+  </div>
+  <div id="signalOutcomesList" style="margin-top:12px"></div>
+</section>
+
+<!-- SIGNAL & ALERT ACTIVITY HISTORY -->
+<section class="dg-card" style="padding:16px">
+  <div class="dg-card__head"><h2 class="dg-card__title">Signal Activity History</h2><span class="dg-pill dg-pill--open" id="alertCount">0 events</span></div>
+  <p class="dg-muted" style="font-size:13px">Records signal direction changes, triggered price alerts, and signal TP/SL events detected on this device.</p>
+  <div id="alertList" style="margin-top:14px"></div>
+</section>
+
+<a class="dg-btn dg-btn--primary dg-btn--block" href="signals.html" style="min-height:46px">Back to Signals</a>
 <p class="dg-note">Alerts are informational. Confirm market conditions on your chart and with your broker before acting.</p>
 </main>
+
 <nav class="dg-tabbar" aria-label="Main">
 <a class="dg-tab" href="index.html"><span class="dg-tab__icon">◈</span>Home</a><a class="dg-tab" aria-current="page" href="signals.html"><span class="dg-tab__icon">⚡︎</span>Signals</a><a class="dg-tab" href="chart.html"><span class="dg-tab__icon">▥</span>Chart</a><a class="dg-tab" href="news.html"><span class="dg-tab__icon">📰</span>News</a><a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a><a class="dg-tab" href="ai.html"><span class="dg-tab__icon">✦</span>AI</a>
 </nav>
+
+<script src="dagbo-app-control.js"></script>
+<script src="firebase-sync.js"></script>
 <script>
 (function(){
-var list=document.getElementById('alertList'),items=[];
-try{items=JSON.parse(localStorage.getItem('dagbo_alert_history'))||[]}catch(e){}
-if(!Array.isArray(items))items=[];
-document.getElementById('alertCount').textContent=items.length+' alerts';
-if(!items.length){var empty=document.createElement('div');empty.className='dg-muted';empty.style.cssText='text-align:center;padding:28px 8px';empty.textContent='No signal changes recorded yet. Open Signals and refresh a market scan to start building your activity history.';list.appendChild(empty);return;}
-items.slice().reverse().forEach(function(item){
-var card=document.createElement('div');card.style.cssText='padding:14px 0;border-top:1px solid var(--dg-line)';
-var head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
-var pair=document.createElement('strong');pair.textContent=item.pair||'Market';
-var pill=document.createElement('span');pill.className='dg-pill '+(String(item.current).includes('BUY')?'dg-pill--buy':String(item.current).includes('SELL')?'dg-pill--sell':'dg-pill--wait');pill.textContent=item.current||'WAIT';
-head.appendChild(pair);head.appendChild(pill);
-var detail=document.createElement('div');detail.className='dg-muted';detail.style.cssText='font-size:13px;margin-top:5px';detail.textContent=(item.previous||'—')+' → '+(item.current||'—')+' · '+(item.timeframe||'') ;
-var date=document.createElement('div');date.className='dg-muted';date.style.cssText='font-size:11px;margin-top:4px';date.textContent=item.at?new Date(item.at).toLocaleString():'';
-card.appendChild(head);card.appendChild(detail);card.appendChild(date);list.appendChild(card);
-});
+  'use strict';
+  var ctrl = window.DagboAppControl;
+  var PAIRS = ['XAUUSD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','US30','US100','US500','BTCUSD','ETHUSD'];
+  var settings = {};
+  try { settings = JSON.parse(localStorage.getItem('dagbo_settings')) || {}; } catch(e) {}
+
+  var pairSelect = document.getElementById('alPair');
+  PAIRS.forEach(function(p) {
+    var opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p === 'XAUUSD' ? 'GOLD (XAUUSD)' : p;
+    pairSelect.appendChild(opt);
+  });
+  if (settings.defaultPair && PAIRS.indexOf(settings.defaultPair) >= 0) {
+    pairSelect.value = settings.defaultPair;
+  }
+
+  function renderPriceAlerts() {
+    var listEl = document.getElementById('priceAlertsList');
+    var countEl = document.getElementById('priceAlertCount');
+    if (!listEl || !ctrl) return;
+    var alerts = ctrl.getPriceAlerts();
+    var activeCount = alerts.filter(function(a){ return a.status === 'ACTIVE'; }).length;
+    countEl.textContent = activeCount + ' active / ' + alerts.length + ' total';
+    listEl.textContent = '';
+
+    if (!alerts.length) {
+      var empty = document.createElement('div');
+      empty.className = 'dg-muted';
+      empty.style.cssText = 'text-align:center;padding:20px 8px;font-size:13px';
+      empty.textContent = 'No custom price alerts yet. Create one above to monitor a level.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    alerts.forEach(function(a) {
+      var row = document.createElement('div');
+      row.style.cssText = 'padding:12px 0;border-top:1px solid var(--dg-line);display:flex;flex-direction:column;gap:8px';
+
+      var top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+      var title = document.createElement('strong');
+      title.style.fontVariantNumeric = 'tabular-nums';
+      title.textContent = a.pair + ' ' + a.condition + ' ' + a.targetPrice;
+      var pill = document.createElement('span');
+      pill.className = 'dg-pill ' + (a.status === 'TRIGGERED' ? 'dg-pill--buy' : a.status === 'PAUSED' ? 'dg-pill--wait' : 'dg-pill--open');
+      pill.textContent = a.status;
+      top.appendChild(title);
+      top.appendChild(pill);
+      row.appendChild(top);
+
+      if (a.note) {
+        var noteEl = document.createElement('div');
+        noteEl.className = 'dg-muted';
+        noteEl.style.fontSize = '12px';
+        noteEl.textContent = a.note;
+        row.appendChild(noteEl);
+      }
+
+      var meta = document.createElement('div');
+      meta.className = 'dg-muted';
+      meta.style.fontSize = '11px';
+      meta.textContent = a.status === 'TRIGGERED' && a.triggeredAt
+        ? ('Triggered @ ' + a.triggeredPrice + ' on ' + new Date(a.triggeredAt).toLocaleString())
+        : ('Created ' + (a.createdAt ? new Date(a.createdAt).toLocaleString() : 'just now'));
+      row.appendChild(meta);
+
+      var actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+      if (a.status !== 'TRIGGERED') {
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'dg-btn';
+        toggleBtn.style.cssText = 'min-height:36px;padding:0 12px;font-size:12px';
+        toggleBtn.textContent = a.status === 'PAUSED' ? 'Resume' : 'Pause';
+        toggleBtn.onclick = function() { ctrl.togglePriceAlert(a.id); renderPriceAlerts(); };
+        actions.appendChild(toggleBtn);
+      }
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'dg-btn';
+      delBtn.style.cssText = 'min-height:36px;padding:0 12px;font-size:12px;color:var(--dg-red-ink)';
+      delBtn.textContent = 'Delete';
+      delBtn.onclick = function() { ctrl.deletePriceAlert(a.id); renderPriceAlerts(); };
+      actions.appendChild(delBtn);
+
+      row.appendChild(actions);
+      listEl.appendChild(row);
+    });
+  }
+
+  function renderSignalOutcomes() {
+    if (!ctrl) return;
+    var stats = ctrl.getSignalOutcomeStats();
+    var list = ctrl.getSignalOutcomes();
+    document.getElementById('outTotal').textContent = String(stats.total);
+    document.getElementById('outActive').textContent = String(stats.active);
+    document.getElementById('outWins').textContent = String(stats.wins);
+    document.getElementById('outLosses').textContent = String(stats.losses);
+    var wrPill = document.getElementById('outcomeWinRatePill');
+    wrPill.textContent = stats.winRatePct !== null ? ('Win Rate: ' + stats.winRatePct + '%') : 'Pending hits';
+    wrPill.className = 'dg-pill ' + (stats.winRatePct === null ? 'dg-pill--wait' : stats.winRatePct >= 50 ? 'dg-pill--buy' : 'dg-pill--sell');
+
+    var container = document.getElementById('signalOutcomesList');
+    container.textContent = '';
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'dg-muted';
+      empty.style.cssText = 'text-align:center;padding:18px 8px;font-size:13px';
+      empty.textContent = 'No tracked signal setups yet. Scan the Signals page to start recording confirmed BUY/SELL outcomes.';
+      container.appendChild(empty);
+      return;
+    }
+
+    list.slice(0, 18).forEach(function(o) {
+      var row = document.createElement('div');
+      row.style.cssText = 'padding:12px 0;border-top:1px solid var(--dg-line)';
+      var top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+      var left = document.createElement('strong');
+      left.textContent = o.pair + ' · ' + o.direction + ' (' + o.timeframe + ')';
+      var pillCls = (o.status === 'TP1_HIT' || o.status === 'TP2_HIT')
+        ? 'dg-pill--buy'
+        : (o.status === 'SL_HIT' || o.status === 'INVALIDATED')
+          ? 'dg-pill--sell'
+          : o.status === 'EXPIRED'
+            ? 'dg-pill--wait'
+            : 'dg-pill--open';
+      var pill = document.createElement('span');
+      pill.className = 'dg-pill ' + pillCls;
+      pill.textContent = o.status.replace(/_/g, ' ');
+      top.appendChild(left);
+      top.appendChild(pill);
+      row.appendChild(top);
+
+      var levels = document.createElement('div');
+      levels.className = 'dg-muted';
+      levels.style.cssText = 'font-size:12px;margin-top:4px;font-variant-numeric:tabular-nums';
+      levels.textContent = 'Entry ' + o.entry + ' · SL ' + o.sl + ' · TP1 ' + o.tp1 + (o.tp2 ? (' · TP2 ' + o.tp2) : '') + (o.profile ? (' · ' + o.profile) : '');
+      row.appendChild(levels);
+
+      if (o.hitAt || o.createdAt || o.reason) {
+        var meta = document.createElement('div');
+        meta.className = 'dg-muted';
+        meta.style.cssText = 'font-size:11px;margin-top:3px';
+        meta.textContent = o.reason
+          ? o.reason
+          : o.hitAt
+            ? ((o.hitPrice ? ('Hit @ ' + o.hitPrice + ' · ') : '') + new Date(o.hitAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT')
+            : ('Tracked since ' + new Date(o.createdAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT');
+        row.appendChild(meta);
+      }
+      container.appendChild(row);
+    });
+  }
+
+  function renderActivityHistory() {
+    var list = document.getElementById('alertList'), items = [];
+    try { items = JSON.parse(localStorage.getItem('dagbo_alert_history')) || []; } catch(e) {}
+    if (!Array.isArray(items)) items = [];
+    document.getElementById('alertCount').textContent = items.length + ' events';
+    list.textContent = '';
+    if (!items.length) {
+      var empty = document.createElement('div');
+      empty.className = 'dg-muted';
+      empty.style.cssText = 'text-align:center;padding:24px 8px';
+      empty.textContent = 'No signal or alert events recorded yet. Open Signals and refresh a scan, or set a custom price alert above.';
+      list.appendChild(empty);
+      return;
+    }
+    items.slice().reverse().slice(0, 40).forEach(function(item) {
+      var card = document.createElement('div');
+      card.style.cssText = 'padding:12px 0;border-top:1px solid var(--dg-line)';
+      var head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;gap:8px;align-items:center';
+      var pair = document.createElement('strong');
+      pair.textContent = item.pair || 'Market';
+      var curStr = String(item.current || 'WAIT');
+      var curUpper = curStr.toUpperCase();
+      var pill = document.createElement('span');
+      var pillType = (curUpper.includes('BUY') || curUpper.includes('TP') || curUpper.includes('HIT @'))
+        ? 'dg-pill--buy'
+        : (curUpper.includes('SELL') || curUpper.includes('SL') || curUpper.includes('INVALIDATED') || curUpper.includes('DATA') || curUpper.includes('UNAVAILABLE'))
+          ? 'dg-pill--sell'
+          : 'dg-pill--wait';
+      pill.className = 'dg-pill ' + pillType;
+      pill.textContent = curStr;
+      head.appendChild(pair); head.appendChild(pill);
+      var detail = document.createElement('div');
+      detail.className = 'dg-muted';
+      detail.style.cssText = 'font-size:13px;margin-top:5px';
+      detail.textContent = (item.previous || '—') + ' → ' + (item.current || '—') + (item.timeframe ? (' · ' + item.timeframe) : '');
+      var date = document.createElement('div');
+      date.className = 'dg-muted';
+      date.style.cssText = 'font-size:11px;margin-top:4px';
+      date.textContent = item.at ? (new Date(item.at).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT') : '';
+      card.appendChild(head); card.appendChild(detail); card.appendChild(date);
+      list.appendChild(card);
+    });
+  }
+
+  function renderAll() {
+    renderPriceAlerts();
+    renderSignalOutcomes();
+    renderActivityHistory();
+  }
+
+  document.getElementById('btnFillLivePrice').addEventListener('click', function() {
+    var btn = this;
+    var pair = pairSelect.value;
+    var hint = document.getElementById('alLiveQuoteHint');
+    btn.disabled = true;
+    btn.textContent = 'Loading…';
+    (window.DagboResilience && window.DagboResilience.fetchJson
+      ? window.DagboResilience.fetchJson('/api/market-data?pair=' + encodeURIComponent(pair) + '&quote=1', { timeoutMs: 10000, fallbackError: 'Live price unavailable' })
+      : fetch('/api/market-data?pair=' + encodeURIComponent(pair) + '&quote=1', { cache: 'no-store' }).then(function(r){ return r.json(); }))
+      .then(function(d){
+        if (!d || !Number.isFinite(Number(d.price))) throw new Error(d && d.error ? d.error : 'Live price unavailable');
+        document.getElementById('alTarget').value = d.price;
+        hint.textContent = 'Live ' + pair + ': ' + d.price + (d.provider ? (' (' + d.provider + ')') : '');
+      })
+      .catch(function(err){
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Live quote unavailable right now.') : (err && err.message ? err.message : 'Try again.');
+        hint.textContent = msg;
+      })
+      .finally(function(){
+        btn.disabled = false;
+        btn.textContent = 'Use Live Price';
+      });
+  });
+
+  document.getElementById('btnCreateAlert').addEventListener('click', function() {
+    var pair = pairSelect.value;
+    var condition = document.getElementById('alCondition').value;
+    var targetPrice = Number(document.getElementById('alTarget').value);
+    var note = document.getElementById('alNote').value.trim();
+    var msgEl = document.getElementById('alFormMsg');
+    if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
+      msgEl.textContent = 'Enter a valid target price greater than 0.';
+      msgEl.style.color = 'var(--dg-red-ink)';
+      return;
+    }
+    var created = ctrl.savePriceAlert({ pair: pair, condition: condition, targetPrice: targetPrice, note: note });
+    if (created) {
+      document.getElementById('alNote').value = '';
+      msgEl.textContent = '✓ Alert saved: ' + created.pair + ' ' + created.condition + ' ' + created.targetPrice;
+      msgEl.style.color = 'var(--dg-green-ink)';
+      renderPriceAlerts();
+    }
+  });
+
+  function updatePushSyncStatus() {
+    var pill = document.getElementById('bgSyncStatusPill');
+    var txt = document.getElementById('bgSyncStatusText');
+    var btn = document.getElementById('btnEnablePushAlerts');
+    if (!pill || !txt) return;
+    if (ctrl && ctrl.getConnectedWhatsAppConfig) {
+      var waPill = document.getElementById('waAlertStatusPill');
+      var waCfg = ctrl.getConnectedWhatsAppConfig();
+      if (waPill) {
+        waPill.className = 'dg-pill ' + (waCfg.enabled ? 'dg-pill--buy' : 'dg-pill--wait');
+        waPill.textContent = waCfg.enabled ? 'WA CONNECTED' : 'CONNECT WA';
+      }
+    }
+    if (window.DagboPWA && typeof window.DagboPWA.getStatus === 'function') {
+      window.DagboPWA.getStatus().then(function(st) {
+        if (st && st.enabled) {
+          pill.className = 'dg-pill dg-pill--buy';
+          pill.textContent = 'PUSH ACTIVE';
+          txt.textContent = 'Alerts and tracked TP/SL/expiry events sync to background scanner push notifications.';
+          if (btn) btn.style.display = 'none';
+        } else {
+          pill.className = 'dg-pill dg-pill--wait';
+          pill.textContent = 'BROWSER ONLY';
+          txt.textContent = (st && st.message) ? st.message : 'Enable Push so alerts fire even after leaving the app.';
+          if (btn && (!st || st.permission !== 'denied')) btn.style.display = '';
+        }
+      }).catch(function() {});
+    }
+  }
+
+  var btnEnablePush = document.getElementById('btnEnablePushAlerts');
+  if (btnEnablePush) {
+    btnEnablePush.addEventListener('click', function() {
+      if (!window.DagboPWA || typeof window.DagboPWA.enableNotifications !== 'function') return;
+      btnEnablePush.disabled = true;
+      btnEnablePush.textContent = 'Enabling…';
+      window.DagboPWA.enableNotifications().then(function() {
+        if (ctrl && typeof ctrl.syncAlertsToBackend === 'function') return ctrl.syncAlertsToBackend();
+      }).then(function() {
+        updatePushSyncStatus();
+      }).catch(function(err) {
+        var txt = document.getElementById('bgSyncStatusText');
+        if (txt) txt.textContent = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Could not enable push alerts.') : ((err && err.message) ? err.message : 'Could not enable push alerts.');
+      }).finally(function() {
+        btnEnablePush.disabled = false;
+        btnEnablePush.textContent = 'Enable Push';
+      });
+    });
+  }
+
+  function runAlertMonitor(force) {
+    return ctrl.checkLiveAlertsAndOutcomes(!!force).then(function(res) {
+      var statusEl = document.getElementById('alertCheckStatus');
+      var failTxt = (res && Array.isArray(res.failedPairs) && res.failedPairs.length)
+        ? (' · ⚠ Feed unavailable: ' + res.failedPairs.join(', '))
+        : '';
+      if (statusEl && res && typeof res.checked === 'number' && (res.checked > 0 || force)) {
+        statusEl.textContent = 'Checked ' + res.checked + ' active market(s) at ' +
+          new Date().toLocaleTimeString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT' +
+          (res.triggered ? (' · ' + res.triggered + ' event(s)!') : ' · No new hits') + failTxt;
+      }
+      renderAll();
+      return res;
+    });
+  }
+
+  document.getElementById('btnCheckAlertsNow').addEventListener('click', function() {
+    var btn = this;
+    var statusEl = document.getElementById('alertCheckStatus');
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    runAlertMonitor(true).catch(function() {
+      statusEl.textContent = 'Live check could not reach market feed right now.';
+    }).finally(function() {
+      btn.disabled = false;
+      btn.textContent = '↻ Check Live Prices';
+    });
+  });
+
+  window.addEventListener('dagbo:app-control', function(ev) {
+    var name = ev && ev.detail && ev.detail.event;
+    if (name === 'priceAlertsChanged' || name === 'signalOutcomesChanged' || name === 'alertsSynced') renderAll();
+  });
+  window.addEventListener('dagbo:cloud-sync', function(ev) {
+    if (ev && ev.detail && !ev.detail.syncing) renderAll();
+  });
+  window.addEventListener('storage', renderAll);
+
+  renderAll();
+  setTimeout(updatePushSyncStatus, 250);
+  if (ctrl && typeof ctrl.syncAlertsToBackend === 'function') ctrl.syncAlertsToBackend().catch(function(){});
+  runAlertMonitor(false).catch(function(){});
+  setInterval(function() {
+    if (!document.hidden) runAlertMonitor(false).catch(function(){});
+  }, 35000);
+  if (window.DagboResilience && typeof window.DagboResilience.onAppResume === 'function') {
+    window.DagboResilience.onAppResume(function() {
+      updatePushSyncStatus();
+      runAlertMonitor(false).catch(function(){});
+    }, { minIntervalMs: 5000 });
+  }
 })();
 </script>
 <script src="navigation.js" defer></script><script src="pwa.js" defer></script></body></html>

@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#000000">
 <title>Historical Replay · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
 <style>
-.replay-card{background:var(--dg-card);border:1px solid var(--dg-line);border-radius:16px;padding:14px;margin:12px 0}
+.replay-card{background:var(--dg-card);border:1px solid var(--dg-line);border-radius:12px;padding:14px;margin:12px 0}
 .replay-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.replay-grid label{font-size:12px;color:var(--dg-muted);display:block;margin-bottom:5px}
-.replay-grid select,.replay-grid input{width:100%;padding:11px;border:1px solid var(--dg-line);border-radius:10px;background:var(--dg-fill);color:var(--dg-text);font-size:14px}
-#replayCanvas{display:block;width:100%;height:360px;background:#090d14;border-radius:12px;touch-action:pan-y}
+.replay-grid label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--dg-text-2);display:block;margin-bottom:5px}
+.replay-grid select,.replay-grid input{width:100%;padding:11px;border:1px solid var(--dg-line);border-radius:12px;background:var(--dg-inset);color:var(--dg-text);font-size:14px}
+#replayCanvas{display:block;width:100%;height:360px;background:#000000;border:1px solid var(--dg-line);border-radius:12px;touch-action:pan-y}
 .replay-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.replay-actions button,.replay-primary{border:0;border-radius:10px;padding:11px 14px;font-weight:700;background:var(--dg-fill);color:var(--dg-text)}
-.replay-primary{background:#0878e8;color:#fff}
-#status{font-size:12px;color:var(--dg-muted);margin-top:8px}
-#progress{width:100%;margin-top:10px}
+.replay-actions button,.replay-primary{border:1px solid var(--dg-line);border-radius:12px;padding:10px 14px;font-weight:700;background:var(--dg-inset);color:var(--dg-text);cursor:pointer}
+.replay-primary{background:var(--dg-green);color:#000000;border-color:var(--dg-green)}
+#status{font-size:12px;color:var(--dg-text-2);margin-top:8px}
+#progress{width:100%;margin-top:10px;accent-color:var(--dg-green)}
 </style>
-<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='dark'?'dark':'light')}catch(e){}})();</script>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
 <body>
 <main class="dg-page">
@@ -60,7 +61,8 @@ var today=new Date(),week=new Date(today.getTime()-7*86400000);
 $('start').value=dateISO(week);$('end').value=dateISO(today);
 function stop(){if(timer){clearInterval(timer);timer=null}$('play').textContent='▶ Play'}
 function draw(){
-var canvas=$('replayCanvas'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+var canvas=$('replayCanvas'),ctx=canvas?canvas.getContext('2d'):null;if(!ctx)return;
+var w=canvas.width,h=canvas.height;
 ctx.clearRect(0,0,w,h);ctx.fillStyle='#090d14';ctx.fillRect(0,0,w,h);
 if(!candles.length){ctx.fillStyle='#aab4c4';ctx.font='22px sans-serif';ctx.fillText('Load historical candles to begin',24,60);return}
 var visible=candles.slice(Math.max(0,index-69),index+1),lo=Math.min.apply(null,visible.map(c=>c.low)),hi=Math.max.apply(null,visible.map(c=>c.high));
@@ -74,15 +76,19 @@ $('progress').max=String(candles.length-1);$('progress').value=String(index);
 }
 function move(n){index=Math.max(0,Math.min(candles.length-1,n));draw()}
 $('load').onclick=async function(){
-stop();$('status').textContent='Loading historical data…';$('load').disabled=true;
+stop();
+var startVal=$('start').value,endVal=$('end').value;
+if(!startVal||!endVal||startVal>endVal){$('status').textContent='Choose a valid start and end date (start must be on or before end).';return}
+$('status').textContent='Loading historical data…';$('load').disabled=true;
 try{
-var q=new URLSearchParams({pair:$('pair').value,interval:$('tf').value,start:$('start').value,end:$('end').value});
-var response=await fetch('/api/replay?'+q.toString()),data=await response.json();
-if(!response.ok)throw new Error(data.error||'Could not load data');
+var q=new URLSearchParams({pair:$('pair').value,interval:$('tf').value,start:startVal,end:endVal});
+var data=(window.DagboResilience&&window.DagboResilience.fetchJson)
+  ?await window.DagboResilience.fetchJson('/api/replay?'+q.toString(),{timeoutMs:18000,fallbackError:'Could not load historical candles.'})
+  :await fetch('/api/replay?'+q.toString(),{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error((d&&d.error)||'Could not load data');return d;});});
 candles=data.candles||[];if(!candles.length)throw new Error('No candles returned for this range. Try another date range or timeframe.');
 index=0;$('marketLabel').textContent=$('pair').selectedOptions[0].text+' · '+$('tf').selectedOptions[0].text;
 $('candleCount').textContent=candles.length+' candles';$('status').textContent='Loaded '+candles.length+' historical candles · Source: '+data.source+' · UTC';draw();
-}catch(e){candles=[];draw();$('status').textContent=e.message}
+}catch(e){candles=[];draw();$('status').textContent=window.DagboResilience?window.DagboResilience.friendlyError(e,'Could not load historical candles.'):e.message}
 finally{$('load').disabled=false}
 };
 $('play').onclick=function(){if(timer){stop();return}if(!candles.length)return;if(index>=candles.length-1)index=0;$('play').textContent='Ⅱ Pause';timer=setInterval(function(){if(index>=candles.length-1){stop();return}move(index+1)},Number($('speed').value))};
@@ -90,6 +96,8 @@ $('back').onclick=function(){stop();move(index-1)};
 $('next').onclick=function(){stop();move(index+1)};
 $('progress').oninput=function(){stop();move(Number(this.value))};
 $('speed').onchange=function(){if(timer){stop();$('play').click()}};
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});
+window.addEventListener('pagehide',stop);
 draw();
 })();
 </script>

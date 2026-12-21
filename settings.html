@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A0A0A" id="themeColor">
+<meta name="theme-color" content="#000000" id="themeColor">
 <title>Settings · DAGBO SIGNAL</title>
 
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/dagbo-orbit.svg">
 <link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
 
 <script>
   (function(){
@@ -30,6 +32,21 @@
     <div class="dg-brand">◈ DAGBO SIGNAL</div>
     <div class="dg-badge">SETTINGS</div>
   </div>
+
+  <!-- CLOUD SYNC & ACCOUNT -->
+  <section class="dg-card" id="cloudSyncCard" style="margin-top:16px;padding:16px">
+    <div class="dg-card__head" style="margin-bottom:8px">
+      <h2 class="dg-card__title" style="margin:0">☁️ Cloud Sync &amp; Account</h2>
+      <span class="dg-pill dg-pill--wait" id="cloudStatusPill">Local Only</span>
+    </div>
+    <p class="dg-muted" id="cloudAccountSummary" style="font-size:13px;line-height:1.5;margin:0 0 12px">Sign in with Google to sync settings, journal trades, custom price alerts, chart drawings, and DUM chat history across your devices. Local storage remains active offline.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="dg-btn dg-btn--primary" id="btnCloudSignIn" style="min-height:44px;flex:1">Continue with Google</button>
+      <button type="button" class="dg-btn" id="btnCloudSyncNow" style="display:none;min-height:44px;flex:1">↻ Sync Now</button>
+      <button type="button" class="dg-btn" id="btnCloudSignOut" style="display:none;min-height:44px">Sign Out</button>
+    </div>
+    <div class="dg-help" id="cloudSyncMeta" style="margin-top:10px"></div>
+  </section>
 
   <!-- PROFILE CARD -->
   <div class="dg-card" style="display:flex;align-items:center;gap:16px;padding:20px;margin-top:16px;cursor:pointer" onclick="document.getElementById('inName').focus()">
@@ -98,6 +115,39 @@
       <button type="button" class="dg-btn" id="btnTestPush" style="min-height:32px;padding:0 12px;font-size:13px;background:var(--dg-blue);color:#fff;border-radius:20px">Send Test</button>
     </div>
 
+    <!-- ZERO-CREDIT AUTO SCANNER -->
+    <div class="dg-row">
+      <span class="dg-row__icon">⚡</span>
+      <span class="dg-row__body">
+        <span class="dg-row__title">Auto-Scan Signal for Signal</span>
+        <span class="dg-row__sub" id="autoScanCreditNote">Zero-credit public feeds · checks 1 pair at a time</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgAutoScanSettings" checked><span class="dg-switch__track"></span></label>
+    </div>
+
+    <div class="dg-row">
+      <span class="dg-row__icon">▤</span>
+      <span class="dg-row__body">
+        <span class="dg-row__title">Auto-Save Trades to Journal</span>
+        <span class="dg-row__sub">Saves every BUY/SELL setup from Signals, Auto-Scan &amp; DUM AI</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgAutoSaveTrades" checked><span class="dg-switch__track"></span></label>
+    </div>
+
+    <label class="dg-row" style="cursor:default">
+      <span class="dg-row__icon dg-row__icon--grey">⏱</span>
+      <span class="dg-row__body">
+        <span class="dg-row__title">Auto-Scan Pace &amp; Credit Saver</span>
+        <span class="dg-row__sub">Interval between pair checks (0 paid credits)</span>
+      </span>
+      <select id="selAutoScanPace" class="dg-input" style="width:auto;min-height:36px;padding:4px 28px 4px 12px;font-size:14px;font-weight:600;background:var(--dg-fill);border:none;appearance:none;text-align:right">
+        <option value="30">30s · Fast</option>
+        <option value="45">45s · Balanced</option>
+        <option value="60">60s · Saver</option>
+        <option value="120">120s · Ultra-Saver</option>
+      </select>
+    </label>
+
     <!-- DARK MODE -->
     <div class="dg-row">
       <span class="dg-row__icon dg-row__icon--grey">☾</span>
@@ -119,6 +169,67 @@
       </select>
     </label>
   </div>
+
+  <!-- WHATSAPP CONNECTION -->
+  <h3 class="dg-section">WhatsApp Alerts &amp; Signals</h3>
+  <section class="dg-card" id="whatsappCard" style="padding:16px;margin-bottom:24px">
+    <div class="dg-card__head" style="margin-bottom:8px">
+      <h2 class="dg-card__title" style="margin:0">💬 WhatsApp Connection</h2>
+      <span class="dg-pill dg-pill--wait" id="waStatusPill">NOT CONNECTED</span>
+    </div>
+    <p class="dg-muted" id="waSummaryText" style="font-size:13px;line-height:1.5;margin:0 0 12px">Connect your WhatsApp number so confirmed signals, TP/SL price alerts, and high-impact news deliver straight to your WhatsApp chat.</p>
+
+    <label class="dg-field" style="margin-top:0">
+      <span class="dg-label">Your WhatsApp Number (with country code)</span>
+      <input class="dg-input" type="tel" id="inWaPhone" placeholder="+2348012345678" inputmode="tel" autocomplete="tel">
+      <span class="dg-help">Use international format with country code, e.g. +2348012345678 or +14155552671.</span>
+    </label>
+
+    <div class="dg-row" style="padding:10px 0">
+      <span class="dg-row__body">
+        <span class="dg-row__title">Auto-Deliver to WhatsApp</span>
+        <span class="dg-row__sub">Send matching alerts to your connected number</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgWaEnabled" checked><span class="dg-switch__track"></span></label>
+    </div>
+    <div class="dg-row" style="padding:8px 0">
+      <span class="dg-row__body">
+        <span class="dg-row__title">Confirmed BUY / SELL Signals</span>
+        <span class="dg-row__sub">Auto-scanner &amp; scheduled signal alerts</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgWaSignals" checked><span class="dg-switch__track"></span></label>
+    </div>
+    <div class="dg-row" style="padding:8px 0">
+      <span class="dg-row__body">
+        <span class="dg-row__title">Price Alerts &amp; TP / SL Outcomes</span>
+        <span class="dg-row__sub">Target crosses, TP1/TP2, SL &amp; feed warnings</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgWaAlerts" checked><span class="dg-switch__track"></span></label>
+    </div>
+    <div class="dg-row" style="padding:8px 0">
+      <span class="dg-row__body">
+        <span class="dg-row__title">High-Impact News Alerts</span>
+        <span class="dg-row__sub">Breaking headlines &amp; calendar spike checks</span>
+      </span>
+      <label class="dg-switch"><input type="checkbox" id="tgWaNews" checked><span class="dg-switch__track"></span></label>
+    </div>
+
+    <label class="dg-field" style="margin-top:12px">
+      <span class="dg-label">Free Automated Gateway Key (Optional CallMeBot Key)</span>
+      <input class="dg-input" type="password" id="inWaCallMeBotKey" placeholder="Paste CallMeBot key (stored on server only)" autocomplete="off">
+      <span class="dg-help" id="waProviderHelp">For free automatic messages: save <b>+34 644 71 98 54</b> on WhatsApp, send <code>I allow callmebot to send me messages</code>, then paste your key here. Keys stay strictly on the server (never saved in browser storage).</span>
+    </label>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button type="button" class="dg-btn dg-btn--primary" id="btnWaConnect" style="min-height:44px;flex:1">Connect WhatsApp</button>
+      <button type="button" class="dg-btn" id="btnWaTest" style="min-height:44px;flex:1">Send Test</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" class="dg-btn" id="btnWaOpenChat" style="min-height:40px;flex:1">Open My WhatsApp</button>
+      <button type="button" class="dg-btn" id="btnWaDisconnect" style="min-height:40px;color:var(--dg-red-ink);display:none">Disconnect</button>
+    </div>
+    <div id="waActionStatus" class="dg-help" role="status" aria-live="polite" style="margin-top:10px"></div>
+  </section>
 
   <h3 class="dg-section">DUM Personalisation</h3>
   <div class="dg-card">
@@ -172,9 +283,13 @@
       <span class="dg-row__icon dg-row__icon--red">🔊</span>
       <span class="dg-row__body">
         <span class="dg-row__title">Sound Alert</span>
-        <span class="dg-row__sub">Beep on STRONG signals</span>
+        <span class="dg-row__sub">Beep on STRONG signals and AI alerts</span>
       </span>
       <label class="dg-switch"><input type="checkbox" id="tgSound"><span class="dg-switch__track"></span></label>
+    </div>
+    <div class="dg-row" style="padding-top:0;border-bottom:none">
+      <span class="dg-row__body" style="font-size:13px;color:var(--dg-text-2)">Verify audio alert playback</span>
+      <button type="button" class="dg-btn" id="btnTestSound" style="min-height:32px;padding:0 12px;font-size:13px;border-radius:20px">▶ Test Sound</button>
     </div>
   </div>
 
@@ -186,6 +301,21 @@
       <button class="dg-btn" style="min-height:30px;padding:0 12px;font-size:13px;border-radius:20px" onclick="toggleAllPairs()">Toggle All</button>
     </div>
     <div class="dg-grid-2" id="pairGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+  </div>
+
+  <!-- SHARE APP LINK -->
+  <h3 class="dg-section">Share DAGBO SIGNAL</h3>
+  <div class="dg-card" style="padding:16px">
+    <div class="dg-card__head" style="margin-bottom:6px">
+      <h2 class="dg-card__title" style="margin:0">App Short Link</h2>
+      <span class="dg-pill dg-pill--buy">READY</span>
+    </div>
+    <div id="shareShortUrl" style="font-family:var(--dg-mono);font-size:14px;font-weight:700;color:var(--dg-green-ink);word-break:break-all;margin:6px 0 6px">https://ais-pre-3z35piol7safmlfpdkma45-1035267885215.europe-west2.run.app</div>
+    <p id="shareShortHelp" class="dg-help" style="margin:0 0 12px">Public shared link ready for your brother to use instantly.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="dg-btn dg-btn--primary" id="btnCopyShareLink" style="min-height:44px;flex:1">Copy Short Link</button>
+      <button type="button" class="dg-btn" id="btnNativeShareLink" style="min-height:44px;flex:1">Share App</button>
+    </div>
   </div>
 
   <!-- DANGER ZONE -->
@@ -202,7 +332,7 @@
     </button>
   </div>
 
-  <p class="dg-note" style="margin-top:24px;margin-bottom:40px">DAGBO SIGNAL v1.0.0<br>No broker. No API key. No login.</p>
+  <p class="dg-note" style="margin-top:24px;margin-bottom:40px">DAGBO SIGNAL v1.0.0<br>No broker. No API key. Optional Google sync · Local fallback active.</p>
 
 </main>
 
@@ -215,6 +345,8 @@
   <a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a>
 </nav>
 
+<script src="dagbo-app-control.js"></script>
+<script src="firebase-sync.js"></script>
 <script src="pwa.js" defer></script>
 <script>
 (function(){
@@ -222,7 +354,7 @@
 
   const KEY = 'dagbo_settings';
   const KEY_SAVED = 'dagbo_settings_saved';
-  const ALL_PAIRS = ['XAUUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','US30','US100','NAS100','US500','BTCUSD','ETHUSD','AUDUSD','USDCHF'];
+  const ALL_PAIRS = ['XAUUSD','XAGUSD','EURUSD','GBPUSD','USDJPY','GBPJPY','AUDUSD','USDCHF','USDCAD','NZDUSD','EURJPY','EURGBP','US30','US100','NAS100','US500','BTCUSD','ETHUSD'];
 
   var state = {};
   var usdNgnRate = null, usdNgnUpdated = null;
@@ -239,6 +371,10 @@
     if (state.language === undefined) state.language = 'en';
     if (state.theme === undefined) state.theme = 'dark';
     if (state.notify === undefined) state.notify = false;
+    if (state.autoScanEnabled === undefined) state.autoScanEnabled = true;
+    if (state.autoScanIntervalSec === undefined) state.autoScanIntervalSec = 45;
+    if (state.autoScanNotify === undefined) state.autoScanNotify = true;
+    if (state.autoSaveTrades === undefined) state.autoSaveTrades = true;
   }
 
   function save() {
@@ -270,6 +406,12 @@
     document.getElementById('inAccount').value = acc;
     document.getElementById('selRisk').value = state.risk;
     document.getElementById('tgNotify').checked = state.notify === true;
+    var tgAuto = document.getElementById('tgAutoScanSettings');
+    if (tgAuto) tgAuto.checked = state.autoScanEnabled !== false;
+    var tgAutoSave = document.getElementById('tgAutoSaveTrades');
+    if (tgAutoSave) tgAutoSave.checked = state.autoSaveTrades !== false;
+    var selPace = document.getElementById('selAutoScanPace');
+    if (selPace) selPace.value = String(state.autoScanIntervalSec || 45);
     document.getElementById('tgDark').checked = state.theme === 'dark';
     document.getElementById('selLang').value = state.language || 'en';
     document.getElementById('selDumTheme').value = state.dumTheme || 'midnight';
@@ -321,13 +463,72 @@
     });
   }
 
-  document.getElementById('profilePhotoInput').addEventListener('change',function(e){
-    var file=e.target.files&&e.target.files[0];if(!file)return;
-    if(!file.type||file.type.indexOf('image/')!==0||file.size>8*1024*1024){alert('Choose an image under 8 MB.');return;}
-    var reader=new FileReader();reader.onload=function(){var img=new Image();img.onload=function(){var scale=Math.min(1,320/Math.max(img.width,img.height));var canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);state.avatarData=canvas.toDataURL('image/jpeg',0.82);save();};img.onerror=function(){alert('Could not read that picture.');};img.src=reader.result;};reader.readAsDataURL(file);
+  function showUiNotice(msg, tone) {
+    if (window.DagboResilience && typeof window.DagboResilience.toast === 'function') {
+      window.DagboResilience.toast(msg, tone || 'info');
+    }
+  }
+
+  function handleAvatarUpload(file, fieldKey) {
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0 || file.size > 8 * 1024 * 1024) {
+      showUiNotice('Choose an image under 8 MB.', 'warn');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function() {
+      showUiNotice('Could not read that image file.', 'err');
+    };
+    reader.onload = function() {
+      var img = new Image();
+      img.onload = function() {
+        try {
+          var maxDim = fieldKey === 'profilePhoto' ? 256 : 320;
+          var canvas = document.createElement('canvas');
+          var ctx = canvas ? canvas.getContext('2d') : null;
+          if (!ctx) {
+            showUiNotice('Image processing is not available in this browser.', 'err');
+            return;
+          }
+          if (fieldKey === 'profilePhoto') {
+            canvas.width = 256;
+            canvas.height = 256;
+            var size = Math.min(img.width, img.height);
+            var sx = (img.width - size) / 2;
+            var sy = (img.height - size) / 2;
+            ctx.drawImage(img, sx, sy, size, size, 0, 0, 256, 256);
+            state.profilePhoto = canvas.toDataURL('image/jpeg', 0.78);
+          } else {
+            var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            state.avatarData = canvas.toDataURL('image/jpeg', 0.82);
+          }
+          save();
+          showUiNotice('Profile photo updated.', 'ok');
+        } catch (err) {
+          showUiNotice('Could not save that picture cleanly. Try a smaller photo.', 'err');
+        }
+      };
+      img.onerror = function() {
+        showUiNotice('Could not read that picture.', 'err');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('profilePhotoInput').addEventListener('change', function(e) {
+    handleAvatarUpload(e.target.files && e.target.files[0], 'avatarData');
   });
-  window.openProfileEdit=function(event){if(event)event.stopPropagation();document.getElementById('inProfilePhoto').click();};
-  document.getElementById('inProfilePhoto').addEventListener('change',function(e){var file=e.target.files&&e.target.files[0];if(!file||!/^image\//.test(file.type))return;var reader=new FileReader();reader.onload=function(){var img=new Image();img.onload=function(){var canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;var size=Math.min(img.width,img.height),sx=(img.width-size)/2,sy=(img.height-size)/2;canvas.getContext('2d').drawImage(img,sx,sy,size,size,0,0,256,256);state.profilePhoto=canvas.toDataURL('image/jpeg',0.78);save();};img.src=reader.result;};reader.readAsDataURL(file);});
+  window.openProfileEdit = function(event) {
+    if (event) event.stopPropagation();
+    document.getElementById('inProfilePhoto').click();
+  };
+  document.getElementById('inProfilePhoto').addEventListener('change', function(e) {
+    handleAvatarUpload(e.target.files && e.target.files[0], 'profilePhoto');
+  });
 
   document.getElementById('inName').addEventListener('input', function(e){ state.name = e.target.value; save(); });
   document.getElementById('inAccount').addEventListener('input', function(e){ state.accountSize = Math.max(0,parseFloat(e.target.value) || 0); save(); });
@@ -335,8 +536,8 @@
   document.getElementById('inMaxOpenTrades').addEventListener('change', function(e){ state.maxOpenTrades = Math.min(100,Math.max(1,Math.round(parseFloat(e.target.value)||5))); save(); });
   document.getElementById('selRisk').addEventListener('change', function(e){ state.risk = parseFloat(e.target.value); save(); });
   document.getElementById('selPair').addEventListener('change', function(e){ state.defaultPair = e.target.value; save(); });
-  document.getElementById('currencyUSD').addEventListener('click', function(){ state.currencyDisplay='USD'; localStorage.setItem('dagbo_journal_currency','USD'); save(); });
-  document.getElementById('currencyNGN').addEventListener('click', function(){ state.currencyDisplay='NGN'; localStorage.setItem('dagbo_journal_currency','NGN'); save(); });
+  document.getElementById('currencyUSD').addEventListener('click', function(){ state.currencyDisplay='USD'; try{localStorage.setItem('dagbo_journal_currency','USD');}catch(_){} save(); });
+  document.getElementById('currencyNGN').addEventListener('click', function(){ state.currencyDisplay='NGN'; try{localStorage.setItem('dagbo_journal_currency','NGN');}catch(_){} save(); });
   function renderFxStatus(message) {
     var el=document.getElementById('settingsFxStatus'); if(!el)return;
     if(Number.isFinite(usdNgnRate)) el.textContent='$1 = ₦'+usdNgnRate.toLocaleString('en-NG',{maximumFractionDigits:4})+' · '+(usdNgnUpdated?'Updated '+new Date(usdNgnUpdated).toLocaleString():'last update unavailable')+(message?' · '+message:'');
@@ -345,12 +546,13 @@
   async function refreshFxRate() {
     var btn=document.getElementById('refreshFxRate'); if(btn){btn.disabled=true;btn.textContent='Refreshing…';}
     try {
-      var response=await fetch('/api/exchange-rate',{cache:'no-store'});
-      if(!response.ok) throw new Error('Rate service unavailable');
-      var data=await response.json(), rate=Number(data.usdNgn);
+      var data = window.DagboResilience && window.DagboResilience.fetchJson
+        ? await window.DagboResilience.fetchJson('/api/exchange-rate', { timeoutMs: 10000, fallbackError: 'Rate service unavailable' })
+        : await fetch('/api/exchange-rate',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('Rate service unavailable'); return r.json(); });
+      var rate=Number(data.usdNgn);
       if(!Number.isFinite(rate)||rate<=0) throw new Error('No valid exchange rate returned');
       usdNgnRate=rate; usdNgnUpdated=data.updatedAt||(data.timestamp?new Date(data.timestamp*1000).toISOString():new Date().toISOString());
-      localStorage.setItem('dagbo_usd_ngn_rate',JSON.stringify({rate:rate,updatedAt:usdNgnUpdated}));
+      try{localStorage.setItem('dagbo_usd_ngn_rate',JSON.stringify({rate:rate,updatedAt:usdNgnUpdated}));}catch(_){}
       renderFxStatus('Live rate');
       updateProfileUI();
     } catch(err) {
@@ -360,7 +562,79 @@
   }
   document.getElementById('refreshFxRate').addEventListener('click',refreshFxRate);
 
-    document.getElementById('tgSound').addEventListener('change', function(e){ state.sound = e.target.checked; save(); });
+  if ('speechSynthesis' in window && typeof window.speechSynthesis.getVoices === 'function') {
+    window.speechSynthesis.getVoices();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = function(){ window.speechSynthesis.getVoices(); };
+    }
+  }
+
+  document.getElementById('tgSound').addEventListener('change', function(e){
+    state.sound = e.target.checked;
+    save();
+    if (state.sound && window.DagboAppControl && window.DagboAppControl.playSignalSound) {
+      window.DagboAppControl.playSignalSound('test', { force: true });
+    }
+  });
+
+  var btnTestSound = document.getElementById('btnTestSound');
+  if (btnTestSound) {
+    btnTestSound.addEventListener('click', function(){
+      if (window.DagboAppControl && window.DagboAppControl.playSignalSound) {
+        window.DagboAppControl.playSignalSound('strong', { force: true });
+      }
+    });
+  }
+
+  function renderAutoScanCreditNote(data) {
+    var el = document.getElementById('autoScanCreditNote');
+    if (!el) return;
+    if (data && data.creditGuard) {
+      var freeCalls = Number(data.creditGuard.freeFeedCalls || 0);
+      var paidCalls = Number(data.creditGuard.paidCreditsUsedToday || 0);
+      var activeTxt = state.autoScanEnabled === false ? 'Paused' : ('Active · every ' + (state.autoScanIntervalSec || 45) + 's');
+      el.textContent = activeTxt + ' · ' + freeCalls + ' free checks · ' + paidCalls + ' API credits used today';
+    } else {
+      el.textContent = state.autoScanEnabled === false
+        ? 'Paused · toggle on to scan signal for signal using 0 API credits'
+        : ('Zero-credit public feeds · every ' + (state.autoScanIntervalSec || 45) + 's · 0 API credits used');
+    }
+  }
+
+  var tgAutoScanSettings = document.getElementById('tgAutoScanSettings');
+  if (tgAutoScanSettings) {
+    tgAutoScanSettings.addEventListener('change', function(e) {
+      state.autoScanEnabled = !!e.target.checked;
+      save();
+      renderAutoScanCreditNote();
+    });
+  }
+
+  var tgAutoSaveTrades = document.getElementById('tgAutoSaveTrades');
+  if (tgAutoSaveTrades) {
+    tgAutoSaveTrades.addEventListener('change', function(e) {
+      state.autoSaveTrades = !!e.target.checked;
+      save();
+    });
+  }
+
+  var selAutoScanPace = document.getElementById('selAutoScanPace');
+  if (selAutoScanPace) {
+    selAutoScanPace.addEventListener('change', function(e) {
+      state.autoScanIntervalSec = Math.max(20, Math.min(300, Number(e.target.value) || 45));
+      save();
+      renderAutoScanCreditNote();
+    });
+  }
+
+  window.addEventListener('dagbo:auto-scan', function(ev) {
+    renderAutoScanCreditNote(ev && ev.detail);
+  });
+  (window.DagboResilience && window.DagboResilience.fetchJson
+    ? window.DagboResilience.fetchJson('/api/auto-scan', { timeoutMs: 10000 })
+    : fetch('/api/auto-scan', { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }))
+    .then(function(d) { if (d) renderAutoScanCreditNote(d); })
+    .catch(function() { renderAutoScanCreditNote(); });
 
   document.getElementById('tgDark').addEventListener('change', function(e){
     state.theme = e.target.checked ? 'dark' : 'light';
@@ -374,14 +648,23 @@
   document.getElementById('rngDumPitch').addEventListener('input',function(e){state.dumVoicePitch=Number(e.target.value);document.getElementById('dumPitchLabel').textContent=state.dumVoicePitch.toFixed(2);save();});
   document.getElementById('tgDumAutoRead').addEventListener('change',function(e){state.autoRead=e.target.checked;save();});
   document.getElementById('btnPreviewDumVoice').addEventListener('click',function(){
-    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('Voice playback is not supported by this browser.');return;}
-    var u=new SpeechSynthesisUtterance('Hello, I am DUM, your DAGBO SIGNAL assistant. This is a preview of my selected voice.');
+    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){showUiNotice('Voice playback is not supported by this browser.','warn');return;}
+    var langMap = { en: 'en-NG', pidgin: 'en-NG', yo: 'yo-NG', ig: 'ig-NG', ha: 'ha-NG' };
+    var u=new SpeechSynthesisUtterance(state.language === 'pidgin'
+      ? 'How far! I be DUM, your DAGBO SIGNAL assistant. Na so my voice go sound.'
+      : 'Hello, I am DUM, your DAGBO SIGNAL assistant. This is a preview of my selected voice.');
     var mode=state.dumVoice||'standard', voices=window.speechSynthesis.getVoices()||[];
-    var wanted=mode==='female'?/female|woman|samantha|victoria|zira|aria/i:mode==='male'?/male|man|daniel|david|george/i:/natural|premium|enhanced/i;
-    var chosen=voices.find(function(v){return wanted.test(v.name+' '+v.lang)&&/^en/i.test(v.lang);});
+    var wanted=mode==='female'?/female|woman|samantha|victoria|zira|aria|susan|karen/i:mode==='male'?/male|man|daniel|david|george|james|mark/i:mode==='pidgin'?/nigeria|nigerian|en-ng/i:/natural|premium|enhanced/i;
+    var chosen=voices.find(function(v){return wanted.test(v.name+' '+v.lang)&&/^en/i.test(v.lang);}) || voices.find(function(v){return /^en/i.test(v.lang);});
     if(chosen)u.voice=chosen;
-    u.lang='en-NG';u.rate=Number(state.dumVoiceSpeed)||1;u.pitch=Number(state.dumVoicePitch)||1;
-    window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+    u.lang=langMap[state.language || 'en'] || 'en-NG';
+    var baseRate = mode === 'calm' ? 0.90 : 1.0;
+    var basePitch = mode === 'female' ? 1.15 : mode === 'male' ? 0.85 : mode === 'robot' ? 0.70 : 1.0;
+    var customSpeed = Number(state.dumVoiceSpeed);
+    var customPitch = Number(state.dumVoicePitch);
+    u.rate = Number.isFinite(customSpeed) && customSpeed !== 1 ? customSpeed : baseRate;
+    u.pitch = Number.isFinite(customPitch) && customPitch !== 1 ? customPitch : basePitch;
+    try { window.speechSynthesis.cancel();window.speechSynthesis.speak(u); } catch(_) { showUiNotice('Could not start voice preview on this device.','warn'); }
   });
   document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[state.dumFontSize]||'Medium · 16 px'); save(); });
   document.getElementById('txtDumMemory').addEventListener('change', function(e){ state.dumMemory=e.target.value.slice(0,1800); save(); });
@@ -389,7 +672,7 @@
   document.getElementById('selLang').addEventListener('change', function(e){
     state.language = e.target.value;
     save();
-    alert('Language set to: ' + ({en:'English',pidgin:'Pidgin',yo:'Yoruba',ig:'Igbo',ha:'Hausa'}[state.language] || 'English'));
+    showUiNotice('Language set to: ' + ({en:'English',pidgin:'Pidgin',yo:'Yoruba',ig:'Igbo',ha:'Hausa'}[state.language] || 'English'), 'ok');
   });
   
   function refreshPushUI() {
@@ -403,10 +686,11 @@
     window.DagboPWA.getStatus().then(function(result) {
       toggle.checked = !!result.enabled;
       state.notify = !!result.enabled;
-      localStorage.setItem(KEY, JSON.stringify(state));
+      if (window.DagboResilience && window.DagboResilience.safeStorage) window.DagboResilience.safeStorage.setJson(KEY, state);
+      else try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(_) {}
       document.getElementById('testPushRow').style.display = result.enabled ? 'flex' : 'none';
       status.textContent = result.message;
-    });
+    }).catch(function() {});
   }
 
   document.getElementById('tgNotify').addEventListener('change', function(e) {
@@ -416,21 +700,23 @@
       if (!window.DagboPWA) {
         toggle.checked = false;
         toggle.disabled = false;
-        alert("Notification module is not ready. Refresh and try again.");
+        showUiNotice("Notification module is not ready. Refresh and try again.", "warn");
         return;
       }
-      window.DagboPWA.enableNotifications().then(function(res) {
+      window.DagboPWA.enableNotifications().then(function() {
         state.notify = true;
         save();
         document.getElementById("notificationStatus").textContent = "This device is registered for push notifications.";
         document.getElementById("testPushRow").style.display = "flex";
+        showUiNotice("Push notifications enabled.", "ok");
       }).catch(function(err) {
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(err, "Could not enable notifications.") : (err.message || "Could not enable notifications.");
         state.notify = false;
         toggle.checked = false;
         save();
-        document.getElementById("notificationStatus").textContent = err.message || "Could not enable notifications.";
+        document.getElementById("notificationStatus").textContent = msg;
         document.getElementById("testPushRow").style.display = "none";
-        alert(err.message || "Could not enable notifications.");
+        showUiNotice(msg, "err");
       }).finally(function() { toggle.disabled = false; });
     } else {
       if (!window.DagboPWA) {
@@ -442,9 +728,11 @@
         save();
         document.getElementById("notificationStatus").textContent = "Notifications are disabled on this device.";
         document.getElementById("testPushRow").style.display = "none";
+        showUiNotice("Notifications disabled on this device.", "info");
       }).catch(function(err) {
         toggle.checked = true;
-        alert(err.message || "Could not disable notifications.");
+        var msg = window.DagboResilience ? window.DagboResilience.friendlyError(err, "Could not disable notifications.") : (err.message || "Could not disable notifications.");
+        showUiNotice(msg, "err");
       }).finally(function() { toggle.disabled = false; });
     }
   });
@@ -452,15 +740,16 @@
   document.getElementById('btnTestPush').addEventListener('click', function() {
     var btn = this;
     if (!window.DagboPWA || !state.notify) {
-      alert("Enable push notifications first.");
+      showUiNotice("Enable push notifications first.", "warn");
       return;
     }
     btn.disabled = true;
     btn.textContent = "Sending...";
     window.DagboPWA.sendTest().then(function() {
-      alert("The push service accepted the test. Check your notification shade. If it does not appear, check Android app notification permission and battery restrictions.");
+      showUiNotice("Test alert sent. Check your notification shade.", "ok", 4500);
     }).catch(function(err) {
-      alert(err.message || "Test notification failed.");
+      var msg = window.DagboResilience ? window.DagboResilience.friendlyError(err, "Test notification failed.") : (err.message || "Test notification failed.");
+      showUiNotice(msg, "err");
     }).finally(function() {
       btn.disabled = false;
       btn.textContent = "Send Test";
@@ -468,14 +757,369 @@
   });
 
   window.toggleAllPairs = function() { state.pairs = (state.pairs.length === ALL_PAIRS.length) ? [] : ALL_PAIRS.slice(); save(); };
-  window.saveSettings = function() { save(); localStorage.setItem(KEY_SAVED, JSON.stringify(state)); alert('Settings Saved! Hello ' + (state.name || 'Trader')); };
-  window.resetSettings = function() { var raw = localStorage.getItem(KEY_SAVED); if (raw) { state = JSON.parse(raw); save(); alert('Reverted to last saved.'); } else { alert('No saved settings found.'); } };
-  window.clearAllData = function() { if (confirm("Are you sure? This will delete your Journal and all Settings.")) { localStorage.clear(); location.reload(); } };
+  window.saveSettings = function() {
+    save();
+    try { localStorage.setItem(KEY_SAVED, JSON.stringify(state)); } catch (_) {}
+    showUiNotice('Settings saved! Hello ' + (state.name || 'Trader'), 'ok');
+  };
+  window.resetSettings = function() {
+    try {
+      var raw = localStorage.getItem(KEY_SAVED);
+      if (raw) { state = JSON.parse(raw); save(); showUiNotice('Reverted to last saved settings.', 'ok'); }
+      else { showUiNotice('No saved settings backup found yet.', 'warn'); }
+    } catch (_) {
+      showUiNotice('Could not restore saved settings.', 'err');
+    }
+  };
+  window.clearAllData = function() {
+    var ask = (window.DagboResilience && typeof window.DagboResilience.confirm === 'function')
+      ? window.DagboResilience.confirm("Are you sure? This will delete your Journal and all Settings on this device.", { title: "Clear Local App Data", confirmText: "Delete Data", danger: true })
+      : Promise.resolve(false);
+    ask.then(function(confirmed) {
+      if (!confirmed) return;
+      try { localStorage.clear(); } catch (_) {}
+      try { sessionStorage.clear(); } catch (_) {}
+      location.reload();
+    });
+  };
+
+  function renderCloudSyncUI(st) {
+    var pill = document.getElementById('cloudStatusPill');
+    var summary = document.getElementById('cloudAccountSummary');
+    var meta = document.getElementById('cloudSyncMeta');
+    var btnIn = document.getElementById('btnCloudSignIn');
+    var btnSync = document.getElementById('btnCloudSyncNow');
+    var btnOut = document.getElementById('btnCloudSignOut');
+    if (!pill || !summary || !btnIn || !btnSync || !btnOut) return;
+
+    var info = st || (window.DagboCloud ? window.DagboCloud.getState() : { ready: false, signedIn: false });
+    if (info.signedIn && info.user) {
+      pill.textContent = info.syncing ? 'Syncing…' : 'Cloud Synced';
+      pill.className = 'dg-pill ' + (info.syncing ? 'dg-pill--wait' : 'dg-pill--buy');
+      summary.textContent = 'Signed in as ' + (info.user.displayName ? info.user.displayName + ' (' + (info.user.email || '') + ')' : (info.user.email || 'Google Account')) + '. Settings, journal trades, price alerts, drawings & chat history sync automatically.';
+      btnIn.style.display = 'none';
+      btnSync.style.display = 'inline-flex';
+      btnOut.style.display = 'inline-flex';
+      btnSync.disabled = !!info.syncing;
+      btnSync.textContent = info.syncing ? 'Syncing…' : '↻ Sync Now';
+    } else {
+      pill.textContent = 'Local Only';
+      pill.className = 'dg-pill dg-pill--wait';
+      summary.textContent = 'Sign in with Google to sync settings, journal trades, custom price alerts, chart drawings, and DUM chat history across your devices. Local storage remains active offline.';
+      btnIn.style.display = 'inline-flex';
+      btnSync.style.display = 'none';
+      btnOut.style.display = 'none';
+    }
+    if (meta) {
+      var parts = [];
+      if (info.lastSyncAt) parts.push('Last synced: ' + new Date(info.lastSyncAt).toLocaleString());
+      var errTxt = info.lastErrorDisplay || (info.lastError ? (window.DagboResilience ? window.DagboResilience.friendlyError(info.lastError) : info.lastError) : '');
+      if (errTxt) parts.push('Note: ' + errTxt);
+      meta.textContent = parts.join(' · ');
+    }
+  }
+
+  var btnCloudIn = document.getElementById('btnCloudSignIn');
+  if (btnCloudIn) {
+    btnCloudIn.addEventListener('click', function() {
+      if (!window.DagboCloud) return;
+      btnCloudIn.disabled = true;
+      btnCloudIn.textContent = 'Signing in…';
+      window.DagboCloud.signInWithGoogle().then(function(st) {
+        load();
+        updateProfileUI();
+        renderCloudSyncUI(st);
+        showUiNotice('Signed in and cloud synced.', 'ok');
+      }).catch(function(err) {
+        var friendly = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Google sign-in could not be completed.') : (err && err.message ? err.message : 'Try again.');
+        var meta = document.getElementById('cloudSyncMeta');
+        if (meta) meta.textContent = friendly;
+        showUiNotice(friendly, 'warn');
+      }).finally(function() {
+        btnCloudIn.disabled = false;
+        btnCloudIn.textContent = 'Continue with Google';
+      });
+    });
+  }
+
+  var btnCloudSyncNow = document.getElementById('btnCloudSyncNow');
+  if (btnCloudSyncNow) {
+    btnCloudSyncNow.addEventListener('click', function() {
+      if (!window.DagboCloud) return;
+      window.DagboCloud.syncAll().then(function(st) {
+        load();
+        updateProfileUI();
+        renderCloudSyncUI(st);
+        showUiNotice('Cloud sync complete.', 'ok');
+      }).catch(function(err) {
+        var friendly = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Cloud sync failed. Local data is safe.') : (err && err.message ? err.message : 'Try again.');
+        var meta = document.getElementById('cloudSyncMeta');
+        if (meta) meta.textContent = friendly;
+        showUiNotice(friendly, 'warn');
+      });
+    });
+  }
+
+  var btnCloudOut = document.getElementById('btnCloudSignOut');
+  if (btnCloudOut) {
+    btnCloudOut.addEventListener('click', function() {
+      if (!window.DagboCloud) return;
+      window.DagboCloud.signOut().then(function() {
+        renderCloudSyncUI();
+        showUiNotice('Signed out. Local device data preserved.', 'info');
+      }).catch(function() {});
+    });
+  }
+
+  window.addEventListener('dagbo:cloud-sync', function(ev) {
+    var detail = ev && ev.detail;
+    if (detail && !detail.syncing && detail.lastSyncAt) {
+      load();
+      updateProfileUI();
+    }
+    renderCloudSyncUI(detail);
+  });
+
+  var SHARE_APP_URL = 'https://ais-pre-3z35piol7safmlfpdkma45-1035267885215.europe-west2.run.app';
+  var shareShortUrlEl = document.getElementById('shareShortUrl');
+  if (shareShortUrlEl) shareShortUrlEl.textContent = SHARE_APP_URL;
+  var shareShortHelpEl = document.getElementById('shareShortHelp');
+  if (shareShortHelpEl) {
+    shareShortHelpEl.textContent = 'Public shared link ready to share with your brother.';
+  }
+  var btnCopyShare = document.getElementById('btnCopyShareLink');
+  if (btnCopyShare) {
+    btnCopyShare.addEventListener('click', function() {
+      var copier = (window.DagboResilience && window.DagboResilience.copyText)
+        ? window.DagboResilience.copyText(SHARE_APP_URL)
+        : (navigator.clipboard ? navigator.clipboard.writeText(SHARE_APP_URL).then(function(){ return true; }).catch(function(){ return false; }) : Promise.resolve(false));
+      copier.then(function(ok) {
+        if (ok) {
+          btnCopyShare.textContent = '✓ Copied Short Link';
+          showUiNotice('Shared link copied!', 'ok');
+          setTimeout(function() { btnCopyShare.textContent = 'Copy Short Link'; }, 1800);
+        } else {
+          showUiNotice('Select and copy the link above manually.', 'warn');
+        }
+      });
+    });
+  }
+  var btnNativeShare = document.getElementById('btnNativeShareLink');
+  if (btnNativeShare) {
+    btnNativeShare.addEventListener('click', function() {
+      var shareText = 'Check out DAGBO SIGNAL — Live Forex, Gold, Crypto & DUM AI workspace: ' + SHARE_APP_URL;
+      if (navigator.share) {
+        navigator.share({ title: 'DAGBO SIGNAL', text: 'Live Signals, Charts, Journal & DUM AI', url: SHARE_APP_URL }).catch(function() {});
+      } else {
+        var waCfg = window.DagboAppControl && window.DagboAppControl.getConnectedWhatsAppConfig
+          ? window.DagboAppControl.getConnectedWhatsAppConfig()
+          : { enabled: false, digits: '' };
+        window.location.href = 'https://wa.me/' + (waCfg.enabled && waCfg.digits ? waCfg.digits : '') + '?text=' + encodeURIComponent(shareText);
+      }
+    });
+  }
+
+  // ── WhatsApp Connection Controls ──────────────────────────────────────────
+  function renderWhatsAppUI(serverInfo) {
+    var pill = document.getElementById('waStatusPill');
+    var summary = document.getElementById('waSummaryText');
+    var phoneEl = document.getElementById('inWaPhone');
+    var tgEnabled = document.getElementById('tgWaEnabled');
+    var tgSignals = document.getElementById('tgWaSignals');
+    var tgAlerts = document.getElementById('tgWaAlerts');
+    var tgNews = document.getElementById('tgWaNews');
+    var btnDisconnect = document.getElementById('btnWaDisconnect');
+    var helpEl = document.getElementById('waProviderHelp');
+    if (!pill || !phoneEl) return;
+
+    if (!phoneEl.value && state.whatsappPhone) phoneEl.value = state.whatsappPhone;
+    if (tgEnabled) tgEnabled.checked = state.whatsappEnabled !== false;
+    if (tgSignals) tgSignals.checked = state.whatsappSignalAlerts !== false;
+    if (tgAlerts) tgAlerts.checked = state.whatsappPriceAlerts !== false;
+    if (tgNews) tgNews.checked = state.whatsappNewsAlerts !== false;
+
+    var sub = serverInfo && serverInfo.subscriber;
+    var providers = serverInfo && serverInfo.providers;
+    var hasLocalPhone = Boolean(state.whatsappPhone && state.whatsappEnabled !== false);
+    var autoReady = Boolean((sub && sub.automatedReady) || (providers && providers.anyServerProvider && hasLocalPhone));
+
+    if (autoReady && (hasLocalPhone || (sub && sub.connected))) {
+      pill.className = 'dg-pill dg-pill--buy';
+      pill.textContent = 'AUTO CONNECTED';
+      summary.textContent = 'WhatsApp connected (' + ((sub && sub.phoneMasked) || state.whatsappPhone) + ') — automated signals, price alerts, and TP/SL updates are active.';
+    } else if (hasLocalPhone || (sub && sub.connected)) {
+      pill.className = 'dg-pill dg-pill--open';
+      pill.textContent = 'DIRECT WA READY';
+      summary.textContent = 'Saved (' + ((sub && sub.phoneMasked) || state.whatsappPhone) + ') for 1-tap WhatsApp chat. Add a free CallMeBot key below or server Meta/Twilio keys for background auto-send.';
+    } else {
+      pill.className = 'dg-pill dg-pill--wait';
+      pill.textContent = 'NOT CONNECTED';
+      summary.textContent = 'Connect your WhatsApp number so confirmed signals, TP/SL price alerts, and high-impact news deliver straight to your WhatsApp chat.';
+    }
+
+    if (btnDisconnect) {
+      btnDisconnect.style.display = (state.whatsappPhone || (sub && sub.connected)) ? 'inline-flex' : 'none';
+    }
+    if (helpEl && providers) {
+      var list = Array.isArray(providers.activeProviders) ? providers.activeProviders : [];
+      if (list.length) {
+        helpEl.textContent = 'Server WhatsApp gateways active: ' + list.join(', ') + '. Automated background delivery is ready as soon as you connect your number.';
+      } else if (sub && sub.hasPersonalKey) {
+        helpEl.textContent = 'Personal CallMeBot gateway key is saved securely on the server. Leave the key box empty to keep using your saved key.';
+      }
+    }
+  }
+
+  function refreshWhatsAppStatus() {
+    var ctrl = window.DagboAppControl;
+    var devId = ctrl && ctrl.getDeviceId ? ctrl.getDeviceId() : '';
+    renderWhatsAppUI(null);
+    if (!devId) return;
+    (window.DagboResilience && window.DagboResilience.fetchJson
+      ? window.DagboResilience.fetchJson('/api/whatsapp?deviceId=' + encodeURIComponent(devId), { timeoutMs: 10000 })
+      : fetch('/api/whatsapp?deviceId=' + encodeURIComponent(devId), { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }))
+      .then(function(d) { if (d && d.success) renderWhatsAppUI(d); })
+      .catch(function() {});
+  }
+
+  var btnWaConnect = document.getElementById('btnWaConnect');
+  if (btnWaConnect) {
+    btnWaConnect.addEventListener('click', function() {
+      var ctrl = window.DagboAppControl;
+      var statusEl = document.getElementById('waActionStatus');
+      var phoneEl = document.getElementById('inWaPhone');
+      var keyEl = document.getElementById('inWaCallMeBotKey');
+      if (!ctrl || !ctrl.syncWhatsAppConnection) return;
+
+      btnWaConnect.disabled = true;
+      btnWaConnect.textContent = 'Connecting…';
+      ctrl.syncWhatsAppConnection({
+        phone: phoneEl ? phoneEl.value : '',
+        enabled: document.getElementById('tgWaEnabled').checked,
+        signals: document.getElementById('tgWaSignals').checked,
+        alerts: document.getElementById('tgWaAlerts').checked,
+        news: document.getElementById('tgWaNews').checked,
+        callmebotApiKey: keyEl ? keyEl.value : ''
+      }).then(function(res) {
+        load();
+        if (keyEl) keyEl.value = '';
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-green-ink)';
+          statusEl.textContent = '✓ ' + (res.message || 'WhatsApp connected.');
+        }
+        renderWhatsAppUI(res);
+      }).catch(function(err) {
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-red-ink)';
+          statusEl.textContent = (err && err.message) || 'Could not connect WhatsApp.';
+        }
+      }).finally(function() {
+        btnWaConnect.disabled = false;
+        btnWaConnect.textContent = 'Connect WhatsApp';
+      });
+    });
+  }
+
+  var btnWaTest = document.getElementById('btnWaTest');
+  if (btnWaTest) {
+    btnWaTest.addEventListener('click', function() {
+      var ctrl = window.DagboAppControl;
+      var statusEl = document.getElementById('waActionStatus');
+      var phoneEl = document.getElementById('inWaPhone');
+      if (!ctrl || !ctrl.sendTestWhatsApp) return;
+
+      btnWaTest.disabled = true;
+      btnWaTest.textContent = 'Sending…';
+      var prep = (phoneEl && phoneEl.value.trim())
+        ? ctrl.syncWhatsAppConnection({
+            phone: phoneEl.value,
+            enabled: document.getElementById('tgWaEnabled').checked,
+            signals: document.getElementById('tgWaSignals').checked,
+            alerts: document.getElementById('tgWaAlerts').checked,
+            news: document.getElementById('tgWaNews').checked,
+            callmebotApiKey: document.getElementById('inWaCallMeBotKey').value
+          }).then(function() {
+            load();
+            document.getElementById('inWaCallMeBotKey').value = '';
+          })
+        : Promise.resolve();
+
+      prep.then(function() {
+        return ctrl.sendTestWhatsApp();
+      }).then(function(res) {
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-green-ink)';
+          statusEl.textContent = '✓ ' + (res.message || 'Test message sent to your WhatsApp.');
+        }
+        refreshWhatsAppStatus();
+      }).catch(function(err) {
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-amber-ink)';
+          statusEl.textContent = (err && err.message) || 'Automated test unavailable yet.';
+        }
+        if (err && err.fallbackWaMeUrl) {
+          window.location.href = err.fallbackWaMeUrl;
+        }
+      }).finally(function() {
+        btnWaTest.disabled = false;
+        btnWaTest.textContent = 'Send Test';
+      });
+    });
+  }
+
+  var btnWaOpenChat = document.getElementById('btnWaOpenChat');
+  if (btnWaOpenChat) {
+    btnWaOpenChat.addEventListener('click', function() {
+      var ctrl = window.DagboAppControl;
+      var phoneRaw = document.getElementById('inWaPhone').value || state.whatsappPhone || '';
+      var norm = ctrl && ctrl.normalizeWhatsAppPhone ? ctrl.normalizeWhatsAppPhone(phoneRaw) : '';
+      var statusEl = document.getElementById('waActionStatus');
+      if (!norm) {
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-red-ink)';
+          statusEl.textContent = 'Enter a valid WhatsApp number with country code first (e.g. +2348012345678).';
+        }
+        return;
+      }
+      var msg = '◈ DAGBO SIGNAL Connected! Live App: ' + SHARE_APP_URL;
+      window.location.href = 'https://wa.me/' + norm.slice(1) + '?text=' + encodeURIComponent(msg);
+    });
+  }
+
+  var btnWaDisconnect = document.getElementById('btnWaDisconnect');
+  if (btnWaDisconnect) {
+    btnWaDisconnect.addEventListener('click', function() {
+      var ctrl = window.DagboAppControl;
+      var statusEl = document.getElementById('waActionStatus');
+      if (!ctrl || !ctrl.disconnectWhatsApp) return;
+      ctrl.disconnectWhatsApp().then(function() {
+        load();
+        document.getElementById('inWaPhone').value = '';
+        document.getElementById('inWaCallMeBotKey').value = '';
+        renderWhatsAppUI(null);
+        if (statusEl) {
+          statusEl.style.color = 'var(--dg-text-2)';
+          statusEl.textContent = 'WhatsApp disconnected from this device.';
+        }
+      });
+    });
+  }
 
   load();
   updateProfileUI();
+  renderCloudSyncUI();
   refreshFxRate();
   refreshPushUI();
+  refreshWhatsAppStatus();
+
+  if (window.DagboResilience && typeof window.DagboResilience.onAppResume === 'function') {
+    window.DagboResilience.onAppResume(function() {
+      refreshFxRate();
+      refreshPushUI();
+      refreshWhatsAppStatus();
+      renderCloudSyncUI();
+    }, { minIntervalMs: 15000 });
+  }
 
 })();
 </script>

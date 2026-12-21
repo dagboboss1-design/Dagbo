@@ -2,54 +2,314 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080d15">
-<title>BOSS1 Trading Academy · DAGBO SIGNAL</title>
+<meta name="theme-color" content="#000000">
+<title>BOSS1 Trading Bot &amp; Academy · DAGBO SIGNAL</title>
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="dagbo.css">
+<script src="dagbo-resilience.js"></script>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 <style>
 body{background:var(--dg-bg);color:var(--dg-text)}
-.edu{max-width:900px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 110px}
-.edu-hero,.edu-panel,.lesson{background:var(--dg-card);border:1px solid var(--dg-line);border-radius:13px}
-.edu-hero{padding:20px;margin:14px 0}.edu-kicker{font-size:10px;letter-spacing:1.6px;font-weight:850;color:var(--dg-text-2)}
-.edu h1{font-size:29px;line-height:1.1;margin:9px 0}.edu h2{font-size:18px;margin:0 0 8px}.edu h3{font-size:14px;margin:0}
+.edu{max-width:900px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 110px}
+.edu-hero,.edu-panel,.lesson{background:var(--dg-card);border:1px solid var(--dg-line);border-radius:12px}
+.edu-hero{padding:20px;margin:14px 0}.edu-kicker{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--dg-green)}
+.edu h1{font-size:28px;line-height:1.1;margin:9px 0}.edu h2{font-size:18px;margin:0 0 8px}.edu h3{font-size:14px;margin:0}
 .edu-muted{font-size:13px;line-height:1.6;color:var(--dg-text-2)}
 .edu-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.edu-stat{padding:11px;border:1px solid var(--dg-line);border-radius:9px}.edu-stat b{font-size:20px;display:block}.edu-stat span{font-size:10px;color:var(--dg-text-2)}
-.edu-search{width:100%;box-sizing:border-box;background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:9px;color:var(--dg-text);padding:13px;font:inherit;margin:10px 0}
-.edu-tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 9px;scrollbar-width:none}.edu-tabs button{white-space:nowrap;border:1px solid var(--dg-line);border-radius:20px;background:var(--dg-card);color:var(--dg-text-2);padding:8px 12px;font-size:11px;font-weight:800}.edu-tabs button.active{background:var(--dg-text);color:var(--dg-bg);border-color:var(--dg-text)}
-.edu-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.edu-link{display:inline-block;text-decoration:none;color:var(--dg-text);border:1px solid var(--dg-line);border-radius:8px;padding:10px 12px;font-size:12px;font-weight:750}
-.edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lesson{padding:13px;min-width:0}.lesson .meta{font-size:9px;letter-spacing:.8px;color:var(--dg-text-2);font-weight:850}.lesson h3{margin:7px 0;font-size:14px}.lesson p{font-size:12px;line-height:1.5;color:var(--dg-text-2);margin:0 0 10px}.lesson details{border-top:1px solid var(--dg-line);padding-top:9px}.lesson summary{font-size:11px;font-weight:850;cursor:pointer}.lesson .detail{font-size:12px;line-height:1.55;color:var(--dg-text-2);padding-top:9px}.lesson .detail b{color:var(--dg-text)}.lesson .detail p{margin:6px 0}.edu-callout{border-left:3px solid var(--dg-text-2);padding:10px 12px;background:var(--dg-inset);border-radius:0 8px 8px 0;margin:12px 0;font-size:12px;line-height:1.55}
-.chart-demo{background:#0c1420;border-radius:9px;padding:9px;margin:12px 0}.chart-demo svg{width:100%;height:auto;display:block}.chart-caption{color:#aab6c7;font-size:10px;margin-top:5px}
+.edu-stat{padding:11px;border:1px solid var(--dg-line);border-radius:12px;background:var(--dg-inset)}.edu-stat b{font-family:var(--dg-mono);font-size:20px;display:block;color:var(--dg-green)}.edu-stat span{font-size:10px;color:var(--dg-text-2)}
+.edu-search{width:100%;box-sizing:border-box;background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:12px;color:var(--dg-text);padding:13px;font:inherit;margin:10px 0}
+.edu-tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 9px;scrollbar-width:none}.edu-tabs button{white-space:nowrap;border:1px solid var(--dg-line);border-radius:999px;background:var(--dg-card);color:var(--dg-text-2);padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer}.edu-tabs button.active{background:var(--dg-green);color:#000000;border-color:var(--dg-green);font-weight:700}
+.edu-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.edu-link{display:inline-block;text-decoration:none;color:var(--dg-text);background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600}
+.edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lesson{padding:14px;min-width:0}.lesson .meta{font-size:10px;letter-spacing:.08em;color:var(--dg-green);font-weight:700}.lesson h3{margin:7px 0;font-size:14px}.lesson p{font-size:12px;line-height:1.5;color:var(--dg-text-2);margin:0 0 10px}.lesson details{border-top:1px solid var(--dg-line);padding-top:9px}.lesson summary{font-size:11px;font-weight:700;cursor:pointer}.lesson .detail{font-size:12px;line-height:1.55;color:var(--dg-text-2);padding-top:9px}.lesson .detail b{color:var(--dg-text)}.lesson .detail p{margin:6px 0}.edu-callout{border-left:3px solid var(--dg-green);padding:10px 12px;background:var(--dg-inset);border-radius:0 12px 12px 0;margin:12px 0;font-size:12px;line-height:1.55}
+.chart-demo{background:#060606;border:1px solid var(--dg-line);border-radius:12px;padding:10px;margin:12px 0}.chart-demo svg{width:100%;height:auto;display:block}.chart-caption{color:#AAAAAA;font-size:10px;margin-top:5px}
 .edu-empty{display:none;padding:20px;text-align:center;color:var(--dg-text-2);font-size:13px}
 .howto{padding:14px;margin:14px 0}.howto-intro{font-size:13px;line-height:1.6;color:var(--dg-text-2)}
-.howto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-.howto-step{border:1px solid var(--dg-line);border-radius:10px;padding:12px;min-width:0;background:var(--dg-card)}
-.howto-step .step-no{font-size:10px;letter-spacing:1px;font-weight:900;color:var(--dg-text-2)}
+.howto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.howto-step{border:1px solid var(--dg-line);border-radius:12px;padding:12px;min-width:0;background:var(--dg-inset)}
+.howto-step .step-no{font-size:10px;letter-spacing:.08em;font-weight:700;color:var(--dg-green)}
 .howto-step h3{font-size:14px;margin:6px 0}.howto-step p{font-size:12px;line-height:1.55;color:var(--dg-text-2);margin:6px 0}
-.howto-step a{display:inline-block;margin-top:5px;color:var(--dg-text);font-size:11px;font-weight:850;text-decoration:none;border:1px solid var(--dg-line);border-radius:7px;padding:8px 10px}
-.howto-flow{padding:12px;border-radius:9px;background:var(--dg-inset);margin:9px 0;font-size:12px;line-height:1.6}
+.howto-step a{display:inline-block;margin-top:5px;color:var(--dg-text);font-size:11px;font-weight:700;text-decoration:none;border:1px solid var(--dg-line);border-radius:12px;padding:8px 10px;background:var(--dg-card)}
+.howto-flow{padding:12px;border-radius:12px;background:var(--dg-inset);border:1px solid var(--dg-line);margin:9px 0;font-size:12px;line-height:1.6}
 @media(max-width:430px){.howto-grid{grid-template-columns:1fr}}
 
-
-.quiz-wrap{padding:14px;margin:14px 0}.quiz-card{border:1px solid var(--dg-line);border-radius:10px;padding:12px;margin:10px 0;background:var(--dg-card)}
-.quiz-q{font-size:13px;font-weight:850;line-height:1.45;margin:0 0 9px}.quiz-options{display:grid;gap:7px}
-.quiz-option{width:100%;text-align:left;border:1px solid var(--dg-line);border-radius:8px;background:var(--dg-inset);color:var(--dg-text);padding:10px;font:inherit;font-size:12px;cursor:pointer}
-.quiz-option:disabled{opacity:1;cursor:default}.quiz-option.correct{border-color:#28a879;background:rgba(40,168,121,.12)}.quiz-option.wrong{border-color:#d36a6a;background:rgba(211,106,106,.12)}
-.quiz-feedback{display:none;font-size:12px;line-height:1.55;color:var(--dg-text-2);margin:9px 0 0}.quiz-score{font-size:12px;font-weight:850;margin:8px 0;color:var(--dg-text)}
+.quiz-wrap{padding:14px;margin:14px 0}.quiz-card{border:1px solid var(--dg-line);border-radius:12px;padding:12px;margin:10px 0;background:var(--dg-inset)}
+.quiz-q{font-size:13px;font-weight:700;line-height:1.45;margin:0 0 9px}.quiz-options{display:grid;gap:7px}
+.quiz-option{width:100%;text-align:left;border:1px solid var(--dg-line);border-radius:12px;background:var(--dg-card);color:var(--dg-text);padding:10px;font:inherit;font-size:12px;cursor:pointer}
+.quiz-option:disabled{opacity:1;cursor:default}.quiz-option.correct{border-color:#00FF88;background:rgba(0,255,136,.12)}.quiz-option.wrong{border-color:#FF4444;background:rgba(255,68,68,.12)}
+.quiz-feedback{display:none;font-size:12px;line-height:1.55;color:var(--dg-text-2);margin:9px 0 0}.quiz-score{font-size:12px;font-weight:700;margin:8px 0;color:var(--dg-text)}
 .edu-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-.edu-visual{background:#0c1420;border:1px solid #263448;border-radius:10px;padding:10px;min-width:0}
-.edu-visual h3{color:#e7eef8;font-size:12px;margin:0 0 5px}.edu-visual p{color:#aab6c7;font-size:10px;line-height:1.5;margin:5px 0 0}
+.edu-visual{background:#060606;border:1px solid var(--dg-line);border-radius:12px;padding:10px;min-width:0}
+.edu-visual h3{color:#FFFFFF;font-size:12px;margin:0 0 5px}.edu-visual p{color:#AAAAAA;font-size:10px;line-height:1.5;margin:5px 0 0}
 .edu-visual svg{width:100%;height:auto;display:block}
 @media(max-width:430px){.edu-visual-grid{grid-template-columns:1fr}}
 
 @media(max-width:430px){.edu-grid{grid-template-columns:1fr}.edu h1{font-size:26px}}
+@media(pointer:coarse){.edu-search,.dbot-input,.dbot-select{font-size:16px}}
+
+/* BOSS1 Visual Trading Bot (Deriv DBot-inspired workspace) */
+.edu.is-bot-wide{max-width:1180px}
+.dbot-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px;background:var(--dg-inset);border:1px solid var(--dg-line);border-radius:10px;margin:14px 0 16px}
+.dbot-tab{flex:none;white-space:nowrap;border:0;border-radius:7px;background:transparent;color:var(--dg-text-2);padding:9px 15px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:40px;transition:background .15s ease,color .15s ease}
+.dbot-tab:hover{color:var(--dg-text)}
+.dbot-tab.is-active{background:var(--dg-card);color:var(--dg-text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.dbot-tab:focus-visible,.dbot-btn:focus-visible,.dbot-tpl:focus-visible,.dbot-input:focus-visible,.dbot-select:focus-visible{outline:2px solid var(--dg-green);outline-offset:2px}
+.dbot-pane{display:none}.dbot-pane.is-active{display:block}
+.dbot-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--dg-card);border:1px solid var(--dg-line);border-radius:12px;margin-bottom:14px}
+.dbot-toolbar-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dbot-title{font-size:16px;font-weight:700;margin:0;color:var(--dg-text)}
+.dbot-sub{font-size:12px;color:var(--dg-text-2);font-variant-numeric:tabular-nums}
+.dbot-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dbot-btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--dg-line);background:var(--dg-inset);color:var(--dg-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .12s ease,opacity .15s ease,background .15s ease}
+.dbot-btn:active{transform:scale(.98)}
+.dbot-btn--run{background:#16a34a;border-color:#16a34a;color:#ffffff}
+.dbot-btn--run:hover{background:#15803d}
+.dbot-btn--stop{background:#dc2626;border-color:#dc2626;color:#ffffff}
+.dbot-btn--stop:hover{background:#b91c1c}
+.dbot-btn--ghost{background:transparent;color:var(--dg-text-2)}
+.dbot-btn--ghost:hover{color:var(--dg-text);background:var(--dg-inset)}
+.dbot-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:14px;align-items:start}
+@media(max-width:920px){.dbot-layout{grid-template-columns:1fr}}
+.dbot-canvas{position:relative;padding:18px;border-radius:12px;border:1px solid var(--dg-line);background-color:var(--dg-card);background-image:radial-gradient(rgba(148,163,184,.22) 1px,transparent 1px);background-size:18px 18px}
+.dbot-tpl-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.dbot-tpl{white-space:nowrap;min-height:36px;padding:6px 12px;border-radius:7px;border:1px solid var(--dg-line);background:var(--dg-inset);color:var(--dg-text-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.dbot-tpl:hover{color:var(--dg-text)}
+.dbot-tpl.is-active{border-color:var(--dg-green);color:var(--dg-text)}
+.dbot-stack{display:flex;flex-direction:column;gap:0;max-width:640px}
+.dbot-block{position:relative;border-radius:10px;border:1px solid var(--dg-line);background:var(--dg-bg);overflow:hidden}
+.dbot-block-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;font-size:13px;font-weight:700;color:#ffffff}
+.dbot-block-head small{font-size:11px;font-weight:500;opacity:.9}
+.dbot-block--params .dbot-block-head{background:#1d4ed8}
+.dbot-block--entry .dbot-block-head{background:#0f766e}
+.dbot-block--risk .dbot-block-head{background:#b45309}
+.dbot-block-body{padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.dbot-block-body{grid-template-columns:1fr}}
+.dbot-connector{display:flex;justify-content:flex-start;padding-left:28px;height:16px;position:relative}
+.dbot-connector::before{content:'';width:2px;height:100%;background:var(--dg-line);display:block}
+.dbot-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dbot-field--wide{grid-column:1 / -1}
+.dbot-field label{font-size:12px;color:var(--dg-text-2);font-weight:600}
+.dbot-input,.dbot-select{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border-radius:7px;border:1px solid var(--dg-line);background:var(--dg-inset);color:var(--dg-text);font:inherit;font-size:13px;font-variant-numeric:tabular-nums}
+.dbot-check{display:flex;align-items:center;gap:8px;min-height:40px;font-size:12px;color:var(--dg-text-2);cursor:pointer}
+.dbot-check input{width:18px;height:18px;accent-color:#16a34a;cursor:pointer}
+.dbot-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.dbot-panel{background:var(--dg-card);border:1px solid var(--dg-line);border-radius:12px;padding:16px;min-width:0}
+.dbot-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.dbot-kpi{padding:10px 12px;border-radius:8px;background:var(--dg-inset);border:1px solid var(--dg-line)}
+.dbot-kpi span{display:block;font-size:11px;color:var(--dg-text-2)}
+.dbot-kpi strong{display:block;font-family:var(--dg-mono);font-size:19px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--dg-text)}
+.dbot-kpi strong.is-pos{color:#16a34a}
+.dbot-kpi strong.is-neg{color:#dc2626}
+.dbot-spark-wrap{margin-top:12px;padding:10px;border-radius:8px;background:var(--dg-inset);border:1px solid var(--dg-line)}
+.dbot-spark-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--dg-text-2);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.dbot-spark-wrap svg{width:100%;height:78px;display:block}
+.dbot-side-tabs{display:flex;gap:4px;background:var(--dg-inset);border-radius:8px;padding:3px;margin-bottom:10px}
+.dbot-side-tab{flex:1;min-height:36px;border:0;border-radius:6px;background:transparent;color:var(--dg-text-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.dbot-side-tab.is-active{background:var(--dg-card);color:var(--dg-text)}
+.dbot-table-wrap{overflow-x:auto;max-height:310px;overflow-y:auto}
+.dbot-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.dbot-table th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--dg-line);color:var(--dg-text-2);font-weight:600;white-space:nowrap;position:sticky;top:0;background:var(--dg-card)}
+.dbot-table th.num,.dbot-table td.num{text-align:right;font-family:var(--dg-mono)}
+.dbot-table td{padding:8px 6px;border-bottom:1px solid var(--dg-line);color:var(--dg-text);white-space:nowrap}
+.dbot-table tr.is-win td.res{color:#16a34a;font-weight:700}
+.dbot-table tr.is-loss td.res{color:#dc2626;font-weight:700}
+.dbot-empty{padding:22px 10px;text-align:center;color:var(--dg-text-2);font-size:12px;line-height:1.5}
+.dbot-log{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-family:var(--dg-mono);font-size:11px;line-height:1.45}
+.dbot-log-row{padding:7px 9px;border-radius:6px;background:var(--dg-inset);color:var(--dg-text-2)}
+.dbot-log-row b{color:var(--dg-text)}
+.dbot-note{font-size:12px;color:var(--dg-text-2);line-height:1.5;margin:10px 0 0}
+.dbot-preset-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--dg-line)}
+.dbot-preset-status{font-size:12px;color:var(--dg-text-2)}
+@media(prefers-reduced-motion:reduce){.dbot-btn,.dbot-tab{transition:none}}
 </style>
 </head>
 <body>
-<main class="edu">
- <div class="dg-top"><div class="dg-brand">◈ DAGBO SIGNAL</div><div class="dg-badge">BOSS1 ACADEMY</div></div>
+<main class="edu is-bot-wide" id="bossMain">
+ <div class="dg-top"><div class="dg-brand">◈ DAGBO SIGNAL</div><div class="dg-badge">BOSS1 BOT</div></div>
+
+ <nav class="dbot-tabs" role="tablist" aria-label="BOSS1 workspace sections">
+  <button type="button" class="dbot-tab is-active" role="tab" aria-selected="true" data-boss-tab="bot">Bot Builder</button>
+  <button type="button" class="dbot-tab" role="tab" aria-selected="false" data-boss-tab="academy">Trading Academy</button>
+ </nav>
+
+ <section class="dbot-pane is-active" id="bossBotPane" aria-label="BOSS1 visual trading bot builder">
+  <div class="dbot-toolbar">
+   <div class="dbot-toolbar-left">
+    <h1 class="dbot-title">BOSS1 Strategy Bot</h1>
+    <div class="dbot-sub" id="dbotStatusLine">Idle · Practice simulator (no broker orders placed)</div>
+   </div>
+   <div class="dbot-actions">
+    <button type="button" class="dbot-btn dbot-btn--run" id="dbotRunBtn">Run Bot</button>
+    <button type="button" class="dbot-btn dbot-btn--stop" id="dbotStopBtn" style="display:none">Stop Bot</button>
+    <button type="button" class="dbot-btn" id="dbotStepBtn">Run 1 Trade</button>
+    <button type="button" class="dbot-btn dbot-btn--ghost" id="dbotResetBtn">Reset</button>
+   </div>
+  </div>
+
+  <div class="dbot-layout">
+   <div class="dbot-canvas">
+    <div class="dbot-tpl-row" aria-label="Quick bot strategy templates">
+     <button type="button" class="dbot-tpl is-active" data-tpl="trend">Trend Follower</button>
+     <button type="button" class="dbot-tpl" data-tpl="scalp">Scalp Momentum</button>
+     <button type="button" class="dbot-tpl" data-tpl="confluence">Signal Mirror</button>
+     <button type="button" class="dbot-tpl" data-tpl="safe">Conservative Risk</button>
+    </div>
+
+    <div class="dbot-stack">
+     <article class="dbot-block dbot-block--params">
+      <div class="dbot-block-head"><span>1. Trade Parameters</span><small>Market &amp; Stake</small></div>
+      <div class="dbot-block-body">
+       <div class="dbot-field">
+        <label for="botPair">Market / Asset</label>
+        <select id="botPair" class="dbot-select">
+         <option value="EURUSD">EURUSD · Forex</option>
+         <option value="XAUUSD">XAUUSD · Gold</option>
+         <option value="GBPUSD">GBPUSD · Forex</option>
+         <option value="USDJPY">USDJPY · Forex</option>
+         <option value="BTCUSD">BTCUSD · Crypto</option>
+         <option value="US30">US30 · Index</option>
+        </select>
+       </div>
+       <div class="dbot-field">
+        <label for="botTf">Timeframe</label>
+        <select id="botTf" class="dbot-select">
+         <option value="5m">5m · Fast</option>
+         <option value="15m" selected>15m · Standard</option>
+         <option value="1h">1h · Intraday</option>
+         <option value="4h">4h · Swing</option>
+        </select>
+       </div>
+       <div class="dbot-field">
+        <label for="botContract">Contract / Direction</label>
+        <select id="botContract" class="dbot-select">
+         <option value="BOTH">Rise / Fall (BUY &amp; SELL)</option>
+         <option value="BUY">Rise only (BUY)</option>
+         <option value="SELL">Fall only (SELL)</option>
+        </select>
+       </div>
+       <div class="dbot-field">
+        <label for="botStake">Stake per trade ($)</label>
+        <input id="botStake" class="dbot-input" type="number" min="1" max="10000" step="1" value="10">
+       </div>
+      </div>
+     </article>
+
+     <div class="dbot-connector" aria-hidden="true"></div>
+
+     <article class="dbot-block dbot-block--entry">
+      <div class="dbot-block-head"><span>2. Entry Conditions</span><small>When to open</small></div>
+      <div class="dbot-block-body">
+       <div class="dbot-field dbot-field--wide">
+        <label for="botRule">Trigger Rule</label>
+        <select id="botRule" class="dbot-select">
+         <option value="ema_cross">EMA 20 / 50 Trend Crossover</option>
+         <option value="rsi_reversion">RSI Overbought / Oversold Rejection</option>
+         <option value="bos_break">Break of Structure (BOS) Momentum</option>
+         <option value="live_signal">Mirror Latest Live Signal Confluence</option>
+        </select>
+       </div>
+       <div class="dbot-field">
+        <label for="botReward">Reward-to-Risk (TP)</label>
+        <select id="botReward" class="dbot-select">
+         <option value="1.5">1 : 1.5</option>
+         <option value="2" selected>1 : 2.0</option>
+         <option value="2.5">1 : 2.5</option>
+         <option value="3">1 : 3.0</option>
+        </select>
+       </div>
+       <div class="dbot-field">
+        <label for="botPace">Cycle speed</label>
+        <select id="botPace" class="dbot-select">
+         <option value="1800">Fast (1.8s)</option>
+         <option value="3200" selected>Normal (3.2s)</option>
+         <option value="5500">Calm (5.5s)</option>
+        </select>
+       </div>
+      </div>
+     </article>
+
+     <div class="dbot-connector" aria-hidden="true"></div>
+
+     <article class="dbot-block dbot-block--risk">
+      <div class="dbot-block-head"><span>3. Risk &amp; Stop Rules</span><small>Protect balance</small></div>
+      <div class="dbot-block-body">
+       <div class="dbot-field">
+        <label for="botTargetProfit">Take Profit Target ($)</label>
+        <input id="botTargetProfit" class="dbot-input" type="number" min="1" max="100000" step="1" value="50">
+       </div>
+       <div class="dbot-field">
+        <label for="botMaxLoss">Max Loss Stop ($)</label>
+        <input id="botMaxLoss" class="dbot-input" type="number" min="1" max="100000" step="1" value="30">
+       </div>
+       <div class="dbot-field">
+        <label for="botMaxTrades">Max trades per run</label>
+        <input id="botMaxTrades" class="dbot-input" type="number" min="1" max="50" step="1" value="10">
+       </div>
+       <div class="dbot-field">
+        <label for="botSizing">Stake progression</label>
+        <select id="botSizing" class="dbot-select">
+         <option value="fixed" selected>Fixed stake (safest)</option>
+         <option value="step">1.35x recovery cap (max 2 steps)</option>
+        </select>
+       </div>
+       <div class="dbot-field dbot-field--wide">
+        <label class="dbot-check"><input type="checkbox" id="botSaveJournal"> <span>Also save bot trades into Trading Journal when running</span></label>
+       </div>
+      </div>
+     </article>
+    </div>
+
+    <div class="dbot-preset-bar">
+     <button type="button" class="dbot-btn" id="dbotSavePresetBtn">Save Configuration</button>
+     <button type="button" class="dbot-btn dbot-btn--ghost" id="dbotLoadPresetBtn">Reload Saved</button>
+     <span class="dbot-preset-status" id="dbotPresetStatus" aria-live="polite"></span>
+    </div>
+    <p class="dbot-note">Educational strategy simulator styled like a visual trading bot workspace. Uses live quotes from DAGBO when available for price reference and simulated fills when markets are closed. No real broker orders are placed.</p>
+   </div>
+
+   <aside class="dbot-side" aria-label="Bot summary, transactions, and activity log">
+    <section class="dbot-panel">
+     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <h2 style="margin:0;font-size:15px">Session Summary</h2>
+      <span class="dbot-sub" id="dbotQuoteRef">Market ref: —</span>
+     </div>
+     <div class="dbot-kpi-grid">
+      <div class="dbot-kpi"><span>Total Profit / Loss</span><strong id="kpiPnl">$0.00</strong></div>
+      <div class="dbot-kpi"><span>Win Rate</span><strong id="kpiWinRate">—</strong></div>
+      <div class="dbot-kpi"><span>Trades (W / L)</span><strong id="kpiCounts">0 (0 / 0)</strong></div>
+      <div class="dbot-kpi"><span>Current Stake</span><strong id="kpiStake">$10.00</strong></div>
+     </div>
+     <div class="dbot-spark-wrap">
+      <div class="dbot-spark-meta"><span>Equity Curve</span><span id="dbotCurveRange">$0.00</span></div>
+      <svg id="dbotSparkline" viewBox="0 0 320 78" preserveAspectRatio="none" role="img" aria-label="Simulated bot equity curve">
+       <line x1="0" y1="39" x2="320" y2="39" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="4 4"/>
+       <polyline id="dbotSparkPath" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="0,39 320,39"/>
+      </svg>
+     </div>
+    </section>
+
+    <section class="dbot-panel">
+     <div class="dbot-side-tabs" role="tablist" aria-label="Bot output view">
+      <button type="button" class="dbot-side-tab is-active" data-side-tab="tx">Transactions</button>
+      <button type="button" class="dbot-side-tab" data-side-tab="log">Activity Log</button>
+     </div>
+     <div id="dbotTxWrap" class="dbot-table-wrap">
+      <table class="dbot-table" aria-label="Bot trade transactions">
+       <thead><tr><th>Pair</th><th>Dir</th><th class="num">Entry</th><th class="num">Exit</th><th class="num">P/L</th><th>Result</th></tr></thead>
+       <tbody id="dbotTxBody"></tbody>
+      </table>
+      <div class="dbot-empty" id="dbotTxEmpty">No trades run yet. Pick a template or configure your blocks, then press Run Bot.</div>
+     </div>
+     <div id="dbotLogWrap" class="dbot-log" style="display:none" aria-live="polite">
+      <div class="dbot-empty" id="dbotLogEmpty">Activity messages appear here while the bot evaluates entries and risk rules.</div>
+     </div>
+    </section>
+   </aside>
+  </div>
+ </section>
+
+ <div class="dbot-pane" id="bossAcademyPane">
  <section class="edu-hero">
   <div class="edu-kicker">LEARN · PRACTISE · BUILD DISCIPLINE</div>
-  <h1>Trading Education Centre</h1>
+  <h2 style="font-size:28px;line-height:1.1;margin:9px 0">Trading Education Centre</h2>
   <p class="edu-muted">A practical trading library for beginners and developing traders. Learn price action, chart patterns, candlesticks, ICT, SMC, indicators, risk management and different trading styles. Every setup needs confirmation; no pattern or strategy guarantees profit.</p>
   <div class="edu-stats"><div class="edu-stat"><b id="lessonCount">45+</b><span>LESSONS & TOPICS</span></div><div class="edu-stat"><b>6</b><span>LEARNING TRACKS</span></div><div class="edu-stat"><b>1</b><span>RULE: MANAGE RISK</span></div></div>
   <div class="edu-tools"><a class="edu-link" href="chart.html">Open Trading Chart ↗</a><a class="edu-link" href="signals.html">View Signals ↗</a><a class="edu-link" href="market-heatmap.html">Market Heatmap ↗</a><a class="edu-link" href="journal.html">Trading Journal ↗</a></div>
@@ -180,6 +440,7 @@ body{background:var(--dg-bg);color:var(--dg-text)}
   <p class="edu-muted"><b>Order block vs FVG:</b> an order block is a price zone identified from a candle/sequence before displacement; a fair value gap is a three-candle imbalance. They are different tools and neither guarantees a reaction.</p>
  </section>
  <p class="edu-muted" style="text-align:center">Education only. Trading leveraged products can cause losses. Practise on demo, verify broker contract specifications and never risk money you cannot afford to lose.</p>
+ </div>
 </main>
 <script>
 (function(){
@@ -263,6 +524,360 @@ quiz.addEventListener('click',function(e){var btn=e.target.closest('.quiz-option
 document.getElementById('quizReset').addEventListener('click',function(){quiz.querySelectorAll('.quiz-option').forEach(function(btn){btn.disabled=false;btn.classList.remove('correct','wrong')});quiz.querySelectorAll('.quiz-feedback').forEach(function(p){p.style.display='none'});updateQuizScore()});
 
 tabs.addEventListener('click',function(e){var b=e.target.closest('button[data-cat]');if(!b)return;active=b.dataset.cat;tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b)});render()});search.addEventListener('input',render);document.getElementById('lessonCount').textContent=lessons.length;render();
+})();
+</script>
+<script src="dagbo-app-control.js" defer></script>
+<script>
+(function(){
+'use strict';
+var BOT_CFG_KEY='dagbo_boss1_bot_cfg';
+var BOT_RUN_KEY='dagbo_boss1_bot_runs';
+var TEMPLATES={
+  trend:{pair:'EURUSD',tf:'15m',contract:'BOTH',stake:10,rule:'ema_cross',reward:'2',pace:'3200',targetProfit:50,maxLoss:30,maxTrades:10,sizing:'fixed'},
+  scalp:{pair:'XAUUSD',tf:'5m',contract:'BOTH',stake:15,rule:'rsi_reversion',reward:'1.5',pace:'1800',targetProfit:45,maxLoss:30,maxTrades:15,sizing:'fixed'},
+  confluence:{pair:'GBPUSD',tf:'15m',contract:'BOTH',stake:10,rule:'live_signal',reward:'2',pace:'3200',targetProfit:60,maxLoss:30,maxTrades:12,sizing:'fixed'},
+  safe:{pair:'USDJPY',tf:'1h',contract:'BOTH',stake:5,rule:'bos_break',reward:'2.5',pace:'3200',targetProfit:25,maxLoss:15,maxTrades:8,sizing:'fixed'}
+};
+var BASE_PRICE={EURUSD:1.0842,XAUUSD:2648.5,GBPUSD:1.2684,USDJPY:153.42,BTCUSD:96420,US30:43850};
+var DP={EURUSD:5,XAUUSD:2,GBPUSD:5,USDJPY:3,BTCUSD:1,US30:1};
+var STEP_PCT={EURUSD:0.0014,XAUUSD:0.0028,GBPUSD:0.0016,USDJPY:0.0018,BTCUSD:0.0065,US30:0.0032};
+var RULE_WIN_RATE={ema_cross:0.56,rsi_reversion:0.53,bos_break:0.55,live_signal:0.58};
+
+var mainEl=document.getElementById('bossMain');
+var tabBtns=document.querySelectorAll('[data-boss-tab]');
+var botPane=document.getElementById('bossBotPane');
+var academyPane=document.getElementById('bossAcademyPane');
+tabBtns.forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var target=btn.getAttribute('data-boss-tab');
+    tabBtns.forEach(function(b){var on=b===btn;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on));});
+    botPane.classList.toggle('is-active',target==='bot');
+    academyPane.classList.toggle('is-active',target==='academy');
+    mainEl.classList.toggle('is-bot-wide',target==='bot');
+  });
+});
+
+var sideTabs=document.querySelectorAll('[data-side-tab]');
+var txWrap=document.getElementById('dbotTxWrap');
+var logWrap=document.getElementById('dbotLogWrap');
+sideTabs.forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var t=btn.getAttribute('data-side-tab');
+    sideTabs.forEach(function(b){b.classList.toggle('is-active',b===btn);});
+    txWrap.style.display=t==='tx'?'block':'none';
+    logWrap.style.display=t==='log'?'flex':'none';
+  });
+});
+
+var el={
+  pair:document.getElementById('botPair'),
+  tf:document.getElementById('botTf'),
+  contract:document.getElementById('botContract'),
+  stake:document.getElementById('botStake'),
+  rule:document.getElementById('botRule'),
+  reward:document.getElementById('botReward'),
+  pace:document.getElementById('botPace'),
+  targetProfit:document.getElementById('botTargetProfit'),
+  maxLoss:document.getElementById('botMaxLoss'),
+  maxTrades:document.getElementById('botMaxTrades'),
+  sizing:document.getElementById('botSizing'),
+  saveJournal:document.getElementById('botSaveJournal'),
+  runBtn:document.getElementById('dbotRunBtn'),
+  stopBtn:document.getElementById('dbotStopBtn'),
+  stepBtn:document.getElementById('dbotStepBtn'),
+  resetBtn:document.getElementById('dbotResetBtn'),
+  savePresetBtn:document.getElementById('dbotSavePresetBtn'),
+  loadPresetBtn:document.getElementById('dbotLoadPresetBtn'),
+  presetStatus:document.getElementById('dbotPresetStatus'),
+  statusLine:document.getElementById('dbotStatusLine'),
+  quoteRef:document.getElementById('dbotQuoteRef'),
+  kpiPnl:document.getElementById('kpiPnl'),
+  kpiWinRate:document.getElementById('kpiWinRate'),
+  kpiCounts:document.getElementById('kpiCounts'),
+  kpiStake:document.getElementById('kpiStake'),
+  curveRange:document.getElementById('dbotCurveRange'),
+  sparkPath:document.getElementById('dbotSparkPath'),
+  txBody:document.getElementById('dbotTxBody'),
+  txEmpty:document.getElementById('dbotTxEmpty'),
+  logEmpty:document.getElementById('dbotLogEmpty')
+};
+
+function safeText(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(n){var v=Number(n)||0;return (v<0?'-$':'$')+Math.abs(v).toFixed(2);}
+function readStore(k,fb){try{var r=localStorage.getItem(k);return r?JSON.parse(r):fb;}catch(e){return fb;}}
+function writeStore(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+var running=false,timer=null,lossStreak=0,inFlight=false,lastLiveQuote=null;
+var state={trades:[],pnl:0,wins:0,losses:0,equity:[0],logs:[]};
+
+function readCfg(){
+  return {
+    pair:el.pair.value,
+    tf:el.tf.value,
+    contract:el.contract.value,
+    stake:Math.max(1,Math.min(10000,Number(el.stake.value)||10)),
+    rule:el.rule.value,
+    reward:Math.max(1,Math.min(5,Number(el.reward.value)||2)),
+    pace:Math.max(1200,Math.min(10000,Number(el.pace.value)||3200)),
+    targetProfit:Math.max(1,Math.min(100000,Number(el.targetProfit.value)||50)),
+    maxLoss:Math.max(1,Math.min(100000,Number(el.maxLoss.value)||30)),
+    maxTrades:Math.max(1,Math.min(50,Math.round(Number(el.maxTrades.value)||10))),
+    sizing:el.sizing.value,
+    saveJournal:!!el.saveJournal.checked
+  };
+}
+
+function applyCfg(c){
+  if(!c||typeof c!=='object')return;
+  if(c.pair&&el.pair.querySelector('option[value="'+c.pair+'"]'))el.pair.value=c.pair;
+  if(c.tf&&el.tf.querySelector('option[value="'+c.tf+'"]'))el.tf.value=c.tf;
+  if(c.contract&&el.contract.querySelector('option[value="'+c.contract+'"]'))el.contract.value=c.contract;
+  if(c.stake!=null)el.stake.value=c.stake;
+  if(c.rule&&el.rule.querySelector('option[value="'+c.rule+'"]'))el.rule.value=c.rule;
+  if(c.reward!=null&&el.reward.querySelector('option[value="'+String(c.reward)+'"]'))el.reward.value=String(c.reward);
+  if(c.pace!=null&&el.pace.querySelector('option[value="'+String(c.pace)+'"]'))el.pace.value=String(c.pace);
+  if(c.targetProfit!=null)el.targetProfit.value=c.targetProfit;
+  if(c.maxLoss!=null)el.maxLoss.value=c.maxLoss;
+  if(c.maxTrades!=null)el.maxTrades.value=c.maxTrades;
+  if(c.sizing&&el.sizing.querySelector('option[value="'+c.sizing+'"]'))el.sizing.value=c.sizing;
+  if(typeof c.saveJournal==='boolean')el.saveJournal.checked=c.saveJournal;
+  renderSummary();
+}
+
+function nextStake(cfg){
+  if(cfg.sizing==='step'&&lossStreak>0){
+    return Number((cfg.stake*Math.pow(1.35,Math.min(lossStreak,2))).toFixed(2));
+  }
+  return cfg.stake;
+}
+
+function addLog(msg){
+  var stamp=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  state.logs.unshift({t:stamp,m:msg});
+  if(state.logs.length>40)state.logs=state.logs.slice(0,40);
+  renderLogs();
+}
+
+function renderLogs(){
+  if(!state.logs.length){
+    logWrap.innerHTML='';
+    logWrap.appendChild(el.logEmpty);
+    el.logEmpty.style.display='block';
+    return;
+  }
+  logWrap.innerHTML=state.logs.map(function(row){
+    return '<div class="dbot-log-row"><b>'+safeText(row.t)+'</b> '+safeText(row.m)+'</div>';
+  }).join('');
+}
+
+function renderSummary(){
+  var cfg=readCfg();
+  var total=state.wins+state.losses;
+  el.kpiPnl.textContent=(state.pnl>0?'+':'')+money(state.pnl);
+  el.kpiPnl.className=state.pnl>0?'is-pos':(state.pnl<0?'is-neg':'');
+  el.kpiWinRate.textContent=total?Math.round((state.wins/total)*100)+'%':'—';
+  el.kpiCounts.textContent=total+' ('+state.wins+' / '+state.losses+')';
+  el.kpiStake.textContent=money(nextStake(cfg));
+
+  var pts=state.equity.length>1?state.equity:[0,0];
+  var minV=Math.min.apply(null,pts),maxV=Math.max.apply(null,pts);
+  var span=Math.max(10,maxV-minV);
+  var pad=span*0.12;
+  var lo=minV-pad,hi=maxV+pad;
+  var coords=pts.map(function(val,i){
+    var x=pts.length===1?0:(i/(pts.length-1))*320;
+    var y=74-((val-lo)/(hi-lo))*70;
+    return x.toFixed(1)+','+Math.max(2,Math.min(76,y)).toFixed(1);
+  }).join(' ');
+  el.sparkPath.setAttribute('points',coords);
+  el.sparkPath.setAttribute('stroke',state.pnl<0?'#dc2626':'#16a34a');
+  el.curveRange.textContent='Peak '+money(Math.max(0,maxV))+' · Low '+money(Math.min(0,minV));
+
+  if(!state.trades.length){
+    el.txBody.innerHTML='';
+    el.txEmpty.style.display='block';
+  }else{
+    el.txEmpty.style.display='none';
+    el.txBody.innerHTML=state.trades.slice(0,40).map(function(t){
+      var cls=t.profit>=0?'is-win':'is-loss';
+      var dp=DP[t.pair]||4;
+      return '<tr class="'+cls+'"><td>'+safeText(t.pair)+'</td><td>'+safeText(t.dir)+'</td><td class="num">'+Number(t.entry).toFixed(dp)+'</td><td class="num">'+Number(t.exit).toFixed(dp)+'</td><td class="num">'+(t.profit>=0?'+':'')+money(t.profit)+'</td><td class="res">'+(t.profit>=0?'WIN':'LOSS')+'</td></tr>';
+    }).join('');
+  }
+}
+
+function persistState(){writeStore(BOT_RUN_KEY,state);}
+
+async function fetchRefPrice(pair){
+  var fallback=BASE_PRICE[pair]||1;
+  try{
+    var ctrl=window.DagboResilience;
+    var url='/api/market-data?pair='+encodeURIComponent(pair)+'&quote=1';
+    var data=ctrl&&typeof ctrl.fetchJson==='function'
+      ?await ctrl.fetchJson(url,{timeoutMs:6000})
+      :await fetch(url,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;});
+    if(data&&Number.isFinite(Number(data.price))&&Number(data.price)>0){
+      lastLiveQuote={pair:pair,price:Number(data.price),live:true};
+      el.quoteRef.textContent='Live ref: '+Number(data.price).toFixed(DP[pair]||4);
+      return Number(data.price);
+    }
+  }catch(_){}
+  var prev=(lastLiveQuote&&lastLiveQuote.pair===pair)?lastLiveQuote.price:fallback;
+  el.quoteRef.textContent='Simulated ref: '+prev.toFixed(DP[pair]||4);
+  return prev;
+}
+
+async function runSingleTrade(){
+  if(inFlight)return;
+  var cfg=readCfg();
+  if(state.trades.length>=cfg.maxTrades){stopBot('Reached max trades limit ('+cfg.maxTrades+').');return;}
+  if(state.pnl>=cfg.targetProfit){stopBot('Take Profit target reached ('+money(state.pnl)+').');return;}
+  if(state.pnl<=-cfg.maxLoss){stopBot('Max Loss stop reached ('+money(state.pnl)+').');return;}
+
+  inFlight=true;
+  try{
+    var ref=await fetchRefPrice(cfg.pair);
+    var dir=cfg.contract==='BOTH'?(Math.random()>=0.5?'BUY':'SELL'):cfg.contract;
+    if(cfg.rule==='live_signal'&&window.DagboAppControl&&typeof window.DagboAppControl.getCachedAutoScanState==='function'){
+      var cached=window.DagboAppControl.getCachedAutoScanState();
+      var snap=cached&&cached.latestByPair&&cached.latestByPair[cfg.pair];
+      if(snap&&(snap.direction==='BUY'||snap.direction==='SELL')){
+        dir=snap.direction;
+        if(cfg.contract!=='BOTH'&&dir!==cfg.contract){
+          addLog('Skipped '+cfg.pair+': live signal is '+dir+', rule allows '+cfg.contract+' only.');
+          return;
+        }
+      }
+    }
+
+    var dp=DP[cfg.pair]||4;
+    var stake=nextStake(cfg);
+    var movePct=(STEP_PCT[cfg.pair]||0.002)*(0.7+Math.random()*0.6);
+    var winProb=RULE_WIN_RATE[cfg.rule]||0.54;
+    var isWin=Math.random()<winProb;
+    var slDist=ref*movePct;
+    var tpDist=slDist*cfg.reward;
+    var sign=dir==='BUY'?1:-1;
+    var entry=Number(ref.toFixed(dp));
+    var sl=Number((entry-sign*slDist).toFixed(dp));
+    var tp=Number((entry+sign*tpDist).toFixed(dp));
+    var exit=isWin?tp:sl;
+    var profit=isWin?Number((stake*cfg.reward).toFixed(2)):-stake;
+
+    if(isWin){state.wins++;lossStreak=0;}else{state.losses++;lossStreak++;}
+    state.pnl=Number((state.pnl+profit).toFixed(2));
+    state.equity.push(state.pnl);
+    var row={id:'bot_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),pair:cfg.pair,tf:cfg.tf,dir:dir,entry:entry,exit:exit,sl:sl,tp1:tp,stake:stake,profit:profit,ts:new Date().toISOString()};
+    state.trades.unshift(row);
+    if(state.trades.length>100)state.trades=state.trades.slice(0,100);
+    lastLiveQuote={pair:cfg.pair,price:exit,live:false};
+
+    addLog((isWin?'WIN ':'LOSS ')+cfg.pair+' '+dir+' @ '+entry+' → '+exit+' ('+(profit>=0?'+':'')+money(profit)+')');
+    if(cfg.saveJournal&&window.DagboAppControl&&typeof window.DagboAppControl.oneTapLogToJournal==='function'){
+      try{
+        window.DagboAppControl.oneTapLogToJournal({
+          pair:cfg.pair,
+          timeframe:cfg.tf,
+          direction:dir,
+          entry:entry,
+          sl:sl,
+          tp1:tp,
+          strategy:'BOSS1 Bot ('+cfg.rule+')'
+        },{auto:false,sourceLabel:'BOSS1 Bot'});
+      }catch(_){}
+    }
+
+    persistState();
+    renderSummary();
+
+    if(state.pnl>=cfg.targetProfit){stopBot('Take Profit target reached ('+money(state.pnl)+').');}
+    else if(state.pnl<=-cfg.maxLoss){stopBot('Max Loss stop reached ('+money(state.pnl)+').');}
+    else if(state.trades.length>=cfg.maxTrades){stopBot('Reached max trades limit ('+cfg.maxTrades+').');}
+  }finally{
+    inFlight=false;
+  }
+}
+
+function startBot(){
+  if(running)return;
+  var cfg=readCfg();
+  writeStore(BOT_CFG_KEY,cfg);
+  running=true;
+  el.runBtn.style.display='none';
+  el.stopBtn.style.display='inline-flex';
+  el.statusLine.textContent='Running · '+cfg.pair+' ('+cfg.tf+') · Target '+money(cfg.targetProfit)+' / Stop -'+money(cfg.maxLoss);
+  addLog('Started bot on '+cfg.pair+' '+cfg.tf+' ('+cfg.rule+', stake '+money(cfg.stake)+').');
+  runSingleTrade();
+  timer=setInterval(function(){if(running)runSingleTrade();},cfg.pace);
+}
+
+function stopBot(reason){
+  running=false;
+  if(timer){clearInterval(timer);timer=null;}
+  el.runBtn.style.display='inline-flex';
+  el.stopBtn.style.display='none';
+  el.statusLine.textContent=(reason||'Stopped')+' · Practice simulator';
+  if(reason)addLog('Stopped: '+reason);
+}
+
+function resetBot(){
+  stopBot('Idle');
+  lossStreak=0;
+  state={trades:[],pnl:0,wins:0,losses:0,equity:[0],logs:[]};
+  persistState();
+  renderSummary();
+  renderLogs();
+  el.statusLine.textContent='Idle · Practice simulator (no broker orders placed)';
+}
+
+el.runBtn.addEventListener('click',startBot);
+el.stopBtn.addEventListener('click',function(){stopBot('Stopped by user');});
+el.stepBtn.addEventListener('click',function(){runSingleTrade();});
+el.resetBtn.addEventListener('click',resetBot);
+el.savePresetBtn.addEventListener('click',function(){
+  writeStore(BOT_CFG_KEY,readCfg());
+  el.presetStatus.textContent='Configuration saved on this device.';
+  setTimeout(function(){el.presetStatus.textContent='';},2800);
+});
+el.loadPresetBtn.addEventListener('click',function(){
+  var saved=readStore(BOT_CFG_KEY,null);
+  if(saved){applyCfg(saved);el.presetStatus.textContent='Saved configuration loaded.';}
+  else{el.presetStatus.textContent='No saved configuration yet.';}
+  setTimeout(function(){el.presetStatus.textContent='';},2800);
+});
+
+document.querySelectorAll('[data-tpl]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var tpl=TEMPLATES[btn.getAttribute('data-tpl')];
+    if(!tpl)return;
+    document.querySelectorAll('[data-tpl]').forEach(function(b){b.classList.toggle('is-active',b===btn);});
+    applyCfg(tpl);
+    addLog('Loaded template: '+btn.textContent+'.');
+  });
+});
+
+[el.pair,el.tf,el.contract,el.stake,el.rule,el.reward,el.pace,el.targetProfit,el.maxLoss,el.maxTrades,el.sizing].forEach(function(ctrl){
+  ctrl.addEventListener('change',renderSummary);
+});
+
+var savedCfg=readStore(BOT_CFG_KEY,null);
+if(savedCfg)applyCfg(savedCfg);
+var savedRun=readStore(BOT_RUN_KEY,null);
+if(savedRun&&Array.isArray(savedRun.trades)){
+  state={
+    trades:savedRun.trades.slice(0,100),
+    pnl:Number(savedRun.pnl)||0,
+    wins:Number(savedRun.wins)||0,
+    losses:Number(savedRun.losses)||0,
+    equity:Array.isArray(savedRun.equity)&&savedRun.equity.length?savedRun.equity:[0],
+    logs:Array.isArray(savedRun.logs)?savedRun.logs.slice(0,40):[]
+  };
+}
+renderSummary();
+renderLogs();
+fetchRefPrice(el.pair.value);
+
+window.addEventListener('pagehide',function(){if(timer){clearInterval(timer);timer=null;}});
 })();
 </script>
 <script src="navigation.js" defer></script>

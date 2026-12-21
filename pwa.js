@@ -1,8 +1,21 @@
 (function () {
   "use strict";
   var SW_URL = "./service-worker.js";
+  var DEVICE_ID_KEY = "dagbo_device_id";
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var registrationPromise = null;
+
+  function getDeviceId() {
+    try {
+      var id = localStorage.getItem(DEVICE_ID_KEY);
+      if (id && /^[a-zA-Z0-9_-]{8,64}$/.test(id)) return id;
+      id = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+      return id;
+    } catch (_) {
+      return "dev_fallback_" + Math.random().toString(36).slice(2, 10);
+    }
+  }
 
   function isStandalone() {
     return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
@@ -14,6 +27,31 @@
     return Notification.permission;
   }
 
+  function swReadyWithTimeout(ms) {
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker || !navigator.serviceWorker.ready) {
+      return Promise.reject(new Error("Service workers are not available in this browser context"));
+    }
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error("Push service took too long to initialize. Try reloading the page."));
+      }, ms || 8000);
+      Promise.resolve(navigator.serviceWorker.ready).then(function (reg) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(reg);
+      }).catch(function (err) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
   function registerSW() {
     if (!("serviceWorker" in navigator) || !navigator.serviceWorker ||
         typeof navigator.serviceWorker.register !== "function" || !navigator.serviceWorker.ready) {
@@ -21,15 +59,59 @@
     }
     if (!registrationPromise) {
       registrationPromise = navigator.serviceWorker.register(SW_URL).then(function () {
-        return navigator.serviceWorker.ready;
+        return swReadyWithTimeout(8000);
+      }).catch(function (err) {
+        registrationPromise = null;
+        throw err;
       });
     }
     return registrationPromise;
   }
 
+  function pwaFetchJson(url, opts, fallbackMsg) {
+    var reqOpts = Object.assign({ timeoutMs: 12000, cache: "no-store" }, opts || {});
+    if (window.DagboResilience && typeof window.DagboResilience.fetchJson === "function") {
+      return window.DagboResilience.fetchJson(url, Object.assign(reqOpts, { fallbackError: fallbackMsg }));
+    }
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, reqOpts.timeoutMs) : null;
+    if (controller) reqOpts.signal = controller.signal;
+    delete reqOpts.timeoutMs;
+    return fetch(url, reqOpts).then(function (res) {
+      return res.text().then(function (txt) {
+        var trimmed = (txt || "").trim();
+        if (trimmed.charAt(0) === "<" || /^<!doctype/i.test(trimmed)) {
+          throw new Error(fallbackMsg || "Notification service temporarily unavailable.");
+        }
+        var data = {};
+        if (trimmed) {
+          try { data = JSON.parse(trimmed); } catch (_) {
+            throw new Error(fallbackMsg || "Unexpected response from notification service.");
+          }
+        }
+        if (!res.ok) throw new Error((data && data.error) || fallbackMsg || "Request failed.");
+        return data;
+      });
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  function readSettingsPairs() {
+    try {
+      var settings = window.DagboResilience && window.DagboResilience.safeStorage
+        ? window.DagboResilience.safeStorage.getJson("dagbo_settings", {})
+        : JSON.parse(localStorage.getItem("dagbo_settings") || "{}");
+      return Array.isArray(settings && settings.pairs) ? settings.pairs : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   function urlBase64ToUint8Array(value) {
-    var padding = "=".repeat((4 - value.length % 4) % 4);
-    var raw = window.atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
+    var clean = String(value || "").trim().replace(/\s+/g, "");
+    var padding = "=".repeat((4 - clean.length % 4) % 4);
+    var raw = window.atob((clean + padding).replace(/-/g, "+").replace(/_/g, "/"));
     var result = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) result[i] = raw.charCodeAt(i);
     return result;
@@ -44,50 +126,56 @@
 
   function subscribePush() {
     if (!("PushManager" in window)) return Promise.reject(new Error("Push notifications are not supported by this browser"));
-    return fetch("/api/push?action=public-key", { cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) return res.json().then(function (d) { throw new Error(d.error || "Could not load push key"); });
-        return res.json();
-      })
+    return pwaFetchJson("/api/push?action=public-key", {}, "Could not load push key")
       .then(function (data) {
-        if (!data.publicKey) throw new Error("Push public key is missing on the server");
+        if (!data || !data.publicKey) throw new Error("Push public key is missing on the server");
         var applicationServerKey = urlBase64ToUint8Array(data.publicKey);
+        if (applicationServerKey.length !== 65 || applicationServerKey[0] !== 4) {
+          throw new Error("Server returned an invalid push key format (" + applicationServerKey.length + " bytes).");
+        }
         return registerSW().then(function (reg) {
           return reg.pushManager.getSubscription().then(function (existing) {
             if (existing && existing.options && existing.options.applicationServerKey &&
                 !sameBytes(existing.options.applicationServerKey, applicationServerKey)) {
-              return existing.unsubscribe().then(function (ok) {
-                if (!ok) throw new Error("Could not refresh the old push subscription. Please disable and enable notifications again.");
+              return existing.unsubscribe().catch(function () { return false; }).then(function () {
                 return null;
               });
             }
             return existing;
           }).then(function (existing) {
-            return existing || reg.pushManager.subscribe({
+            if (existing) return existing;
+            return reg.pushManager.subscribe({
               userVisibleOnly: true,
               applicationServerKey: applicationServerKey
+            }).catch(function (subErr) {
+              return reg.pushManager.getSubscription().then(function (stale) {
+                if (!stale) throw subErr;
+                return stale.unsubscribe().then(function () {
+                  return reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: applicationServerKey
+                  });
+                });
+              });
             });
           });
         });
       })
       .then(function (subscription) {
-        return fetch("/api/push?action=subscribe", {
+        return pwaFetchJson("/api/push?action=subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(subscription)
-        }).then(function (res) {
-          if (!res.ok) return res.json().then(function (d) { throw new Error(d.error || "Could not save subscription"); });
-          var settings = {};
-          try { settings = JSON.parse(localStorage.getItem("dagbo_settings") || "{}"); } catch (_) {}
-          var pairs = Array.isArray(settings.pairs) ? settings.pairs : [];
-          return fetch("/api/push?action=sync-pairs", {
+        }, "Could not save subscription").then(function () {
+          var pairs = readSettingsPairs();
+          return pwaFetchJson("/api/push?action=sync-pairs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ subscription: subscription, pairs: pairs })
-          }).then(function (syncResponse) {
-            if (!syncResponse.ok) return syncResponse.json().then(function (data) {
-              throw new Error(data.error || "Could not sync your enabled markets with scheduled scanning");
-            });
+          }, "Could not sync your enabled markets with scheduled scanning").then(function () {
+            if (window.DagboAppControl && typeof window.DagboAppControl.syncAlertsToBackend === "function") {
+              window.DagboAppControl.syncAlertsToBackend(subscription).catch(function () {});
+            }
             return subscription;
           });
         });
@@ -99,7 +187,7 @@
     if (state === "needs-install") return Promise.reject(new Error("Add DAGBO SIGNAL to your Home Screen first, then enable notifications."));
     if (state === "unsupported") return Promise.reject(new Error("This browser does not support notifications."));
     if (state === "denied") return Promise.reject(new Error("Notifications are blocked. Allow them in your browser settings."));
-    var permission = state === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+    var permission = state === "granted" ? Promise.resolve("granted") : Promise.resolve(Notification.requestPermission());
     return permission.then(function (result) {
       if (result !== "granted") throw new Error("Notification permission was not granted.");
       return subscribePush();
@@ -113,12 +201,11 @@
       return reg.pushManager.getSubscription();
     }).then(function (subscription) {
       if (!subscription) return { status: "disabled" };
-      return fetch("/api/push?action=unsubscribe", {
+      return pwaFetchJson("/api/push?action=unsubscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: subscription.endpoint })
-      }).then(function (res) {
-        if (!res.ok) throw new Error("Could not remove notification subscription from server");
+      }, "Could not remove notification subscription from server").then(function () {
         return subscription.unsubscribe();
       }).then(function () {
         return { status: "disabled" };
@@ -131,16 +218,11 @@
       return reg.pushManager.getSubscription();
     }).then(function (subscription) {
       if (!subscription) throw new Error("Enable notifications first.");
-      return fetch("/api/push?action=test", {
+      return pwaFetchJson("/api/push?action=test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(subscription)
-      });
-    }).then(function (res) {
-      return res.json().then(function (data) {
-        if (!res.ok) throw new Error(data.error || "Test notification failed");
-        return data;
-      });
+      }, "Test notification failed");
     });
   }
 
@@ -152,7 +234,8 @@
     return subscribePush().then(function () {
       return { enabled: true, permission: permission, message: "This device is registered for push notifications." };
     }).catch(function (error) {
-      return { enabled: false, permission: permission, message: error.message || "Push subscription could not be verified." };
+      var msg = window.DagboResilience ? window.DagboResilience.friendlyError(error, "Push subscription could not be verified.") : (error.message || "Push subscription could not be verified.");
+      return { enabled: false, permission: permission, message: msg };
     });
   }
 
@@ -161,27 +244,22 @@
       return reg.pushManager.getSubscription();
     }).then(function (subscription) {
       if (!subscription) return null;
-      var json = subscription.toJSON();
+      var json = typeof subscription.toJSON === "function" ? subscription.toJSON() : subscription;
       // Keep the server-side recipient registry fresh for scheduled news and signal alerts.
-      return fetch("/api/push?action=subscribe", {
+      return pwaFetchJson("/api/push?action=subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(json)
-      }).then(function (res) {
-        if (!res.ok) return res.json().then(function (data) {
-          throw new Error(data.error || "Could not register this device for scheduled alerts");
-        });
-        var settings = {};
-        try { settings = JSON.parse(localStorage.getItem("dagbo_settings") || "{}"); } catch (_) {}
-        var pairs = Array.isArray(settings.pairs) ? settings.pairs : [];
-        return fetch("/api/push?action=sync-pairs", {
+      }, "Could not register this device for scheduled alerts").then(function () {
+        var pairs = readSettingsPairs();
+        return pwaFetchJson("/api/push?action=sync-pairs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subscription: json, pairs: pairs })
-        }).then(function (syncResponse) {
-          if (!syncResponse.ok) return syncResponse.json().then(function (data) {
-            throw new Error(data.error || "Could not sync your enabled markets with scheduled scanning");
-          });
+        }, "Could not sync your enabled markets with scheduled scanning").then(function () {
+          if (window.DagboAppControl && typeof window.DagboAppControl.syncAlertsToBackend === "function") {
+            window.DagboAppControl.syncAlertsToBackend(json).catch(function () {});
+          }
           return json;
         });
       });
@@ -189,6 +267,7 @@
   }
 
   window.DagboPWA = {
+    getDeviceId: getDeviceId,
     getSubscription: getSubscription,
     getStatus: getStatus,
     enableNotifications: enableNotifications,
@@ -197,5 +276,5 @@
     notifState: notifState
   };
 
-  registerSW().catch(function (error) { console.error("DAGBO service worker:", error); });
+  registerSW().catch(function () {});
 })();
