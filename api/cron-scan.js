@@ -21,9 +21,9 @@ const SYMBOLS = {
   CADJPY: "CAD/JPY", CADCHF: "CAD/CHF", CHFJPY: "CHF/JPY",
   BTCUSD: "BTC/USD", BTC: "BTC/USD", ETHUSD: "ETH/USD", ETH: "ETH/USD"
 };
-const DEFAULT_PAIRS = ["XAUUSD","EURUSD","GBPUSD","BTCUSD"];
+const DEFAULT_PAIRS = ["XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCHF","BTCUSD","ETHUSD"];
 // Scan a bounded rotating batch on each scheduler run. Four concurrent pairs
-// cover a five-pair default watchlist within two cycles without flooding the provider.
+// rotate through the default watchlist over several cycles without flooding the provider.
 const MAX_PAIRS = 4;
 const MAX_HTF_PAIRS = 8;
 
