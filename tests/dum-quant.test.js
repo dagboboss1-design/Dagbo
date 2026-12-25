@@ -1,0 +1,25 @@
+"use strict";
+const assert=require('node:assert/strict');
+const quant=require('../lib/dum-quant');
+const start=Date.UTC(2026,0,1);
+const rows=Array.from({length:240},(_,i)=>{
+ const close=2000+i*0.7+Math.sin(i/4)*2;
+ return {datetime:new Date(start+i*1800000).toISOString().slice(0,19).replace('T',' '),open:close-0.4,high:close+1,low:close-1,close,volume:1000+i*3};
+});
+const candles=quant.normalizeCandles(rows);
+assert.equal(candles.length,240);
+assert.throws(()=>quant.normalizeCandles(rows.slice(0,30)),/80/);
+assert.throws(()=>quant.normalizeCandles([{datetime:'bad',open:1,high:2,low:0,close:1}]),/80/);
+const result=quant.analyze(rows,{pair:'XAUUSD',timeframe:'30',provider:'test'});
+assert.equal(result.pair,'XAUUSD');
+assert.ok(['BUY','SELL','NO TRADE'].includes(result.direction));
+assert.ok(result.score>=0&&result.score<=100);
+assert.equal(result.evidence.length,6);
+assert.ok(result.indicators.atr14>0);
+assert.ok(result.blockers.length>=0);
+if(result.direction==='NO TRADE')assert.equal(result.levels,null);
+const report=quant.backtest(rows);
+assert.ok(Number.isInteger(report.trades));
+assert.ok(report.winRate===null||(report.winRate>=0&&report.winRate<=100));
+assert.ok(report.limitations.length>=3);
+console.log('DUM Quant engine tests passed.');
