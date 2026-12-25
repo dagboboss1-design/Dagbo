@@ -16,3 +16,7 @@ jobs:
           node-version: 20
       - name: Run DUM Visual Setup tests
         run: node tests/dum-visual-setup.test.js
+      - name: Run DUM Quant tests
+        run: node tests/dum-quant.test.js
+      - name: Check DUM Quant JavaScript syntax
+        run: node --check public/dum-quant.js && node --check api/chart.js && node --check lib/dum-quant.js
