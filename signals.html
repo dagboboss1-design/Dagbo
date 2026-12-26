@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/dagbo-orbit.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/dagbo-orbit.svg">
-<link rel="stylesheet" href="dagbo.css?v=68">
+<link rel="stylesheet" href="dagbo.css?v=70">
 <script src="dagbo-resilience.js"></script>
 
 <script>
@@ -152,10 +152,14 @@
         <button type="button" data-view="levels" role="tab" aria-selected="false">Setup Zone</button>
         <button type="button" data-view="after" role="tab" aria-selected="false" id="setupAfterTab" hidden>Before &amp; After</button>
       </div>
-      <a id="setupOpenFullChart" class="dg-sig-btn dg-sig-btn--ghost" href="chart.html">Full Chart ↗</a>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <a id="setupShareWhatsApp" class="dg-sig-btn dg-sig-btn--primary" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden>Share WhatsApp</a>
+        <a id="setupOpenFullChart" class="dg-sig-btn dg-sig-btn--ghost" href="chart.html">Full Chart ↗</a>
+      </div>
     </div>
     <div class="dg-setup-chart-box" id="setupDetailChartBox"></div>
     <div id="setupDetailLevels" class="dg-copy-grid"></div>
+    <div id="setupDetailTopDown" class="dg-calc-box"></div>
     <div id="setupDetailThesis" class="dg-calc-box"></div>
     <div class="dg-calc-box" id="setupDetailCalc">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -206,8 +210,8 @@
   });
 })();
 </script>
-<script src="dagbo-app-control.js"></script>
-<script src="firebase-sync.js"></script>
+<script src="dagbo-app-control.js?v=76"></script>
+<script src="dagbo-topdown.js?v=70"></script>
 <script src="pwa.js" defer></script>
 <script src="strategy-profiles.js"></script>
 <script src="dagbo-confluence.js"></script>
@@ -332,7 +336,8 @@
           tp1:item.tp1,
           tp2:item.tp2,
           confidence:item.confidence,
-          candleTime:item.candleTime||null
+          candleTime:item.candleTime||null,
+          topDown:item.topDown||null
         });
       }
     });
@@ -999,9 +1004,22 @@
           (isSell && !(sl>entry && tp1<entry && tp2<tp1))) {
         return { pair: pair, error: 'Calculated trade levels failed price and risk validation. No executable signal issued.', errorStage: 'invalid-levels' };
       }
+      var topDownSnap=null;
+      if(window.DagboTopDown&&typeof window.DagboTopDown.fetchTopDown==='function'){
+        try{
+          var tdFull=await window.DagboTopDown.fetchTopDown(pair,{
+            fetchFn:function(u,opt){return fetchQueuedMarketData(u,Object.assign({},opt||{},{dagboTimeoutMs:12000}));},
+            m15Values:String(tf)==='15'?data.values:null,
+            livePrice:entry
+          });
+          topDownSnap=tdFull?window.DagboTopDown.compactSnapshot(tdFull):null;
+        }catch(tdErr){
+          topDownSnap=null;
+        }
+      }
       var lastC=candles[candles.length-1];
       return {
-        pair:pair,final:final,entry:entry,currentPrice:entry,quoteProvider:liveQuote.provider||'Live quote',quoteTime:liveQuote.quoteTime||null,sl:sl,tp1:tp1,tp2:tp2,rr:'1:'+rr,rrMultiple:rr,timeframeContext:timeframeContext,
+        pair:pair,final:final,entry:entry,currentPrice:entry,quoteProvider:liveQuote.provider||'Live quote',quoteTime:liveQuote.quoteTime||null,sl:sl,tp1:tp1,tp2:tp2,rr:'1:'+rr,rrMultiple:rr,timeframeContext:timeframeContext,topDown:topDownSnap,
         styleId:effectiveProfileId,styleName:effectiveStyleName,matchedStyles:matchedStyles,stylesChecked:stylesChecked,
         provider:data.provider||'Market data',marketDataType:'DIRECT',sourceSymbol:data.sourceSymbol||null,marketLabel:data.marketLabel||null,proxyNotice:null,
         s1:analysis.emaTrend,s2:analysis.candleName,s3:analysis.structure,
@@ -1467,6 +1485,75 @@
     if (noteEl) noteEl.textContent = out.contractNote + (out.exceedsBudgetAtMinLot ? ' · Min 0.01 lot exceeds budget.' : '');
   }
 
+  function tdDirCls(dir) {
+    var d = String(dir || '').toUpperCase();
+    return d === 'BUY' ? 'is-buy' : d === 'SELL' ? 'is-sell' : 'is-wait';
+  }
+  function buildTopDownStripHtml(td) {
+    if (!td || !td.verdict) return '';
+    var pillCls = td.verdict.status === 'ALIGNED' ? 'dg-pill--buy' : td.verdict.status === 'BALANCED' ? 'dg-pill--open' : 'dg-pill--wait';
+    var cols = [
+      { tf: '1D Bias', item: td.daily, sub: td.daily ? (td.daily.zone || td.daily.detail || '') : '—' },
+      { tf: '4H POI', item: td.h4, sub: td.h4 ? (td.h4.zoneText || td.h4.detail || '') : '—' },
+      { tf: '15M Entry', item: td.m15, sub: td.m15 ? (td.m15.trigger || td.m15.detail || '') : '—' }
+    ];
+    return '<div class="dg-tda-strip">' +
+      '<div class="dg-tda-head"><span>Top-Down · 1D → 4H POI → 15M</span><span class="dg-pill ' + pillCls + '">' + escapeNewsText(td.verdict.label || 'MIXED') + '</span></div>' +
+      '<div class="dg-tda-grid">' + cols.map(function(col) {
+        return '<div class="dg-tda-cell">' +
+          '<div class="dg-tda-tf">' + col.tf + '</div>' +
+          '<div class="dg-tda-val ' + tdDirCls(col.item && col.item.direction) + '">' + escapeNewsText((col.item && col.item.label) || '—') + '</div>' +
+          '<div class="dg-tda-sub">' + escapeNewsText(col.sub || '—') + '</div>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</div>';
+  }
+  function renderModalTopDown(box, pair, td, loading) {
+    if (!box) return;
+    var head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<strong style="font-size:13px">Top-Down Analysis (1D Bias · 4H POI · 15M Entry)</strong>' +
+      '<button type="button" class="dg-sig-btn dg-sig-btn--ghost" id="btnRefreshTopDown" style="min-height:30px;padding:0 10px;font-size:11px">↻ Refresh</button>' +
+    '</div>';
+    if (loading) {
+      box.innerHTML = head + '<div class="dg-sig-meta">Loading live 1D, 4H, and 15M candles for ' + escapeNewsText(pair) + '…</div>';
+    } else if (!td || !td.verdict) {
+      box.innerHTML = head + '<div class="dg-sig-meta">Tap Refresh to load balanced 1D Bias, 4H POI zone, and 15M Entry confirmation.</div>';
+    } else {
+      var pillCls = td.verdict.status === 'ALIGNED' ? 'dg-pill--buy' : td.verdict.status === 'BALANCED' ? 'dg-pill--open' : 'dg-pill--wait';
+      var rows = [
+        { title: '1D Bias', item: td.daily },
+        { title: '4H POI', item: td.h4 },
+        { title: '15M Entry', item: td.m15 }
+      ].map(function(r) {
+        var dirCls = tdDirCls(r.item && r.item.direction);
+        var val = (r.item && r.item.label) || 'Unavailable';
+        var det = (r.item && r.item.detail) || 'No candle data.';
+        return '<div style="padding:8px 10px;border-radius:8px;background:var(--dg-card,#0D0D0D);border:1px solid var(--dg-line,#222222)">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="dg-tda-tf">' + r.title + '</span><span class="dg-tda-val ' + dirCls + '" style="margin:0">' + escapeNewsText(val) + '</span></div>' +
+          '<div style="font-size:11px;color:var(--dg-text-2);margin-top:3px;line-height:1.4">' + escapeNewsText(det) + '</div>' +
+        '</div>';
+      }).join('');
+      box.innerHTML = head +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="dg-pill ' + pillCls + '">' + escapeNewsText(td.verdict.label) + '</span><span style="font-size:12px;color:var(--dg-text-2);line-height:1.4">' + escapeNewsText(td.verdict.summary || '') + '</span></div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px">' + rows + '</div>';
+    }
+    var btn = document.getElementById('btnRefreshTopDown');
+    if (btn && window.DagboTopDown) {
+      btn.onclick = function() {
+        var live = signalsData[pair];
+        renderModalTopDown(box, pair, null, true);
+        window.DagboTopDown.fetchTopDown(pair, { force: true, livePrice: live && (live.entry || live.close) }).then(function(freshTd) {
+          var compact = freshTd ? window.DagboTopDown.compactSnapshot(freshTd) : null;
+          if (compact && signalsData[pair]) signalsData[pair].topDown = compact;
+          if (activeModalPair === pair) renderModalTopDown(box, pair, compact, false);
+          renderCards();
+        }).catch(function() {
+          if (activeModalPair === pair) renderModalTopDown(box, pair, null, false);
+        });
+      };
+    }
+  }
+
   function openSetupDetailModal(pair) {
     var s = signalsData[pair];
     if (!s) return;
@@ -1486,6 +1573,28 @@
       : '';
     document.getElementById('setupDetailSub').textContent = modalStyle + modalAgree + ' · ' + (s.quality || 'UNRATED') + ' confidence (' + Number(s.confidence || 0) + '%)' + drText;
     document.getElementById('setupOpenFullChart').href = 'chart.html?pair=' + encodeURIComponent(s.pair);
+    var waModalBtn = document.getElementById('setupShareWhatsApp');
+    if (waModalBtn) {
+      var modalShareCtrl = window.DagboAppControl;
+      if (modalShareCtrl && typeof modalShareCtrl.getSignalShareLinks === 'function') {
+        var waModalLinks = modalShareCtrl.getSignalShareLinks({
+          pair: s.pair,
+          direction: s.final,
+          timeframe: timeframeLabel(currentSignalTF),
+          style: modalStyle,
+          confidence: s.confidence,
+          entry: (isBuy || isSell) ? s.entry : (s.close || '--'),
+          sl: (isBuy || isSell) ? s.sl : '--',
+          tp1: (isBuy || isSell) ? s.tp1 : '--',
+          tp2: (isBuy || isSell) ? s.tp2 : null,
+          topDown: s.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(s.pair, 30 * 60 * 1000) : null)
+        });
+        waModalBtn.href = waModalLinks.whatsappPublicShareUrl || waModalLinks.whatsappUrl;
+        waModalBtn.hidden = false;
+      } else {
+        waModalBtn.hidden = true;
+      }
+    }
 
     var warnEl = document.getElementById('setupDetailNewsWarn');
     var warnMsg = findUpcomingNewsWarning(s.pair);
@@ -1522,6 +1631,22 @@
         'Volume & volatility: ' + (s.volume || 'Neutral') + ' · ' + (s.bb || 'Normal')
       ];
     }
+    var tdBox = document.getElementById('setupDetailTopDown');
+    if (tdBox) {
+      var cachedTd = s.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(s.pair, 30 * 60 * 1000) : null);
+      renderModalTopDown(tdBox, s.pair, cachedTd, false);
+      if (!cachedTd && window.DagboTopDown && typeof window.DagboTopDown.fetchTopDown === 'function') {
+        renderModalTopDown(tdBox, s.pair, null, true);
+        window.DagboTopDown.fetchTopDown(s.pair, { livePrice: s.entry || s.close }).then(function(freshTd) {
+          var compact = freshTd ? window.DagboTopDown.compactSnapshot(freshTd) : null;
+          if (compact && signalsData[s.pair]) signalsData[s.pair].topDown = compact;
+          if (activeModalPair === s.pair) renderModalTopDown(tdBox, s.pair, compact, false);
+        }).catch(function() {
+          if (activeModalPair === s.pair) renderModalTopDown(tdBox, s.pair, null, false);
+        });
+      }
+    }
+
     document.getElementById('setupDetailThesis').innerHTML =
       '<strong style="font-size:13px">The "Why" (Confluence Thesis)</strong>' +
       '<ol style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--dg-text-2)">' +
@@ -1819,6 +1944,23 @@
         middleHtml = '<div class="dg-sig-meta" style="line-height:1.5">' + escapeNewsText(s.activeTradeOnPair ? 'An OPEN Journal trade already exists for this pair.' : (watching ? 'Building confluence (' + s.buyScore + ' BUY / ' + s.sellScore + ' SELL). Prepare ahead of confirmation.' : (s.strategy || 'Waiting for higher-probability alignment on closed candles.'))) + '</div>';
       }
 
+      var cardTopDown = s.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(s.pair, 30 * 60 * 1000) : null);
+      var cardTopDownHtml = buildTopDownStripHtml(cardTopDown);
+      var waShareHref = '';
+      if ((isBuy || isSell) && window.DagboAppControl && typeof window.DagboAppControl.getSignalShareLinks === 'function') {
+        waShareHref = window.DagboAppControl.getSignalShareLinks({
+          pair: s.pair,
+          direction: s.final,
+          timeframe: timeframeLabel(currentSignalTF),
+          style: cardStyleName,
+          confidence: s.confidence,
+          entry: Number(s.entry).toFixed(dp),
+          sl: Number(s.sl).toFixed(dp),
+          tp1: Number(s.tp1).toFixed(dp),
+          tp2: s.tp2 ? Number(s.tp2).toFixed(dp) : null,
+          topDown: cardTopDown
+        }).whatsappPublicShareUrl;
+      }
       var cardHtml =
         '<article class="dg-card dg-sig-card ' + cardTone + '">' +
           '<div class="dg-sig-head">' +
@@ -1832,9 +1974,11 @@
           '</div>' +
           (newsWarn ? '<div class="dg-news-warn">⚠ ' + escapeNewsText(newsWarn) + '</div>' : '') +
           middleHtml +
+          cardTopDownHtml +
           '<div class="dg-sig-actions">' +
             ((isBuy || isSell) ? '<button type="button" class="dg-sig-btn ' + (taken ? 'dg-sig-btn--taken' : 'dg-sig-btn--primary') + '" data-dagbo-action="take-trade" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-strategy="' + encodeURIComponent(cardStyleName + (s.strategy ? ' · ' + s.strategy : '')) + '">' + (taken ? '✓ Taken · Open' : 'I took this trade') + '</button>' : '') +
             '<button type="button" class="dg-sig-btn" data-dagbo-action="details" data-pair="' + encodeURIComponent(s.pair) + '">Setup Details</button>' +
+            ((isBuy || isSell) && waShareHref ? '<a class="dg-sig-btn dg-sig-btn--ghost" href="' + waShareHref + '" target="_blank" rel="noopener noreferrer">Share</a>' : '') +
             ((isBuy || isSell) ? '<button type="button" class="dg-sig-btn dg-sig-btn--ghost" data-dagbo-action="copy" data-pair="' + encodeURIComponent(s.pair) + '" data-signal="' + encodeURIComponent(s.final) + '" data-entry="' + Number(s.entry) + '" data-sl="' + Number(s.sl) + '" data-tp="' + Number(s.tp1) + '" data-tp2="' + Number(s.tp2 || s.tp1) + '">Copy All</button>' : '') +
             '<a class="dg-sig-btn dg-sig-btn--ghost" href="chart.html?pair=' + encodeURIComponent(s.pair) + '">Chart</a>' +
           '</div>' +
@@ -1972,19 +2116,25 @@
       pair: s.pair,
       direction: s.final,
       timeframe: timeframeLabel(currentSignalTF),
-      style: scannerProfileName(),
+      style: s.styleName || scannerProfileName(),
       confidence: s.confidence,
       entry: s.entry,
       sl: s.sl,
       tp1: s.tp1,
-      tp2: s.tp2
+      tp2: s.tp2,
+      topDown: s.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(s.pair, 30 * 60 * 1000) : null)
     };
-    if (action === 'share-wa') {
-      var wa = ctrl.getSignalShareLinks(payload).whatsappUrl;
-      window.location.href = wa;
-    } else if (action === 'share-tg') {
-      var tg = ctrl.getSignalShareLinks(payload).telegramUrl;
-      window.location.href = tg;
+    if (action === 'share-wa' || action === 'share-tg') {
+      var targetUrl = action === 'share-wa'
+        ? (ctrl.getSignalShareLinks(payload).whatsappPublicShareUrl || ctrl.getSignalShareLinks(payload).whatsappUrl)
+        : ctrl.getSignalShareLinks(payload).telegramUrl;
+      var shareAnchor = document.createElement('a');
+      shareAnchor.href = targetUrl;
+      shareAnchor.target = '_blank';
+      shareAnchor.rel = 'noopener noreferrer';
+      document.body.appendChild(shareAnchor);
+      shareAnchor.click();
+      shareAnchor.remove();
     } else if (action === 'share-png') {
       try {
         var pngUrl = ctrl.renderChartSetupImage({
@@ -2338,7 +2488,7 @@
     var st = window.DagboAppControl.getSignalOutcomeStats();
     var sub = document.getElementById('outcomeStripSub');
     var badge = document.getElementById('outcomeStripBadge');
-    if (sub) sub.textContent = st.total + ' tracked · ' + st.wins + ' TP hits · ' + st.losses + ' SL hits · ' + st.active + ' active';
+    if (sub) sub.textContent = st.total + ' tracked (' + (st.taken || 0) + ' taken · ' + (st.notTaken || 0) + ' skipped) · ' + st.wins + 'W / ' + st.losses + 'L · ' + st.active + ' active';
     if (badge) {
       badge.textContent = st.winRatePct !== null ? (st.winRatePct + '% WIN') : (st.active + ' LIVE');
       badge.className = 'dg-pill ' + (st.winRatePct === null ? 'dg-pill--open' : st.winRatePct >= 50 ? 'dg-pill--buy' : 'dg-pill--sell');

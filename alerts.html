@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000"><title>Smart Alert Centre · DAGBO SIGNAL</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="dagbo.css">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="dagbo.css?v=70">
 <script src="dagbo-resilience.js"></script>
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('dagbo_settings'))||{};document.documentElement.setAttribute('data-theme',s.theme==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
@@ -78,14 +78,33 @@
     <h2 class="dg-card__title">Tracked Signal Outcomes</h2>
     <span class="dg-pill dg-pill--open" id="outcomeWinRatePill">No resolved signals</span>
   </div>
-  <p class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:6px">Confirmed BUY/SELL setups from the Signals scanner are tracked automatically against live prices for TP1, TP2, or SL hits.</p>
+  <p class="dg-muted" style="font-size:12px;line-height:1.5;margin-top:6px">Every confirmed BUY/SELL signal you receive is tracked automatically — both trades you <strong>took</strong> and trades you <strong>didn't take</strong> — against live prices for TP1, TP2, SL, or expiry.</p>
   <div class="dg-grid-2" style="margin-top:12px">
-    <div class="dg-level"><span>Total Tracked</span><strong id="outTotal" style="font-variant-numeric:tabular-nums">0</strong></div>
+    <div class="dg-level"><span>All Signals</span><strong id="outTotal" style="font-variant-numeric:tabular-nums">0</strong></div>
     <div class="dg-level"><span>Active Monitoring</span><strong id="outActive" style="font-variant-numeric:tabular-nums">0</strong></div>
     <div class="dg-level"><span>TP Hits (Wins)</span><strong id="outWins" class="dg-pos" style="font-variant-numeric:tabular-nums">0</strong></div>
-    <div class="dg-level"><span>SL Hits (Losses)</span><strong id="outLosses" class="dg-neg" style="font-variant-numeric:tabular-nums">0</strong></div>
+    <div class="dg-level"><span>SL / Invalidated (Losses)</span><strong id="outLosses" class="dg-neg" style="font-variant-numeric:tabular-nums">0</strong></div>
   </div>
-  <div id="signalOutcomesList" style="margin-top:12px"></div>
+  <div class="dg-grid-2" style="margin-top:8px">
+    <div class="dg-level"><span>Taken Win Rate</span><strong id="outTakenRate" style="font-variant-numeric:tabular-nums">--</strong></div>
+    <div class="dg-level"><span>Not Taken Win Rate</span><strong id="outNotTakenRate" style="font-variant-numeric:tabular-nums">--</strong></div>
+  </div>
+  <div class="dg-chips" id="outcomeRangeChips" aria-label="Filter by date range" style="margin-top:12px">
+    <button type="button" class="dg-chip is-active" data-range-filter="ALL">All Time</button>
+    <button type="button" class="dg-chip" data-range-filter="TODAY">Today</button>
+    <button type="button" class="dg-chip" data-range-filter="7D">Last 7 Days</button>
+    <button type="button" class="dg-chip" data-range-filter="30D">Last 30 Days</button>
+  </div>
+  <div id="outcomeDailyHistory" style="margin-top:12px"></div>
+  <div class="dg-chips" id="outcomeFilterChips" aria-label="Filter tracked signals" style="margin-top:12px">
+    <button type="button" class="dg-chip is-active" data-out-filter="ALL">All</button>
+    <button type="button" class="dg-chip" data-out-filter="TAKEN">Taken</button>
+    <button type="button" class="dg-chip" data-out-filter="NOT_TAKEN">Not Taken</button>
+    <button type="button" class="dg-chip" data-out-filter="ACTIVE">Active</button>
+    <button type="button" class="dg-chip" data-out-filter="WINS">Wins</button>
+    <button type="button" class="dg-chip" data-out-filter="LOSSES">Losses</button>
+  </div>
+  <div id="signalOutcomesList" style="margin-top:10px"></div>
 </section>
 
 <!-- SIGNAL & ALERT ACTIVITY HISTORY -->
@@ -103,8 +122,8 @@
 <a class="dg-tab" href="index.html"><span class="dg-tab__icon">◈</span>Home</a><a class="dg-tab" aria-current="page" href="signals.html"><span class="dg-tab__icon">⚡︎</span>Signals</a><a class="dg-tab" href="chart.html"><span class="dg-tab__icon">▥</span>Chart</a><a class="dg-tab" href="news.html"><span class="dg-tab__icon">📰</span>News</a><a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a><a class="dg-tab" href="ai.html"><span class="dg-tab__icon">✦</span>AI</a>
 </nav>
 
-<script src="dagbo-app-control.js"></script>
-<script src="firebase-sync.js"></script>
+<script src="dagbo-app-control.js?v=71"></script>
+<script src="dagbo-topdown.js?v=70"></script>
 <script>
 (function(){
   'use strict';
@@ -198,67 +217,358 @@
     });
   }
 
+  var outcomeFilter = 'ALL';
+  var outcomeRange = 'ALL';
+  var selectedDayKey = null;
+
+  var outRangeChips = document.getElementById('outcomeRangeChips');
+  if (outRangeChips) {
+    outRangeChips.addEventListener('click', function(ev) {
+      var btn = ev.target.closest('button[data-range-filter]');
+      if (!btn) return;
+      outcomeRange = btn.getAttribute('data-range-filter') || 'ALL';
+      selectedDayKey = null;
+      outRangeChips.querySelectorAll('button[data-range-filter]').forEach(function(b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderSignalOutcomes();
+    });
+  }
+
+  var outChips = document.getElementById('outcomeFilterChips');
+  if (outChips) {
+    outChips.addEventListener('click', function(ev) {
+      var btn = ev.target.closest('button[data-out-filter]');
+      if (!btn) return;
+      outcomeFilter = btn.getAttribute('data-out-filter') || 'ALL';
+      outChips.querySelectorAll('button[data-out-filter]').forEach(function(b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderSignalOutcomes();
+    });
+  }
+
+  function isWinOutcome(o) {
+    return Boolean(o && (o.status === 'TP1_HIT' || o.status === 'TP2_HIT' || o.reachedTp1));
+  }
+  function isLossOutcome(o) {
+    return Boolean(o && !isWinOutcome(o) && (o.status === 'SL_HIT' || o.status === 'INVALIDATED'));
+  }
+  function dayKeyOf(iso) {
+    if (ctrl && typeof ctrl.getSignalDayKey === 'function') return ctrl.getSignalDayKey(iso);
+    var d = iso ? new Date(iso) : new Date();
+    return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  }
+  function dayMetaOf(key) {
+    if (ctrl && typeof ctrl.formatSignalDayMeta === 'function') return ctrl.formatSignalDayMeta(key);
+    return { dayKey: key, daysAgo: 0, shortDate: key, label: key, fullLabel: key };
+  }
+  function subsetStatsLocal(items) {
+    var wins = items.filter(isWinOutcome).length;
+    var losses = items.filter(isLossOutcome).length;
+    var active = items.filter(function(x) { return x && x.status === 'ACTIVE'; }).length;
+    var resolved = wins + losses;
+    return {
+      total: items.length,
+      wins: wins,
+      losses: losses,
+      active: active,
+      resolved: resolved,
+      winRatePct: resolved > 0 ? Math.round((wins / resolved) * 100) : null
+    };
+  }
+  function matchesRange(o, todayKey) {
+    if (selectedDayKey) return dayKeyOf(o.createdAt || o.hitAt) === selectedDayKey;
+    if (outcomeRange === 'ALL') return true;
+    var meta = dayMetaOf(dayKeyOf(o.createdAt || o.hitAt));
+    if (outcomeRange === 'TODAY') return meta.dayKey === todayKey || meta.daysAgo === 0;
+    if (outcomeRange === '7D') return meta.daysAgo <= 6;
+    if (outcomeRange === '30D') return meta.daysAgo <= 29;
+    return true;
+  }
+  function tdDirClass(dir) {
+    var d = String(dir || '').toUpperCase();
+    return d === 'BUY' ? 'is-buy' : d === 'SELL' ? 'is-sell' : 'is-wait';
+  }
+  function buildTopDownNode(td) {
+    if (!td || !td.verdict) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'dg-tda-strip';
+
+    var head = document.createElement('div');
+    head.className = 'dg-tda-head';
+    var hTitle = document.createElement('span');
+    hTitle.textContent = 'Top-Down (1D · 4H POI · 15M)';
+    var hVerdict = document.createElement('span');
+    hVerdict.className = 'dg-pill ' + (td.verdict.status === 'ALIGNED' ? 'dg-pill--buy' : td.verdict.status === 'BALANCED' ? 'dg-pill--open' : 'dg-pill--wait');
+    hVerdict.textContent = td.verdict.label || 'MIXED';
+    head.appendChild(hTitle);
+    head.appendChild(hVerdict);
+    wrap.appendChild(head);
+
+    var grid = document.createElement('div');
+    grid.className = 'dg-tda-grid';
+    [
+      { tf: '1D Bias', item: td.daily, sub: td.daily ? (td.daily.zone || td.daily.detail || '') : '—' },
+      { tf: '4H POI', item: td.h4, sub: td.h4 ? (td.h4.zoneText || td.h4.detail || '') : '—' },
+      { tf: '15M Entry', item: td.m15, sub: td.m15 ? (td.m15.trigger || td.m15.detail || '') : '—' }
+    ].forEach(function(col) {
+      var cell = document.createElement('div');
+      cell.className = 'dg-tda-cell';
+      var t = document.createElement('div');
+      t.className = 'dg-tda-tf';
+      t.textContent = col.tf;
+      var v = document.createElement('div');
+      v.className = 'dg-tda-val ' + tdDirClass(col.item && col.item.direction);
+      v.textContent = (col.item && col.item.label) || '—';
+      var s = document.createElement('div');
+      s.className = 'dg-tda-sub';
+      s.textContent = col.sub || '—';
+      cell.appendChild(t);
+      cell.appendChild(v);
+      cell.appendChild(s);
+      grid.appendChild(cell);
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
   function renderSignalOutcomes() {
     if (!ctrl) return;
-    var stats = ctrl.getSignalOutcomeStats();
-    var list = ctrl.getSignalOutcomes();
-    document.getElementById('outTotal').textContent = String(stats.total);
-    document.getElementById('outActive').textContent = String(stats.active);
-    document.getElementById('outWins').textContent = String(stats.wins);
-    document.getElementById('outLosses').textContent = String(stats.losses);
+    if (typeof ctrl.syncTakenStatusFromJournal === 'function') ctrl.syncTakenStatusFromJournal();
+    var allList = ctrl.getSignalOutcomes();
+    var todayKey = dayKeyOf(Date.now());
+    var rangeList = allList.filter(function(o) { return o && matchesRange(o, todayKey); });
+
+    var allRangeStats = subsetStatsLocal(rangeList);
+    var takenRangeList = rangeList.filter(function(o) { return o.taken === true; });
+    var notTakenRangeList = rangeList.filter(function(o) { return !o.taken; });
+    var takenStats = subsetStatsLocal(takenRangeList);
+    var notTakenStats = subsetStatsLocal(notTakenRangeList);
+
+    var fmtRate = function(sub) {
+      if (!sub || sub.total === 0) return '0 signals';
+      if (sub.winRatePct === null) return '0/' + sub.total + ' resolved';
+      return sub.winRatePct + '% (' + sub.wins + 'W/' + sub.losses + 'L · ' + sub.total + ')';
+    };
+
+    document.getElementById('outTotal').textContent = allRangeStats.total + ' (' + takenRangeList.length + ' taken / ' + notTakenRangeList.length + ' skipped)';
+    document.getElementById('outActive').textContent = String(allRangeStats.active);
+    document.getElementById('outWins').textContent = String(allRangeStats.wins);
+    document.getElementById('outLosses').textContent = String(allRangeStats.losses);
+    document.getElementById('outTakenRate').textContent = fmtRate(takenStats);
+    document.getElementById('outNotTakenRate').textContent = fmtRate(notTakenStats);
+
+    var rangeLabel = selectedDayKey ? dayMetaOf(selectedDayKey).label : (outcomeRange === 'TODAY' ? 'Today' : outcomeRange === '7D' ? '7D' : outcomeRange === '30D' ? '30D' : 'All');
     var wrPill = document.getElementById('outcomeWinRatePill');
-    wrPill.textContent = stats.winRatePct !== null ? ('Win Rate: ' + stats.winRatePct + '%') : 'Pending hits';
-    wrPill.className = 'dg-pill ' + (stats.winRatePct === null ? 'dg-pill--wait' : stats.winRatePct >= 50 ? 'dg-pill--buy' : 'dg-pill--sell');
+    wrPill.textContent = allRangeStats.winRatePct !== null ? (rangeLabel + ' Win Rate: ' + allRangeStats.winRatePct + '%') : 'Pending hits';
+    wrPill.className = 'dg-pill ' + (allRangeStats.winRatePct === null ? 'dg-pill--wait' : allRangeStats.winRatePct >= 50 ? 'dg-pill--buy' : 'dg-pill--sell');
+
+    // Render Daily Win-Rate History (old days vs today)
+    var dailyWrap = document.getElementById('outcomeDailyHistory');
+    if (dailyWrap) {
+      dailyWrap.textContent = '';
+      var dailyRows = typeof ctrl.getSignalOutcomeDailyStats === 'function'
+        ? ctrl.getSignalOutcomeDailyStats(outcomeFilter)
+        : [];
+      if (dailyRows.length) {
+        var dHead = document.createElement('div');
+        dHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+        var dTitle = document.createElement('strong');
+        dTitle.style.fontSize = '12px';
+        dTitle.textContent = 'Win Rate by Day (tap a day to inspect)';
+        dHead.appendChild(dTitle);
+        if (selectedDayKey) {
+          var clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'dg-btn';
+          clearBtn.style.cssText = 'min-height:28px;padding:0 10px;font-size:11px';
+          clearBtn.textContent = 'Show All Days';
+          clearBtn.onclick = function() { selectedDayKey = null; renderSignalOutcomes(); };
+          dHead.appendChild(clearBtn);
+        }
+        dailyWrap.appendChild(dHead);
+
+        var dList = document.createElement('div');
+        dList.className = 'dg-day-list';
+        dailyRows.slice(0, 14).forEach(function(dr) {
+          var rowBtn = document.createElement('button');
+          rowBtn.type = 'button';
+          rowBtn.className = 'dg-day-row' + (selectedDayKey === dr.dayKey ? ' is-active' : '');
+          rowBtn.onclick = function() {
+            selectedDayKey = selectedDayKey === dr.dayKey ? null : dr.dayKey;
+            renderSignalOutcomes();
+          };
+          var l = document.createElement('div');
+          l.className = 'dg-day-row__left';
+          var lt = document.createElement('span');
+          lt.className = 'dg-day-row__title';
+          lt.textContent = dr.fullLabel;
+          var lm = document.createElement('span');
+          lm.className = 'dg-day-row__meta';
+          lm.textContent = dr.wins + 'W / ' + dr.losses + 'L' + (dr.active ? (' · ' + dr.active + ' active') : '') + ' · ' + dr.taken + ' taken / ' + dr.notTaken + ' skipped';
+          l.appendChild(lt);
+          l.appendChild(lm);
+
+          var r = document.createElement('span');
+          r.className = 'dg-day-row__rate ' + (dr.winRatePct === null ? '' : dr.winRatePct >= 50 ? 'dg-pos' : 'dg-neg');
+          r.textContent = dr.winRatePct !== null ? (dr.winRatePct + '% WR') : 'Pending';
+          rowBtn.appendChild(l);
+          rowBtn.appendChild(r);
+          dList.appendChild(rowBtn);
+        });
+        dailyWrap.appendChild(dList);
+      }
+    }
+
+    if (outChips) {
+      var counts = {
+        ALL: rangeList.length,
+        TAKEN: takenRangeList.length,
+        NOT_TAKEN: notTakenRangeList.length,
+        ACTIVE: allRangeStats.active,
+        WINS: allRangeStats.wins,
+        LOSSES: allRangeStats.losses
+      };
+      var labels = { ALL: 'All', TAKEN: 'Taken', NOT_TAKEN: 'Not Taken', ACTIVE: 'Active', WINS: 'Wins', LOSSES: 'Losses' };
+      outChips.querySelectorAll('button[data-out-filter]').forEach(function(b) {
+        var key = b.getAttribute('data-out-filter');
+        b.textContent = labels[key] + ' (' + (counts[key] || 0) + ')';
+      });
+    }
+
+    var filtered = rangeList.filter(function(o) {
+      if (!o) return false;
+      if (outcomeFilter === 'TAKEN') return o.taken === true;
+      if (outcomeFilter === 'NOT_TAKEN') return !o.taken;
+      if (outcomeFilter === 'ACTIVE') return o.status === 'ACTIVE';
+      if (outcomeFilter === 'WINS') return isWinOutcome(o);
+      if (outcomeFilter === 'LOSSES') return isLossOutcome(o);
+      return true;
+    });
 
     var container = document.getElementById('signalOutcomesList');
     container.textContent = '';
-    if (!list.length) {
+    if (!filtered.length) {
       var empty = document.createElement('div');
       empty.className = 'dg-muted';
       empty.style.cssText = 'text-align:center;padding:18px 8px;font-size:13px';
-      empty.textContent = 'No tracked signal setups yet. Scan the Signals page to start recording confirmed BUY/SELL outcomes.';
+      empty.textContent = allList.length
+        ? 'No tracked signals match this day or filter.'
+        : 'No tracked signal setups yet. Scan the Signals page to start recording confirmed BUY/SELL outcomes.';
       container.appendChild(empty);
       return;
     }
 
-    list.slice(0, 18).forEach(function(o) {
+    filtered.slice(0, 120).forEach(function(o) {
       var row = document.createElement('div');
-      row.style.cssText = 'padding:12px 0;border-top:1px solid var(--dg-line)';
+      row.style.cssText = 'padding:12px;margin:0 0 10px;border:1px solid var(--dg-line);border-radius:12px;background:var(--dg-inset)';
+
       var top = document.createElement('div');
       top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
       var left = document.createElement('strong');
       left.textContent = o.pair + ' · ' + o.direction + ' (' + o.timeframe + ')';
-      var pillCls = (o.status === 'TP1_HIT' || o.status === 'TP2_HIT')
+
+      var badgeWrap = document.createElement('div');
+      badgeWrap.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+
+      var dMeta = dayMetaOf(dayKeyOf(o.createdAt || o.hitAt));
+      var dayPill = document.createElement('span');
+      dayPill.className = 'dg-pill dg-pill--open';
+      dayPill.textContent = dMeta.label;
+      badgeWrap.appendChild(dayPill);
+
+      var takenPill = document.createElement('span');
+      takenPill.className = 'dg-pill ' + (o.taken ? 'dg-pill--buy' : 'dg-pill--wait');
+      takenPill.textContent = o.taken ? 'TAKEN' : 'NOT TAKEN';
+      badgeWrap.appendChild(takenPill);
+
+      var pillCls = isWinOutcome(o)
         ? 'dg-pill--buy'
-        : (o.status === 'SL_HIT' || o.status === 'INVALIDATED')
+        : isLossOutcome(o)
           ? 'dg-pill--sell'
           : o.status === 'EXPIRED'
             ? 'dg-pill--wait'
             : 'dg-pill--open';
+      var pillLabel = o.status === 'TP2_HIT' ? 'TP2 HIT · WIN'
+        : o.status === 'TP1_HIT' ? (o.stoppedAfterTp1 ? 'TP1 WIN · RETRACED' : 'TP1 HIT · WIN')
+        : o.status === 'SL_HIT' ? 'SL HIT · LOSS'
+        : o.status === 'INVALIDATED' ? 'INVALIDATED · LOSS'
+        : o.status.replace(/_/g, ' ');
       var pill = document.createElement('span');
       pill.className = 'dg-pill ' + pillCls;
-      pill.textContent = o.status.replace(/_/g, ' ');
+      pill.textContent = pillLabel;
+      badgeWrap.appendChild(pill);
+
       top.appendChild(left);
-      top.appendChild(pill);
+      top.appendChild(badgeWrap);
       row.appendChild(top);
 
       var levels = document.createElement('div');
       levels.className = 'dg-muted';
-      levels.style.cssText = 'font-size:12px;margin-top:4px;font-variant-numeric:tabular-nums';
+      levels.style.cssText = 'font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums';
       levels.textContent = 'Entry ' + o.entry + ' · SL ' + o.sl + ' · TP1 ' + o.tp1 + (o.tp2 ? (' · TP2 ' + o.tp2) : '') + (o.profile ? (' · ' + o.profile) : '');
       row.appendChild(levels);
 
-      if (o.hitAt || o.createdAt || o.reason) {
-        var meta = document.createElement('div');
-        meta.className = 'dg-muted';
-        meta.style.cssText = 'font-size:11px;margin-top:3px';
-        meta.textContent = o.reason
-          ? o.reason
-          : o.hitAt
-            ? ((o.hitPrice ? ('Hit @ ' + o.hitPrice + ' · ') : '') + new Date(o.hitAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT')
-            : ('Tracked since ' + new Date(o.createdAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT');
-        row.appendChild(meta);
+      var tdNode = buildTopDownNode(o.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(o.pair, 24 * 3600 * 1000) : null));
+      if (tdNode) row.appendChild(tdNode);
+
+      var foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px';
+
+      var meta = document.createElement('div');
+      meta.className = 'dg-muted';
+      meta.style.cssText = 'font-size:11px';
+      var srcTxt = o.source ? (o.source + ' · ') : '';
+      meta.textContent = o.reason
+        ? (dMeta.shortDate + ' · ' + srcTxt + o.reason)
+        : o.hitAt
+          ? (dMeta.shortDate + ' · ' + srcTxt + (o.hitPrice ? ('Hit @ ' + o.hitPrice + ' · ') : '') + new Date(o.hitAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT')
+          : (dMeta.shortDate + ' · ' + srcTxt + 'Received ' + new Date(o.createdAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT');
+      foot.appendChild(meta);
+
+      var actWrap = document.createElement('div');
+      actWrap.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+
+      if (typeof ctrl.getSignalShareLinks === 'function') {
+        var tdShare = o.topDown || (window.DagboTopDown && window.DagboTopDown.getCached ? window.DagboTopDown.getCached(o.pair, 24 * 3600 * 1000) : null);
+        var waLink = ctrl.getSignalShareLinks({
+          pair: o.pair,
+          direction: o.direction,
+          timeframe: o.timeframe,
+          style: o.profile || '',
+          confidence: o.confidence,
+          entry: o.entry,
+          sl: o.sl,
+          tp1: o.tp1,
+          tp2: o.tp2,
+          topDown: tdShare
+        }).whatsappPublicShareUrl;
+        var shareBtn = document.createElement('a');
+        shareBtn.className = 'dg-btn';
+        shareBtn.href = waLink;
+        shareBtn.target = '_blank';
+        shareBtn.rel = 'noopener noreferrer';
+        shareBtn.style.cssText = 'min-height:32px;padding:0 11px;font-size:11px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center';
+        shareBtn.textContent = 'Share WhatsApp';
+        actWrap.appendChild(shareBtn);
       }
+
+      if (typeof ctrl.setSignalOutcomeTaken === 'function') {
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'dg-btn';
+        toggleBtn.style.cssText = 'min-height:32px;padding:0 11px;font-size:11px;font-weight:700';
+        toggleBtn.textContent = o.taken ? 'Mark Not Taken' : 'Mark Taken';
+        toggleBtn.onclick = function() {
+          ctrl.setSignalOutcomeTaken(o.id, !o.taken);
+          renderSignalOutcomes();
+        };
+        actWrap.appendChild(toggleBtn);
+      }
+
+      if (actWrap.children.length) foot.appendChild(actWrap);
+      row.appendChild(foot);
       container.appendChild(row);
     });
   }

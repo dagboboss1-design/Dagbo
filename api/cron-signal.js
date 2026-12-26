@@ -4,25 +4,12 @@ const crypto = require("crypto");
 const runScanner = require("./cron-scan");
 const runNewsMonitor = require("./news-monitor");
 
-let Redis = null;
-try { ({ Redis } = require("@upstash/redis")); }
-catch (error) { console.error("DAGBO Redis SDK unavailable:", error.message); }
+const { getRedis } = require("../lib/redis");
 
 const LOCK_KEY = "dagbo:cron:dispatcher:lock";
 const LOCK_TTL_SECONDS = 600;
 const REDIS_TIMEOUT_MS = 2500;
 const RENEW_EVERY_MS = 60000;
-let redisClient = null;
-
-function getRedis() {
-  if (!Redis) return null;
-  if (redisClient) return redisClient;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redisClient = new Redis({ url, token });
-  return redisClient;
-}
 
 function timed(promise, ms, label) {
   let timer;

@@ -2,9 +2,9 @@
   if(document.getElementById('dagboSideMenu')) return;
   var items=[
     ['⌂','Home','index.html'],['↗','Signals','signals.html'],['⌁','Chart','chart.html'],
-    ['▤','Market News','news.html'],['◈','BOSS1','boss1.html'],['✳','AI Commander','ai.html'],
-    ['▧','Journal','journal.html'],['◫','Market Heatmap','market-heatmap.html'],['🔔','Smart Alerts','alerts.html'],
-    ['⚙','Settings','settings.html']
+    ['↺','Trade Replay','replay.html'],['▤','Market News','news.html'],['◈','BOSS1','boss1.html'],
+    ['✳','AI Commander','ai.html'],['▧','Journal','journal.html'],['◫','Market Heatmap','market-heatmap.html'],
+    ['🔔','Smart Alerts','alerts.html'],['⚙','Settings','settings.html']
   ];
   var style=document.createElement('style');
   style.textContent=`

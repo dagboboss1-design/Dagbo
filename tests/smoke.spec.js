@@ -7,18 +7,12 @@ const routes = [
   '/alerts.html',
   '/boss1.html',
   '/chart.html',
-  '/higher-timeframe-hedging.html',
   '/journal.html',
-  '/learn.html',
   '/market-heatmap.html',
   '/news.html',
   '/replay.html',
   '/settings.html',
-  '/signal-insights.html',
   '/signals.html',
-  '/strategy-lab.html',
-  '/strategy-profiles.html',
-  '/trader-score.html',
 ];
 
 for (const route of routes) {
@@ -37,7 +31,7 @@ for (const route of routes) {
   });
 }
 
-test('main navigation opens and exposes the app departments', async ({ page }) => {
+test('main navigation opens and exposes only wanted app departments', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const menuButton = page.getByRole('button', { name: 'Open navigation' });
   await expect(menuButton).toBeVisible();
@@ -55,14 +49,22 @@ test('main navigation opens and exposes the app departments', async ({ page }) =
     'boss1.html',
     'ai.html',
     'journal.html',
+    'market-heatmap.html',
+    'alerts.html',
     'settings.html',
+  ]) {
+    await expect(menu.locator(`a[href="${destination}"]`)).toHaveCount(1);
+  }
+
+  for (const removed of [
     'trader-score.html',
     'strategy-lab.html',
     'strategy-profiles.html',
     'learn.html',
     'signal-insights.html',
+    'higher-timeframe-hedging.html',
   ]) {
-    await expect(menu.locator(`a[href="${destination}"]`)).toHaveCount(1);
+    await expect(menu.locator(`a[href="${removed}"]`)).toHaveCount(0);
   }
 });
 

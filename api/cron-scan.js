@@ -1,13 +1,20 @@
 const webpush = require("web-push");
-const { Redis } = require("@upstash/redis");
+const { getRedis } = require("../lib/redis");
+const { configureVapid } = require("../lib/vapid");
 const crypto = require("crypto");
 const confluence = require("../public/dagbo-confluence.js");
 const { fetchFcsCalendarEvents } = require("../lib/fcs-calendar");
+const alertMonitor = require("../lib/alert-monitor");
+const whatsapp = require("../lib/whatsapp");
+const {
+  getLiveCandles,
+  getLiveQuote,
+  getApiCreditStatus,
+  validCandle,
+  normalizePair
+} = require("../lib/live-market-feed");
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN
-});
+const redis = getRedis();
 
 const SYMBOLS = {
   XAUUSD: "XAU/USD", GOLD: "XAU/USD", XAGUSD: "XAG/USD", SILVER: "XAG/USD", DXY: "DXY",
@@ -19,13 +26,24 @@ const SYMBOLS = {
   AUDJPY: "AUD/JPY", AUDCHF: "AUD/CHF", AUDCAD: "AUD/CAD", AUDNZD: "AUD/NZD",
   NZDJPY: "NZD/JPY", NZDCHF: "NZD/CHF", NZDCAD: "NZD/CAD",
   CADJPY: "CAD/JPY", CADCHF: "CAD/CHF", CHFJPY: "CHF/JPY",
-  BTCUSD: "BTC/USD", BTC: "BTC/USD", ETHUSD: "ETH/USD", ETH: "ETH/USD"
+  BTCUSD: "BTC/USD", BTC: "BTC/USD", ETHUSD: "ETH/USD", ETH: "ETH/USD",
+  US30: "DJI", US100: "IXIC", NAS100: "IXIC", US500: "SPX"
 };
-const DEFAULT_PAIRS = ["XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCHF","BTCUSD","ETHUSD"];
-// Scan a bounded rotating batch on each scheduler run. Four concurrent pairs
-// rotate through the default watchlist over several cycles without flooding the provider.
-const MAX_PAIRS = 4;
+const DEFAULT_PAIRS = [
+  "XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "GBPJPY",
+  "AUDUSD", "USDCHF", "USDCAD", "NZDUSD", "EURJPY", "EURGBP",
+  "US30", "US100", "US500", "BTCUSD", "ETHUSD"
+];
+const MAX_PAIRS = 6;
 const MAX_HTF_PAIRS = 8;
+
+function decimalsForPair(pair) {
+  const p = String(pair || "").toUpperCase();
+  if (p === "XAUUSD" || p === "GOLD") return 2;
+  if (p === "XAGUSD" || p === "SILVER" || p.includes("JPY")) return 3;
+  if (p.includes("BTC") || p.includes("ETH") || /^(US30|US100|NAS100|US500)$/.test(p)) return 1;
+  return 5;
+}
 
 async function selectRotatingBatch(redisKey, pairs, limit) {
   const unique = Array.from(new Set(pairs));
@@ -47,13 +65,13 @@ function isMarketOpen(pair, now = new Date()) {
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
   const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   const day={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[v.weekday], minute=Number(v.hour)*60+Number(v.minute);
-  if (/^(US30|US100|NAS100|US500)$/.test(p)) return day>=1&&day<=5&&minute>=570&&minute<960;
+  if (/^(US30|US100|NAS100|US500)$/.test(p)) return (day===0&&minute>=1080)||(day>=1&&day<=4)||(day===5&&minute<1020);
   return (day===0&&minute>=1020)||(day>=1&&day<=4)||(day===5&&minute<1020);
 }
 
 async function getConfiguredPairs() {
   const ids = await redis.smembers("dagbo:push:subscriptions");
-  const selected = new Set();
+  const selected = new Set(DEFAULT_PAIRS);
   for (const id of ids) {
     const raw = await redis.get("dagbo:scan:pairs:" + id);
     if (!raw) continue;
@@ -61,27 +79,15 @@ async function getConfiguredPairs() {
     try { list = typeof raw === "string" ? JSON.parse(raw) : raw; } catch(e) {}
     if (Array.isArray(list)) {
       for (const item of list) {
-        const pair = String(item).toUpperCase();
+        const pair = normalizePair(item);
         if (SYMBOLS[pair]) selected.add(pair);
       }
     }
   }
-  return selected.size ? Array.from(selected) : DEFAULT_PAIRS;
+  return Array.from(selected);
 }
 
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
-async function claimTwelveDataSlot() {
-  const key = "dagbo:market:twelve:minute";
-  // Share the exact same atomic quota reservation used by /api/market-data.
-  // INCR + EXPIRE in separate requests can race and leave the shared counter
-  // without a TTL, permanently blocking market-data requests.
-  const count = Number(await redis.eval(
-    "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('EXPIRE', KEYS[1], 60); end; return count",
-    [key],
-    []
-  ));
-  return Number.isFinite(count) && count <= 7;
-}
 function ema(values, period) {
   if (values.length < period) return values[values.length - 1];
   const k = 2 / (period + 1);
@@ -124,12 +130,9 @@ function validAuth(req) {
     return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
   }));
 }
-function vapidReady() {
-  return !!(process.env.VAPID_SUBJECT && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
-}
 async function sendToDevice(deviceId, title, body, tag, url) {
-  if (!vapidReady()) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  whatsapp.notifyDeviceWhatsApp(deviceId, "alerts", "*" + title + "*\n" + body, tag || undefined).catch(function () {});
+  await configureVapid();
   const stored = await redis.get("dagbo:push:sub:" + deviceId);
   if (!stored) return false;
   const sub = typeof stored === "string" ? JSON.parse(stored) : stored;
@@ -145,8 +148,21 @@ async function sendToDevice(deviceId, title, body, tag, url) {
   }
 }
 async function broadcast(title, body, tag) {
-  if (!vapidReady()) return { sent: 0, failed: 0, devices: 0, error: "VAPID keys are not configured" };
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const tagStr = String(tag || "");
+  const waCategory = /^(news-|pre-news-)/.test(tagStr)
+    ? "news"
+    : (/^(signal-|htf-|smart-hedge-)/.test(tagStr) ? "signals" : "alerts");
+  const pairMatch = tagStr.match(/^(?:signal|htf)-([A-Z0-9]{3,12})$/);
+  const waPromise = whatsapp.broadcastWhatsAppEvent({
+    category: waCategory,
+    dedupeSeed: "cron|" + tagStr + "|" + String(title || "") + "|" + String(body || "").slice(0, 60),
+    title,
+    body,
+    pair: pairMatch ? pairMatch[1] : undefined,
+    dedupeSeconds: 3600
+  }).catch(function () { return { sent: 0 }; });
+
+  await configureVapid();
   const ids = await redis.smembers("dagbo:push:subscriptions");
   let sent = 0, failed = 0;
   for (const id of ids) {
@@ -164,19 +180,15 @@ async function broadcast(title, body, tag) {
       } else console.error("Push delivery failed:", err.message);
     }
   }
-  const result = { sent, failed, devices: ids.length, at: new Date().toISOString(), tag: String(tag || "") };
+  const waResult = await waPromise;
+  const result = { sent, failed, devices: ids.length, whatsapp: waResult, at: new Date().toISOString(), tag: tagStr };
   await redis.set("dagbo:push:delivery:last", JSON.stringify(result), { ex: 60 * 60 * 24 * 7 });
   return result;
 }
-async function fetchPreNewsCandles(pair, cutoffMs, apiKey) {
-  // Reuse the same provider manager as the live Signals page. This keeps
-  // scheduled pre-news analysis eligible for Twelve Data -> FCS.
-  const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace("https://", "").replace("http://", "");
-  const url = "https://" + host + "/api/market-data?pair=" + encodeURIComponent(pair) + "&tf=15";
-  const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
-  const data = await response.json();
-  if (!response.ok || data.stale || !Array.isArray(data.values)) {
-    throw new Error(data.error || "Live failover manager returned no fresh 15-minute candles for " + pair);
+async function fetchPreNewsCandles(pair, cutoffMs) {
+  const data = await getLiveCandles(pair, "15", 80, { autoScan: true });
+  if (!data || data.stale || !Array.isArray(data.values)) {
+    throw new Error("Live failover returned no fresh 15-minute candles for " + pair);
   }
   // Provider timestamps mark candle starts. Only candles fully closed by the
   // release-minus-15-minute cutoff are eligible for this calculation.
@@ -295,18 +307,12 @@ async function sendNewsAlerts(apiKey) {
   return { eventsChecked, newsAlerts, preNewsSignals };
 }
 async function fetchLiveQuote(pair) {
-  if (["US30","US100","NAS100","US500"].includes(pair)) {
-    throw new Error("DIRECT INDEX DATA UNAVAILABLE · ETF proxy prices are not accepted.");
+  const quote = await getLiveQuote(pair, { autoScan: true });
+  const price = num(quote && quote.price);
+  if (price === null || price <= 0) {
+    throw new Error("No valid live quote for " + pair);
   }
-  const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace("https://", "").replace("http://", "");
-  const url = "https://" + host + "/api/market-data?pair=" + encodeURIComponent(pair) + "&tf=15&quote=1";
-  const response = await fetch(url, { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) });
-  const data = await response.json();
-  const price = num(data && data.price);
-  if (!response.ok || price === null || price <= 0) {
-    throw new Error(data.error || "No valid live quote for " + pair);
-  }
-  return { price, provider: data.provider || "Live quote", quoteTime: data.quoteTime || new Date().toISOString() };
+  return { price, provider: quote.provider || "Live quote", quoteTime: quote.quoteTime || new Date().toISOString() };
 }
 
 const TRADE_TIMEFRAMES = {
@@ -335,17 +341,10 @@ function normalizeTradeCandles(rows, timeframe) {
 }
 
 async function fetchTradeMarket(pair, timeframe) {
-  if (["US30","US100","NAS100","US500"].includes(pair)) {
-    throw new Error("DIRECT INDEX DATA UNAVAILABLE · No index CFD feed is connected; ETF proxy data is not accepted.");
-  }
   const frame = TRADE_TIMEFRAMES[tradeTimeframe(timeframe)];
-  const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace("https://", "").replace("http://", "");
-  const url = "https://" + host + "/api/market-data?pair=" + encodeURIComponent(pair) +
-    "&tf=" + encodeURIComponent(frame.tf);
-  const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
-  const data = await response.json();
-  if (!response.ok || data.stale || !Array.isArray(data.values) || !data.values.length) {
-    throw new Error(data.error || "No fresh trade-monitor candles for " + pair);
+  const data = await getLiveCandles(pair, frame.tf, 120, { autoScan: true });
+  if (!data || data.stale || !Array.isArray(data.values) || !data.values.length) {
+    throw new Error("No fresh trade-monitor candles for " + pair);
   }
   const candles = normalizeTradeCandles(data.values, timeframe);
   if (!candles.length) throw new Error("No fully closed trade-monitor candles for " + pair);
@@ -563,7 +562,7 @@ function htfDirection(candles) {
   return fast > slow && last > fast ? "BUY" :
     fast < slow && last < fast ? "SELL" : "WAIT";
 }
-async function getHtfCandles(pair, frame, apiKey) {
+async function getHtfCandles(pair, frame) {
   const cacheKey = "dagbo:htf:candles:" + pair + ":" + frame.key;
   const cached = await redis.get(cacheKey);
   if (cached) {
@@ -574,28 +573,10 @@ async function getHtfCandles(pair, frame, apiKey) {
   }
   const symbol = SYMBOLS[pair];
   if (!symbol) throw new Error("Unsupported pair " + pair);
-  let data;
-  const sharedTf = ({ "4h":"240", "1day":"1day", "1week":"1week" })[frame.key];
-  if (sharedTf && pair !== "DXY") {
-  const host = String(process.env.VERCEL_URL || "dagboboss.vercel.app").replace("https://", "").replace("http://", "");
-    const url = "https://" + host + "/api/market-data?pair=" + encodeURIComponent(pair) + "&tf=" + sharedTf;
-    const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
-    data = await response.json();
-    if (!response.ok || data.stale || !Array.isArray(data.values)) {
-      throw new Error(data.error || "Live market-data failover unavailable for " + frame.label);
-    }
-  } else {
-    // DXY and monthly history are not currently supported by the shared
-    // pair/timeframe manager; retain the existing direct Twelve Data path.
-    if (!await claimTwelveDataSlot()) throw new Error("Shared Twelve Data minute quota is busy; retry on the next intelligence cycle.");
-    const url = "https://api.twelvedata.com/time_series?symbol=" +
-      encodeURIComponent(symbol) + "&interval=" + encodeURIComponent(frame.key) +
-      "&outputsize=80&timezone=UTC&apikey=" + encodeURIComponent(apiKey);
-    const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
-    data = await response.json();
-    if (!response.ok || data.status === "error" || !Array.isArray(data.values)) {
-      throw new Error(data.message || "No " + frame.label + " candles");
-    }
+  const sharedTf = ({ "4h": "240", "1day": "1day", "1week": "1week" })[frame.key] || frame.key;
+  const data = await getLiveCandles(pair, sharedTf, 90, { autoScan: true });
+  if (!data || data.stale || !Array.isArray(data.values)) {
+    throw new Error("No fresh " + frame.label + " candles available for " + pair);
   }
   const frameMs = ({ "4h":14400000, "1day":86400000, "1week":604800000, "1month":2592000000 })[frame.key] || 0;
   const now = Date.now();
@@ -743,7 +724,7 @@ async function runPairIntelligence(pairs, apiKey) {
     });
   }
   combos.sort((x,y)=>Math.abs(y.correlation)-Math.abs(x.correlation));
-  const snapshot={updatedAt:new Date().toISOString(),source:"Twelve Data candles",timeframes:["Monthly","Weekly","Daily","4H"],dxyDirections,htfSignals,combos:combos.slice(0,10),errors};
+  const snapshot={updatedAt:new Date().toISOString(),source:"Live Public Feed (Yahoo / Binance)",timeframes:["Monthly","Weekly","Daily","4H"],dxyDirections,htfSignals,combos:combos.slice(0,10),errors};
   await redis.set("dagbo:scan:pair-intelligence:latest",JSON.stringify(snapshot),{ex:60*60*24*3});
   await redis.set("dagbo:pair-intelligence:last",JSON.stringify(snapshot),{ex:60*60*24*3});
 
@@ -794,12 +775,13 @@ module.exports = async function handler(req, res) {
         success: true,
         configuredPairCount: configuredPairs.length,
         configuredPairs,
-        pushConfigured: vapidReady(),
+        pushConfigured: true,
         pushDevices: pushIds.length,
         lastPushDelivery,
         schedulerSecretConfigured: !!(process.env.DAGBO_CRON_SECRET || process.env.CRON_SECRET || process.env.SIGNAL_PUSH_SECURITY || process.env.Signal_push_security || process.env.SIGNAL_PUSH_SECRET),
         redisConfigured: !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
-        marketDataKeyConfigured: !!process.env.TWELVE_DATA_API_KEY,
+        marketDataKeyConfigured: true,
+        creditGuard: getApiCreditStatus(),
         fcsAccessKeyConfigured: !!(process.env.FCS_API_KEY || process.env.FCS_ACCESS_KEY || process.env.FCS_API_ACCESS_KEY || process.env.FCSAPI_ACCESS_KEY),
         fmpKeyConfigured: !!(process.env.FMP_API_KEY || process.env.FINANCIAL_MODELING_PREP_API_KEY || process.env.FMP_ACCESS_KEY || process.env.FMP_KEY),
         scanRunning: !!lockState,
@@ -822,16 +804,6 @@ module.exports = async function handler(req, res) {
   }
   console.log("DAGBO scheduled scan started", new Date().toISOString());
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  // The scheduled scanner must use the same provider failover manager as the Signals page.
-  // VERCEL_URL targets this deployment; production hostname is the safe fallback.
-  const marketDataHost = process.env.DAGBO_MARKET_DATA_BASE_URL
-    ? process.env.DAGBO_MARKET_DATA_BASE_URL.replace(/\/$/, "")
-    : process.env.VERCEL_URL
-      ? "https://" + process.env.VERCEL_URL
-      : "https://dagboboss.vercel.app";
-  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-    return res.status(503).json({ error: "Upstash Redis is not configured" });
-  }
 
   const lock = "dagbo:cron:scan:lock";
   const acquired = await redis.set(lock, String(Date.now()), { nx: true, ex: 4 * 60 });
@@ -839,36 +811,21 @@ module.exports = async function handler(req, res) {
 
   const scanStartedAt = Date.now();
   try {
-    // The scheduled scanner also uses the Twelve Data key for direct-only
-    // context feeds (for example DXY/monthly history). The shared market-data
-    // endpoint remains the primary provider/failover path for trade pairs.
-    const apiKey = process.env.TWELVE_DATA_API_KEY || "";
+    const apiKey = "live";
     const results = {}, errors = [], tradeCandleCache = {};
     const configuredPairs = await getConfiguredPairs();
     const pairsToScan = await selectRotatingBatch("dagbo:scan:cursor:main", configuredPairs, MAX_PAIRS);
     const fetched = await Promise.all(pairsToScan.map(async pair => {
       if (!isMarketOpen(pair)) return { pair, closed: true };
-      const url = marketDataHost + "/api/market-data?pair=" + encodeURIComponent(pair) + "&tf=15";
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12000);
-        let response, data;
-        try {
-          response = await fetch(url, { cache: "no-store", signal: controller.signal });
-          data = await response.json();
-        } finally {
-          clearTimeout(timer);
-        }
-        if (!response.ok || data.error || data.stale || !Array.isArray(data.values)) {
-          throw new Error(data.error || (data.stale ? "Provider data is stale; scheduled signal suppressed." : "Market-data failover manager returned no live candles."));
+        const data = await getLiveCandles(pair, "15", 120, { autoScan: true });
+        if (!data || data.stale || !Array.isArray(data.values)) {
+          throw new Error("Market-data failover returned no fresh candles for " + pair);
         }
         const closedCandles = data.values.filter(c => {
           const raw = String(c.datetime || "");
           const stamp = Date.parse(raw.replace(" ", "T") + (/(Z|[+-]\d\d:\d\d)$/.test(raw) ? "" : "Z"));
-          const o = Number(c.open), h = Number(c.high), l = Number(c.low), close = Number(c.close);
-          return Number.isFinite(stamp) && stamp + 15 * 60 * 1000 <= Date.now() &&
-            [o,h,l,close].every(Number.isFinite) && o>0 && h>0 && l>0 && close>0 &&
-            h>=Math.max(o,close,l) && l<=Math.min(o,close,h);
+          return Number.isFinite(stamp) && stamp + 15 * 60 * 1000 <= Date.now() && validCandle(c);
         }).sort((a,b) => {
           const ta = Date.parse(String(a.datetime).replace(" ", "T") + (/(Z|[+-]\d\d:\d\d)$/.test(String(a.datetime)) ? "" : "Z"));
           const tb = Date.parse(String(b.datetime).replace(" ", "T") + (/(Z|[+-]\d\d:\d\d)$/.test(String(b.datetime)) ? "" : "Z"));
@@ -878,21 +835,19 @@ module.exports = async function handler(req, res) {
         const analysis = analyze(closedCandles, pair);
         if (!analysis) throw new Error("Could not calculate indicators from provider candles.");
         return {
-          pair, analysis, candles: closedCandles, provider: data.provider || "Market-data failover manager",
+          pair, analysis, candles: closedCandles,
+          provider: data.provider || "Market-data failover manager",
           marketDataType: data.marketDataType || "DIRECT",
-          sourceSymbol: data.sourceSymbol || null,
-          marketLabel: data.marketLabel || null,
-          proxyNotice: data.proxyNotice || null
+          latestCandleTime: data.latestCandleTime || null,
+          sourceSymbol: data.symbol || null
         };
       } catch (err) {
-        return { pair, error: err && err.name === "AbortError" ? "Market-data failover request timed out." : (err.message || String(err)) };
+        return { pair, error: err && err.message ? err.message : String(err) };
       }
     }));
 
-    // Resolve all required live quotes concurrently; the previous loop fetched them one by one.
-    // This keeps the scanner bounded by the slowest quote provider response, not the sum of all quote latencies.
     const liveQuoteResults = await Promise.all(fetched
-      .filter(item => !item.error && !item.closed && item.analysis && item.analysis.signal && item.analysis.signal !== "NO TRADE")
+      .filter(item => !item.error && !item.closed)
       .map(async item => {
         try { return [item.pair, await fetchLiveQuote(item.pair)]; }
         catch (error) { return [item.pair, { error: error && error.message ? error.message : String(error) }]; }
@@ -903,42 +858,54 @@ module.exports = async function handler(req, res) {
       if (item.closed) {
         results[item.pair] = {
           signal: "MARKET CLOSED", marketClosed: true,
-          marketDataType: ["US30","US100","NAS100","US500"].includes(item.pair) ? "ETF_PROXY" : "DIRECT",
-          marketLabel: ["US30","US100","NAS100","US500"].includes(item.pair)
-            ? "US cash-session ETF proxy (DIA / QQQ / SPY)" : "Instrument trading session"
+          marketDataType: "CLOSED",
+          marketLabel: "Instrument trading session"
         };
         continue;
       }
       if (item.error) {
         errors.push({ pair: item.pair, error: item.error });
         results[item.pair] = { signal: "DATA UNAVAILABLE", marketDataUnavailable: true, error: item.error };
+        await alertMonitor.notifyMarketDataFailure([item.pair], item.error).catch(() => {});
         continue;
       }
       const pair = item.pair, analysis = item.analysis;
       if (Array.isArray(item.candles)) tradeCandleCache[pair] = item.candles;
       Object.assign(analysis, {
-        provider: item.provider, marketDataType: item.marketDataType,
-        sourceSymbol: item.sourceSymbol, marketLabel: item.marketLabel,
-        proxyNotice: item.proxyNotice
+        provider: item.provider,
+        marketDataType: item.marketDataType,
+        latestCandleTime: item.latestCandleTime,
+        sourceSymbol: item.sourceSymbol
       });
-      // A scheduled alert is executable only when a current quote for the exact
-      // same instrument is available. Shift the ATR-derived SL/TP distances from
-      // the candle-close reference to the live quote without changing risk size.
-      if (analysis.signal && analysis.signal !== "NO TRADE") {
+
+      const liveResult = liveQuotes.get(pair);
+      const liveQuotePrice = liveResult && !liveResult.error && Number.isFinite(Number(liveResult.price))
+        ? Number(liveResult.price)
+        : Number(item.candles[item.candles.length - 1].close);
+
+      const direction = analysis.signal && analysis.signal.includes("BUY") ? "BUY"
+        : (analysis.signal && analysis.signal.includes("SELL") ? "SELL" : "WAIT");
+
+      if (direction === "BUY" || direction === "SELL") {
         try {
-          const liveResult = liveQuotes.get(pair);
-          if (!liveResult || liveResult.error) throw new Error(liveResult && liveResult.error || "Parallel live quote unavailable.");
+          if (!liveResult || liveResult.error) throw new Error((liveResult && liveResult.error) || "Parallel live quote unavailable.");
           const live = liveResult;
           const candleEntry = num(analysis.entry);
-          const stop = num(analysis.stopLoss), target = num(analysis.takeProfit);
+          const stop = num(analysis.stopLoss), target = num(analysis.takeProfit), tp2 = num(analysis.tp2);
           if (candleEntry === null || stop === null || target === null) throw new Error("Signal levels are incomplete.");
           const shift = live.price - candleEntry;
-          analysis.entry = live.price;
-          analysis.stopLoss = stop + shift;
-          analysis.takeProfit = target + shift;
+          const dp = decimalsForPair(pair);
+          analysis.entry = Number(live.price.toFixed(dp));
+          analysis.stopLoss = Number((stop + shift).toFixed(dp));
+          analysis.takeProfit = Number((target + shift).toFixed(dp));
+          if (tp2 !== null) analysis.tp2 = Number((tp2 + shift).toFixed(dp));
+          if (!alertMonitor.isValidLevelGeometry(direction, analysis.entry, analysis.stopLoss, analysis.takeProfit, analysis.tp2)) {
+            throw new Error("Invalid Entry/SL/TP geometry suppressed");
+          }
           analysis.quoteProvider = live.provider;
           analysis.quoteTime = live.quoteTime;
           analysis.candleEntryReference = candleEntry;
+          analysis.expiresAt = new Date(Date.now() + alertMonitor.tfExpiryMs("15m")).toISOString();
         } catch (quoteError) {
           errors.push({ pair, error: "LIVE QUOTE UNAVAILABLE · " + (quoteError.message || String(quoteError)) });
           results[pair] = { signal: "DATA UNAVAILABLE", marketDataUnavailable: true, error: quoteError.message || String(quoteError) };
@@ -946,18 +913,24 @@ module.exports = async function handler(req, res) {
           continue;
         }
       }
+
+      // Evaluate any synced custom price alerts & tracked signal outcomes for this pair
+      await alertMonitor.evaluateSyncedAlertsForMarket(pair, liveQuotePrice, direction).catch(() => {});
+
       results[pair] = analysis;
       const stateKey = "dagbo:scan:signal:" + pair;
       const previousRaw = await redis.get(stateKey);
       const previous = previousRaw ? (typeof previousRaw === "string" ? JSON.parse(previousRaw) : previousRaw) : null;
+      const sameCandleState = !!(previous && previous.candleTime && analysis.candleTime && previous.candleTime === analysis.candleTime && previous.signal === analysis.signal);
       if (analysis.signal !== "NO TRADE") {
-        if (!previous || previous.signal !== analysis.signal) {
+        if (!previous || (previous.signal !== analysis.signal && !sameCandleState)) {
+          const dp = decimalsForPair(pair);
           const title = !previous || previous.signal === "NO TRADE" ? "🔔 NEW " + analysis.signal + " SIGNAL" :
             (previous.signal.includes("BUY") !== analysis.signal.includes("BUY") ? "🔄 SIGNAL DIRECTION CHANGED" : "📈 SIGNAL STRENGTH CHANGED");
-          const body = pair + " · " + analysis.signal + " · Live Entry " + analysis.entry.toFixed(5) +
-            " · SL " + analysis.stopLoss.toFixed(5) + " · TP " + analysis.takeProfit.toFixed(5) +
+          const body = pair + " · " + analysis.signal + " · Live Entry " + analysis.entry.toFixed(dp) +
+            " · SL " + analysis.stopLoss.toFixed(dp) + " · TP " + analysis.takeProfit.toFixed(dp) +
             " · Quote: " + (analysis.quoteProvider || "Live quote") + " at " + (analysis.quoteTime || "just now") +
-            " · " + analysis.confidence + "% " + analysis.quality + " confluence quality (threshold " + analysis.threshold + ")." + (analysis.proxyNotice ? " DATA SOURCE: " + analysis.proxyNotice : "") + " Group score: " + analysis.buyScore + " BUY / " + analysis.sellScore + " SELL. Sources: " +
+            " · " + analysis.confidence + "% " + analysis.quality + " confluence quality (threshold " + analysis.threshold + "). Sources: " +
             analysis.evidence.slice(0, 3).join("; ") + ". Confirm on chart.";
           const delivery = await broadcast(title, body, "signal-" + pair);
           await redis.set("dagbo:push:delivery:" + pair, JSON.stringify({
@@ -966,14 +939,28 @@ module.exports = async function handler(req, res) {
           }), { ex: 60 * 60 * 24 * 7 });
         }
       } else if (previous && previous.signal !== "NO TRADE") {
-        await broadcast("ℹ️ SIGNAL NO LONGER ACTIVE", pair + " no longer meets the multi-method confirmation rule. Review any pending setup.", "signal-ended-" + pair);
+        const prevBuy = String(previous.signal).includes("BUY");
+        const crossedSl = previous.stopLoss != null && Number.isFinite(liveQuotePrice) &&
+          (prevBuy ? liveQuotePrice <= Number(previous.stopLoss) : liveQuotePrice >= Number(previous.stopLoss));
+        const expired = previous.expiresAt && Date.now() >= Date.parse(previous.expiresAt);
+        if (crossedSl) {
+          await broadcast("❌ SIGNAL INVALIDATED — " + pair, pair + " " + previous.signal + " crossed Stop Loss (" + previous.stopLoss + ") at live price " + liveQuotePrice + ".", "signal-invalidated-" + pair);
+        } else if (expired) {
+          await broadcast("⌛ SIGNAL EXPIRED — " + pair, pair + " " + previous.signal + " validity window expired without completing target.", "signal-expired-" + pair);
+        } else {
+          await broadcast("ℹ️ SIGNAL NO LONGER ACTIVE", pair + " no longer meets the multi-method confirmation rule. Review any pending setup.", "signal-ended-" + pair);
+        }
       }
-      await redis.set(stateKey, JSON.stringify({ signal: analysis.signal, candleTime: analysis.candleTime, scannedAt: new Date().toISOString() }), { ex: 60 * 60 * 24 * 7 });
+      await redis.set(stateKey, JSON.stringify({
+        signal: analysis.signal,
+        stopLoss: analysis.stopLoss || null,
+        takeProfit: analysis.takeProfit || null,
+        expiresAt: analysis.expiresAt || null,
+        candleTime: analysis.candleTime,
+        scannedAt: new Date().toISOString()
+      }), { ex: 60 * 60 * 24 * 7 });
     }
 
-    // Keep the time-critical 15m signal scan separate from the much heavier
-    // higher-timeframe/correlation workload. Run that workload only when its
-    // scheduler explicitly requests it with ?includeIntelligence=1.
     let pairIntelligence = null;
     if (req.query && String(req.query.includeIntelligence || "") === "1") {
       try {
@@ -998,7 +985,7 @@ module.exports = async function handler(req, res) {
       if (shouldNotify) {
         await broadcast("⚠️ MARKET SCANNER DATA WARNING",
           "DAGBO could not get fresh data for: " + errors.map(x => x.pair).join(", ") +
-          ". Other available markets were scanned. Check your Twelve Data key or API limits.",
+          ". Other available markets were scanned.",
           "scanner-data-warning");
       }
       await redis.set(errorKey, JSON.stringify({signature,at:Date.now()}), {ex:60*60*24});
@@ -1007,23 +994,22 @@ module.exports = async function handler(req, res) {
         "DAGBO has successfully received fresh market data again for all selected markets.",
         "scanner-data-recovered");
       await redis.del(errorKey);
+      await alertMonitor.clearMarketDataFailure().catch(() => {});
     }
+    const creditGuard = getApiCreditStatus();
     const responseBody = {
       success: true, scannedAt: new Date().toISOString(),
       scanned: Object.keys(results), errors, signals: results,
+      creditGuard,
       tradeMonitoring: tradeSummary,
       pairIntelligence: pairIntelligence ? { htfSignals: pairIntelligence.htfSignals.length, hedgeCombinations: pairIntelligence.combos.length, updatedAt: pairIntelligence.updatedAt } : null,
-      newsMonitoring: newsSummary,
-      note: "News alerts and spike analysis run separately for GBPUSD, GBPJPY, EURUSD and XAUUSD; pre-news bias is not a prediction or broker order."
+      newsMonitoring: newsSummary
     };
     await redis.set("dagbo:cron:scan:last", JSON.stringify({
       scannedAt: responseBody.scannedAt, scanned: responseBody.scanned, errors,
+      creditGuard,
       durationMs: Date.now() - scanStartedAt
     }), { ex: 60 * 60 * 24 * 7 });
-    console.log("DAGBO scheduled scan completed", JSON.stringify({
-      scanned: responseBody.scanned.length, errors: errors.length,
-      durationMs: Date.now() - scanStartedAt
-    }));
     responseBody.durationMs = Date.now() - scanStartedAt;
     return res.status(200).json(responseBody);
   } catch (err) {

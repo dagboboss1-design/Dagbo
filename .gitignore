@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Build outputs & caches
+dist/
+build/
+.next/
+out/
+.vercel/
+.cache/
+coverage/
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# Packaged archives
+*.zip
+*.tar.gz
+
+# Logs & OS files
+*.log
+npm-debug.log*
+bun-debug.log*
+.DS_Store
+Thumbs.db

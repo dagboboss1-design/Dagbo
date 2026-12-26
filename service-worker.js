@@ -1,5 +1,5 @@
-const VERSION = "dagbo-v68";
-const PRECACHE = ["./", "index.html", "boss1.html", "signals.html", "chart.html", "news.html", "ai.html", "journal.html", "alerts.html", "replay.html", "market-heatmap.html", "settings.html", "dagbo.css?v=68", "dagbo-resilience.js", "dagbo-app-control.js", "firebase-sync.js", "strategy-profiles.js", "dagbo-confluence.js", "manifest.json", "icons/dagbo-orbit.svg", "pwa.js", "navigation.js"];
+const VERSION = "dagbo-v79";
+const PRECACHE = ["./", "index.html", "boss1.html", "signals.html", "chart.html", "news.html", "ai.html", "journal.html", "alerts.html", "replay.html", "market-heatmap.html", "settings.html", "dagbo.css?v=70", "dagbo-resilience.js", "dagbo-app-control.js?v=79", "dagbo-topdown.js?v=70", "dagbo-dum-studio.js?v=72", "dagbo-dum-studio-ui.js?v=72", "strategy-profiles.js", "dagbo-confluence.js", "manifest.json", "icons/dagbo-orbit.svg", "pwa.js", "navigation.js", "navigation.js?v=79"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -24,8 +24,8 @@ var slowKs=[];for(var j=0;j<raw.length;j++){var part=raw.slice(Math.max(0,j-kSmo
 var k=slowKs[slowKs.length-1],tail=slowKs.slice(-3),d=tail.reduce(function(a,b){return a+b},0)/tail.length;return {k:k,d:d};
 }
 function analyze(candles,pair,profile,options){
-profile=["scalp","day","intraday","swing","position","event","h4","contrarian"].indexOf(profile)>=0?profile:"intraday";
-var isScalp=profile==="scalp",isPosition=profile==="position",isH4=profile==="h4",isContrarian=profile==="contrarian",rsiPeriod=isScalp?7:14,emaFast=isPosition?50:20,emaSlow=isPosition?100:50;
+profile=["scalp","day","intraday","swing","position","event","h4","contrarian","verlos"].indexOf(profile)>=0?profile:"intraday";
+var isScalp=profile==="scalp",isPosition=profile==="position",isH4=profile==="h4",isContrarian=profile==="contrarian",isVerlos=profile==="verlos",rsiPeriod=isScalp?7:14,emaFast=isPosition?50:20,emaSlow=isPosition?100:50;
 if(!Array.isArray(candles)||candles.length<(isScalp?30:60))return null;
 var cs=candles.map(function(x){return n(x.close)}),hs=candles.map(function(x){return n(x.high)}),ls=candles.map(function(x){return n(x.low)});
 if(cs.some(function(x){return x===null})||hs.some(function(x){return x===null})||ls.some(function(x){return x===null}))return null;
@@ -39,7 +39,46 @@ var atrPeriod=14,tr=0;for(var i=cs.length-atrPeriod;i<cs.length;i++)tr+=Math.max
 var vols=candles.slice(-21,-1).map(function(x){return n(x.volume)}).filter(function(x){return x!==null&&x>0}),v=n(last.volume),avg=vols.length?vols.reduce(function(s,x){return s+x},0)/vols.length:0,volumeDir=avg>0&&v!==null&&v>=avg*1.2?(close>open?"BUY":close<open?"SELL":"WAIT"):"WAIT";
 var prior=candles.slice(-(isScalp?7:21),-1),sHigh=Math.max.apply(null,prior.map(function(x){return n(x.high)})),sLow=Math.min.apply(null,prior.map(function(x){return n(x.low)})),structureDir=close>sHigh?"BUY":close<sLow?"SELL":"WAIT";
 var sweepDir=high>sHigh&&close<sHigh?"SELL":low<sLow&&close>sLow?"BUY":"WAIT",twoBack=candles[candles.length-3],fvgDir=low>n(twoBack.high)?"BUY":high<n(twoBack.low)?"SELL":"WAIT";
-var structureVotes=[structureDir,sweepDir,fvgDir],structureBuys=structureVotes.filter(function(x){return x==="BUY"}).length,structureSells=structureVotes.filter(function(x){return x==="SELL"}).length,structureDirFinal=structureBuys>=2?"BUY":structureSells>=2?"SELL":"WAIT";
+// Dealing range (Premium / Discount / Equilibrium / OTE) from prior closed candles
+var drWindow=candles.slice(-Math.min(41,candles.length),-1);
+var drHigh=Math.max.apply(null,drWindow.map(function(x){return n(x.high);}));
+var drLow=Math.min.apply(null,drWindow.map(function(x){return n(x.low);}));
+var drSpan=Math.max(drHigh-drLow,1e-9);
+var drEq=(drHigh+drLow)/2;
+var rangePct=Math.max(0,Math.min(100,((close-drLow)/drSpan)*100));
+var zone=rangePct<48?"DISCOUNT":rangePct>52?"PREMIUM":"EQUILIBRIUM";
+var oteBuy=rangePct>=21&&rangePct<=38.2;
+var oteSell=rangePct>=61.8&&rangePct<=79;
+// Scan recent 10 closed candles for fresh unmitigated FVG + displacement and liquidity sweeps
+var recentFvgDir="WAIT",recentFvgLow=null,recentFvgHigh=null,recentSweepDir="WAIT",displacementDir="WAIT";
+var fvgStart=Math.max(2,candles.length-10);
+for(var fi=candles.length-1;fi>=fvgStart;fi--){
+  var c0=candles[fi-2],c1=candles[fi-1],c2=candles[fi];
+  var c0h=n(c0.high),c0l=n(c0.low),c2h=n(c2.high),c2l=n(c2.low),c1b=Math.abs(n(c1.close)-n(c1.open)),c1r=Math.max(n(c1.high)-n(c1.low),1e-9);
+  if(recentFvgDir==="WAIT"&&c2l>c0h&&n(c1.close)>n(c1.open)){
+    if(close>=c0h&&close<=c2l*1.003||fi===candles.length-1){recentFvgDir="BUY";recentFvgLow=c0h;recentFvgHigh=c2l;if(c1b/c1r>=0.55)displacementDir="BUY";}
+  }else if(recentFvgDir==="WAIT"&&c2h<c0l&&n(c1.close)<n(c1.open)){
+    if(close<=c0l&&close>=c2h*0.997||fi===candles.length-1){recentFvgDir="SELL";recentFvgLow=c2h;recentFvgHigh=c0l;if(c1b/c1r>=0.55)displacementDir="SELL";}
+  }
+}
+for(var si=candles.length-1;si>=Math.max(1,candles.length-8);si--){
+  var sc=candles[si],swPrior=candles.slice(Math.max(0,si-20),si);
+  if(swPrior.length<5)continue;
+  var pHi=Math.max.apply(null,swPrior.map(function(x){return n(x.high);})),pLo=Math.min.apply(null,swPrior.map(function(x){return n(x.low);}));
+  if(n(sc.low)<pLo&&n(sc.close)>pLo){recentSweepDir="BUY";break;}
+  if(n(sc.high)>pHi&&n(sc.close)<pHi){recentSweepDir="SELL";break;}
+}
+var effSweep=sweepDir!=="WAIT"?sweepDir:recentSweepDir;
+var effFvg=fvgDir!=="WAIT"?fvgDir:recentFvgDir;
+var dealingRange={high:drHigh,low:drLow,equilibrium:drEq,rangePct:Math.round(rangePct),zone:zone,ote:oteBuy||oteSell,oteSide:oteBuy?"BUY":oteSell?"SELL":null};
+var structureVotes=[structureDir,sweepDir,fvgDir],structureBuys=structureVotes.filter(function(x){return x==="BUY";}).length,structureSells=structureVotes.filter(function(x){return x==="SELL";}).length,structureDirFinal=structureBuys>=2?"BUY":structureSells>=2?"SELL":"WAIT";
+if(isVerlos){
+  var vBuyOk=zone==="DISCOUNT"&&(effSweep==="BUY"||effFvg==="BUY"||structureDir==="BUY");
+  var vSellOk=zone==="PREMIUM"&&(effSweep==="SELL"||effFvg==="SELL"||structureDir==="SELL");
+  var vBuyConf=(effSweep==="BUY"?1:0)+(effFvg==="BUY"?1:0)+(structureDir==="BUY"||displacementDir==="BUY"?1:0)+(oteBuy?1:0);
+  var vSellConf=(effSweep==="SELL"?1:0)+(effFvg==="SELL"?1:0)+(structureDir==="SELL"||displacementDir==="SELL"?1:0)+(oteSell?1:0);
+  structureDirFinal=vBuyOk&&vBuyConf>=2?"BUY":vSellOk&&vSellConf>=2?"SELL":"WAIT";
+}
 var pattern=patternScan(candles,cs);
 var indicatorComboDir=(e20>e50&&rv>=55&&macd>0&&macd>=macdPrev)?"BUY":(e20<e50&&rv<=45&&macd<0&&macd<=macdPrev)?"SELL":"WAIT";
 var body=Math.abs(close-open),range=Math.max(high-low,1e-9),upperWick=high-Math.max(open,close),lowerWick=Math.min(open,close)-low;
@@ -128,34 +167,67 @@ var score={BUY:0,SELL:0},active={BUY:0,SELL:0},evidence=[];groups.forEach(functi
 // Flexible confluence: two independent analysis groups may qualify a setup.
 // Confidence is directional consensus among methods that actually voted, not
 // the percentage of every possible group (WAIT/unavailable groups are neutral).
-var totalVotes=active.BUY+active.SELL;
-var confidence={BUY:totalVotes?Math.round(active.BUY/totalVotes*100):0,
-  SELL:totalVotes?Math.round(active.SELL/totalVotes*100):0};
-var threshold=options&&Number.isFinite(Number(options.confidenceThreshold))
-  ?Math.max(50,Math.min(100,Number(options.confidenceThreshold))):65;
-var minGroups=options&&Number.isFinite(Number(options.minConfirmations))
-  ?Math.max(2,Math.min(groups.length,Math.floor(Number(options.minConfirmations)))):2;
-var lead=score.BUY>score.SELL?"BUY":score.SELL>score.BUY?"SELL":"WAIT";
-var leadScore=lead==="WAIT"?0:score[lead],leadGroups=lead==="WAIT"?0:active[lead],leadConfidence=lead==="WAIT"?0:confidence[lead];
+var totalVotes = active.BUY + active.SELL;
+var confidence = {
+  BUY: totalVotes ? Math.round((active.BUY / totalVotes) * 100) : 0,
+  SELL: totalVotes ? Math.round((active.SELL / totalVotes) * 100) : 0
+};
+var defaultThreshold = isScalp ? 65 : (profile === "swing" || profile === "position" || isH4) ? 75 : 70;
+var threshold = options && Number.isFinite(Number(options.confidenceThreshold))
+  ? Math.max(50, Math.min(100, Number(options.confidenceThreshold))) : defaultThreshold;
+var minGroups = options && Number.isFinite(Number(options.minConfirmations))
+  ? Math.max(2, Math.min(groups.length, Math.floor(Number(options.minConfirmations)))) : 2;
+var lead = score.BUY > score.SELL ? "BUY" : score.SELL > score.BUY ? "SELL" : "WAIT";
+var leadScore = lead === "WAIT" ? 0 : score[lead], leadGroups = lead === "WAIT" ? 0 : active[lead], leadConfidence = lead === "WAIT" ? 0 : confidence[lead];
 // An opposing market-structure vote is a veto; WAIT/unavailable structure is neutral.
-var structureVote=groups.filter(function(g){return g.name==="Market structure";})[0];
-var structureConflict=!!(structureVote&&structureVote.dir!=="WAIT"&&lead!=="WAIT"&&structureVote.dir!==lead);
-var dir=atrOk&&lead!=="WAIT"&&leadGroups>=minGroups&&leadConfidence>=threshold&&!structureConflict?lead:"WAIT";
-if(isContrarian&&(trendDir==="WAIT"||trendDir===dir))dir="WAIT";
-var source="MAIN CONFLUENCE",momentumTrigger=null,wrNow=null,wrPrev=null;
-if(!dir&&isScalp&&atrOk){
-function williams(idx){var w=candles.slice(idx-13,idx+1),hh=Math.max.apply(null,w.map(function(x){return n(x.high)})),ll=Math.min.apply(null,w.map(function(x){return n(x.low)}));return hh===ll?-50:(hh-n(w[w.length-1].close))/(hh-ll)*-100;}
-wrNow=williams(candles.length-1);wrPrev=williams(candles.length-2);
-var breakoutHigh=Math.max.apply(null,candles.slice(-4,-1).map(function(x){return n(x.high)})),breakoutLow=Math.min.apply(null,candles.slice(-4,-1).map(function(x){return n(x.low)}));
-if(wrPrev<=-80&&wrNow>-80&&close>breakoutHigh&&close>open){dir="BUY";source="FAST MOMENTUM CHANNEL";momentumTrigger="Williams %R crossed up from oversold with 3-candle price breakout";}
-else if(wrPrev>=-20&&wrNow<-20&&close<breakoutLow&&close<open){dir="SELL";source="FAST MOMENTUM CHANNEL";momentumTrigger="Williams %R crossed down from overbought with 3-candle price breakdown";}
+var structureVote = groups.filter(function(g){ return g.name === "Market structure"; })[0];
+var structureConflict = !!(structureVote && structureVote.dir !== "WAIT" && lead !== "WAIT" && structureVote.dir !== lead);
+var dir = atrOk && lead !== "WAIT" && leadGroups >= minGroups && leadConfidence >= threshold && !structureConflict ? lead : "WAIT";
+if (isContrarian && (trendDir === "WAIT" || trendDir === dir)) dir = "WAIT";
+var source = "MAIN CONFLUENCE", momentumTrigger = null, wrNow = null, wrPrev = null;
+if (dir === "WAIT" && isScalp && atrOk) {
+  function williams(idx){ var w = candles.slice(idx - 13, idx + 1), hh = Math.max.apply(null, w.map(function(x){ return n(x.high); })), ll = Math.min.apply(null, w.map(function(x){ return n(x.low); })); return hh === ll ? -50 : (hh - n(w[w.length - 1].close)) / (hh - ll) * -100; }
+  wrNow = williams(candles.length - 1); wrPrev = williams(candles.length - 2);
+  var breakoutHigh = Math.max.apply(null, candles.slice(-4, -1).map(function(x){ return n(x.high); })), breakoutLow = Math.min.apply(null, candles.slice(-4, -1).map(function(x){ return n(x.low); }));
+  if (wrPrev <= -80 && wrNow > -80 && close > breakoutHigh && close > open) { dir = "BUY"; source = "FAST MOMENTUM CHANNEL"; momentumTrigger = "Williams %R crossed up from oversold with 3-candle price breakout"; }
+  else if (wrPrev >= -20 && wrNow < -20 && close < breakoutLow && close < open) { dir = "SELL"; source = "FAST MOMENTUM CHANNEL"; momentumTrigger = "Williams %R crossed down from overbought with 3-candle price breakdown"; }
 }
-if(!dir)dir="WAIT";
-var signal=dir==="WAIT"?"NO TRADE":(leadConfidence>=85&&source==="MAIN CONFLUENCE"?"HIGH CONFIDENCE ":"")+dir;
-var confidenceValue=source==="FAST MOMENTUM CHANNEL"?65:leadConfidence;
-var quality=confidenceValue>=85?"HIGH":confidenceValue>=70?"MEDIUM":"LOW";
-var buy=dir==="BUY";
-return {pair:pair,profile:profile,signal:signal,direction:dir,source:source,confidence:confidenceValue,quality:quality,threshold:threshold,minConfirmations:minGroups,confirmationCount:leadGroups,opposingCount:lead==="WAIT"?0:active[lead==="BUY"?"SELL":"BUY"],directionalConsensus:leadConfidence,structureConflict:structureConflict,departmentReports:departmentReports,methodReports:methodReports,entry:close,stopLoss:buy?close-atr*1.5:close+atr*1.5,takeProfit:buy?close+atr*2:close-atr*2,tp2:buy?close+atr*3.5:close-atr*3.5,atr:atr,atrPct:atrPct,atrOk:atrOk,rsi:Number(rv.toFixed(1)),stochasticK:Number(stoch.k.toFixed(1)),williamsR:wrNow===null?null:Number(wrNow.toFixed(1)),momentumTrigger:momentumTrigger,evidence:evidence,buyScore:score.BUY,sellScore:score.SELL,totalMethods:groups.length*2,groups:groups,pattern:pattern.name,patternDirection:pattern.direction,patternConfirmed:pattern.confirmed,candlePattern:candleName,candleDirection:candleDir,indicatorCombo:indicatorComboDir,keyLevel:levelDir,structure:structureDir,sweep:sweepDir,fvg:fvgDir,bb:bbDir,volume:volumeDir,candleHigh:high,candleLow:low,candleTime:last.datetime||null,macd:macd,emaTrend:trendDir};}
-
+if (isVerlos) {
+  // Strict Verlos-style SMC execution rule:
+  // 1) Never BUY in Premium (>50%) and never SELL in Discount (<50%).
+  // 2) Require sweep or BOS/displacement PLUS an FVG/OTE alignment in the zone.
+  var vLongScore = (zone === "DISCOUNT" ? 2 : 0) + (effSweep === "BUY" ? 2 : 0) + (effFvg === "BUY" ? 2 : 0) + ((structureDir === "BUY" || displacementDir === "BUY" || trendDir === "BUY") ? 2 : 0) + (oteBuy ? 2 : 0);
+  var vShortScore = (zone === "PREMIUM" ? 2 : 0) + (effSweep === "SELL" ? 2 : 0) + (effFvg === "SELL" ? 2 : 0) + ((structureDir === "SELL" || displacementDir === "SELL" || trendDir === "SELL") ? 2 : 0) + (oteSell ? 2 : 0);
+  var vAllowBuy = atrOk && zone === "DISCOUNT" && effFvg === "BUY" && (effSweep === "BUY" || structureDir === "BUY" || displacementDir === "BUY");
+  var vAllowSell = atrOk && zone === "PREMIUM" && effFvg === "SELL" && (effSweep === "SELL" || structureDir === "SELL" || displacementDir === "SELL");
+  score.BUY = vLongScore; score.SELL = vShortScore;
+  if (vAllowBuy && vLongScore >= vShortScore) {
+    dir = "BUY"; source = "VERLOS STYLE · SMC"; leadConfidence = Math.min(95, 65 + (effSweep === "BUY" ? 10 : 0) + (oteBuy ? 10 : 0) + (trendDir === "BUY" ? 5 : 0) + (candleDir === "BUY" ? 5 : 0));
+    evidence = [
+      "Dealing Range: Discount zone at " + Math.round(rangePct) + "% (below 50% equilibrium " + drEq.toFixed(5) + ")" + (oteBuy ? " · inside OTE (62%–79%)" : "") + ".",
+      "Liquidity & Structure: " + (effSweep === "BUY" ? "Sell-side liquidity swept and reclaimed" : "Bullish structure / displacement confirmed") + " (BOS " + structureDir + ").",
+      "Fair Value Gap: Bullish FVG active" + (recentFvgLow !== null ? " (" + recentFvgLow.toFixed(5) + "–" + recentFvgHigh.toFixed(5) + ")" : "") + " targeting external range high " + drHigh.toFixed(5) + "."
+    ];
+  } else if (vAllowSell && vShortScore >= vLongScore) {
+    dir = "SELL"; source = "VERLOS STYLE · SMC"; leadConfidence = Math.min(95, 65 + (effSweep === "SELL" ? 10 : 0) + (oteSell ? 10 : 0) + (trendDir === "SELL" ? 5 : 0) + (candleDir === "SELL" ? 5 : 0));
+    evidence = [
+      "Dealing Range: Premium zone at " + Math.round(rangePct) + "% (above 50% equilibrium " + drEq.toFixed(5) + ")" + (oteSell ? " · inside OTE (62%–79%)" : "") + ".",
+      "Liquidity & Structure: " + (effSweep === "SELL" ? "Buy-side liquidity swept and rejected" : "Bearish structure / displacement confirmed") + " (BOS " + structureDir + ").",
+      "Fair Value Gap: Bearish FVG active" + (recentFvgLow !== null ? " (" + recentFvgLow.toFixed(5) + "–" + recentFvgHigh.toFixed(5) + ")" : "") + " targeting external range low " + drLow.toFixed(5) + "."
+    ];
+  } else {
+    dir = "WAIT"; source = "VERLOS STYLE · SMC"; leadConfidence = Math.round(Math.max(vLongScore, vShortScore) * 6);
+    evidence = [
+      "Dealing Range: " + zone + " zone at " + Math.round(rangePct) + "% (Eq " + drEq.toFixed(5) + "). Rule: BUY only in Discount, SELL only in Premium.",
+      "SMC Check: Sweep " + effSweep + " · FVG " + effFvg + " · BOS " + structureDir + " · Displacement " + displacementDir + "."
+    ];
+  }
+}
+if (!dir) dir = "WAIT";
+var signal = dir === "WAIT" ? "NO TRADE" : (leadConfidence >= 85 && (source === "MAIN CONFLUENCE" || source === "VERLOS STYLE · SMC") ? "HIGH CONFIDENCE " : "") + dir;
+var confidenceValue = source === "FAST MOMENTUM CHANNEL" ? 65 : leadConfidence;
+var quality = confidenceValue >= 85 ? "HIGH" : confidenceValue >= 70 ? "MEDIUM" : "LOW";
+var buy = dir === "BUY";
+return {pair: pair, profile: profile, signal: signal, direction: dir, source: source, confidence: confidenceValue, quality: quality, threshold: threshold, minConfirmations: minGroups, confirmationCount: leadGroups, opposingCount: lead === "WAIT" ? 0 : active[lead === "BUY" ? "SELL" : "BUY"], directionalConsensus: leadConfidence, structureConflict: structureConflict, departmentReports: departmentReports, methodReports: methodReports, entry: close, stopLoss: buy ? close - atr * 1.5 : close + atr * 1.5, takeProfit: buy ? close + atr * 2 : close - atr * 2, tp2: buy ? close + atr * 3.5 : close - atr * 3.5, atr: atr, atrPct: atrPct, atrOk: atrOk, rsi: Number(rv.toFixed(1)), stochasticK: Number(stoch.k.toFixed(1)), williamsR: wrNow === null ? null : Number(wrNow.toFixed(1)), momentumTrigger: momentumTrigger, evidence: evidence, buyScore: score.BUY, sellScore: score.SELL, totalMethods: isVerlos ? 10 : groups.length * 2, groups: groups, pattern: pattern.name, patternDirection: pattern.direction, patternConfirmed: pattern.confirmed, candlePattern: candleName, candleDirection: candleDir, indicatorCombo: indicatorComboDir, keyLevel: levelDir, structure: structureDir, sweep: effSweep, fvg: effFvg, bb: bbDir, volume: volumeDir, candleHigh: high, candleLow: low, candleTime: last.datetime || null, macd: macd, emaTrend: trendDir, dealingRange: dealingRange, smcDetail: {fvgLow: recentFvgLow, fvgHigh: recentFvgHigh, displacement: displacementDir, oteAligned: buy ? oteBuy : oteSell}};}
 return {analyze:analyze,patternScan:patternScan};
 });

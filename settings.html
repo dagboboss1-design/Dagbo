@@ -33,19 +33,19 @@
     <div class="dg-badge">SETTINGS</div>
   </div>
 
-  <!-- CLOUD SYNC & ACCOUNT -->
-  <section class="dg-card" id="cloudSyncCard" style="margin-top:16px;padding:16px">
+  <!-- PHONE BROWSER STORAGE & BACKUP -->
+  <section class="dg-card" id="localBackupCard" style="margin-top:16px;padding:16px">
     <div class="dg-card__head" style="margin-bottom:8px">
-      <h2 class="dg-card__title" style="margin:0">☁️ Cloud Sync &amp; Account</h2>
-      <span class="dg-pill dg-pill--wait" id="cloudStatusPill">Local Only</span>
+      <h2 class="dg-card__title" style="margin:0">📱 Phone Browser Storage</h2>
+      <span class="dg-pill dg-pill--buy" id="localStoragePill">Saved On Device</span>
     </div>
-    <p class="dg-muted" id="cloudAccountSummary" style="font-size:13px;line-height:1.5;margin:0 0 12px">Sign in with Google to sync settings, journal trades, custom price alerts, chart drawings, and DUM chat history across your devices. Local storage remains active offline.</p>
+    <p class="dg-muted" id="localBackupSummary" style="font-size:13px;line-height:1.5;margin:0 0 12px">All settings, journal trades, custom price alerts, chart drawings, and DUM chat history save directly in your phone browser. Export a backup file anytime if you switch phones.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="dg-btn dg-btn--primary" id="btnCloudSignIn" style="min-height:44px;flex:1">Continue with Google</button>
-      <button type="button" class="dg-btn" id="btnCloudSyncNow" style="display:none;min-height:44px;flex:1">↻ Sync Now</button>
-      <button type="button" class="dg-btn" id="btnCloudSignOut" style="display:none;min-height:44px">Sign Out</button>
+      <button type="button" class="dg-btn dg-btn--primary" id="btnExportBackup" style="min-height:44px;flex:1">Export Backup (.json)</button>
+      <button type="button" class="dg-btn" id="btnImportBackup" style="min-height:44px;flex:1">Restore Backup</button>
+      <input type="file" id="inImportBackup" accept="application/json,.json" hidden>
     </div>
-    <div class="dg-help" id="cloudSyncMeta" style="margin-top:10px"></div>
+    <div class="dg-help" id="localBackupMeta" style="margin-top:10px"></div>
   </section>
 
   <!-- PROFILE CARD -->
@@ -332,7 +332,7 @@
     </button>
   </div>
 
-  <p class="dg-note" style="margin-top:24px;margin-bottom:40px">DAGBO SIGNAL v1.0.0<br>No broker. No API key. Optional Google sync · Local fallback active.</p>
+  <p class="dg-note" style="margin-top:24px;margin-bottom:40px">DAGBO SIGNAL v1.0.0<br>No broker. No API key. Phone browser storage active.</p>
 
 </main>
 
@@ -345,8 +345,7 @@
   <a class="dg-tab" href="boss1.html"><span class="dg-tab__icon">👑</span>BOSS1</a>
 </nav>
 
-<script src="dagbo-app-control.js"></script>
-<script src="firebase-sync.js"></script>
+<script src="dagbo-app-control.js?v=79"></script>
 <script src="pwa.js" defer></script>
 <script>
 (function(){
@@ -375,13 +374,23 @@
     if (state.autoScanIntervalSec === undefined) state.autoScanIntervalSec = 45;
     if (state.autoScanNotify === undefined) state.autoScanNotify = true;
     if (state.autoSaveTrades === undefined) state.autoSaveTrades = true;
+    if (state.dumVoice === undefined) state.dumVoice = 'standard';
+    if (state.dumVoiceSpeed === undefined) state.dumVoiceSpeed = 1;
+    if (state.dumVoicePitch === undefined) state.dumVoicePitch = 1;
+    if (state.autoRead === undefined) state.autoRead = false;
   }
+
+  var settingsBc = null;
+  try {
+    if ('BroadcastChannel' in window) settingsBc = new BroadcastChannel('dagbo_settings_sync');
+  } catch (_) {}
 
   function save() {
     localStorage.setItem(KEY, JSON.stringify(state));
     document.documentElement.setAttribute('data-dum-theme', state.dumTheme || 'midnight');
     document.documentElement.style.setProperty('--dum-font-size',(Number(state.dumFontSize)||16)+'px');
     window.dispatchEvent(new Event('dagbo:settings-changed'));
+    try { if (settingsBc) settingsBc.postMessage({ updatedAt: Date.now() }); } catch (_) {}
     updateProfileUI();
   }
 
@@ -648,22 +657,27 @@
   document.getElementById('rngDumPitch').addEventListener('input',function(e){state.dumVoicePitch=Number(e.target.value);document.getElementById('dumPitchLabel').textContent=state.dumVoicePitch.toFixed(2);save();});
   document.getElementById('tgDumAutoRead').addEventListener('change',function(e){state.autoRead=e.target.checked;save();});
   document.getElementById('btnPreviewDumVoice').addEventListener('click',function(){
+    var btn=this;
     if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){showUiNotice('Voice playback is not supported by this browser.','warn');return;}
-    var langMap = { en: 'en-NG', pidgin: 'en-NG', yo: 'yo-NG', ig: 'ig-NG', ha: 'ha-NG' };
-    var u=new SpeechSynthesisUtterance(state.language === 'pidgin'
+    var sampleText = state.language === 'pidgin'
       ? 'How far! I be DUM, your DAGBO SIGNAL assistant. Na so my voice go sound.'
-      : 'Hello, I am DUM, your DAGBO SIGNAL assistant. This is a preview of my selected voice.');
-    var mode=state.dumVoice||'standard', voices=window.speechSynthesis.getVoices()||[];
-    var wanted=mode==='female'?/female|woman|samantha|victoria|zira|aria|susan|karen/i:mode==='male'?/male|man|daniel|david|george|james|mark/i:mode==='pidgin'?/nigeria|nigerian|en-ng/i:/natural|premium|enhanced/i;
-    var chosen=voices.find(function(v){return wanted.test(v.name+' '+v.lang)&&/^en/i.test(v.lang);}) || voices.find(function(v){return /^en/i.test(v.lang);});
-    if(chosen)u.voice=chosen;
-    u.lang=langMap[state.language || 'en'] || 'en-NG';
-    var baseRate = mode === 'calm' ? 0.90 : 1.0;
-    var basePitch = mode === 'female' ? 1.15 : mode === 'male' ? 0.85 : mode === 'robot' ? 0.70 : 1.0;
-    var customSpeed = Number(state.dumVoiceSpeed);
-    var customPitch = Number(state.dumVoicePitch);
-    u.rate = Number.isFinite(customSpeed) && customSpeed !== 1 ? customSpeed : baseRate;
-    u.pitch = Number.isFinite(customPitch) && customPitch !== 1 ? customPitch : basePitch;
+      : 'Hello, I am DUM, your DAGBO SIGNAL assistant. This is a preview of my selected voice.';
+    var ctrlApi = window.DagboAppControl;
+    if(ctrlApi && typeof ctrlApi.speakDumText === 'function'){
+      var started = ctrlApi.speakDumText(sampleText, {
+        prefs: state,
+        onStart: function(_u, p, chosen){
+          btn.textContent = '🔊 Playing · ' + p.label + ' (' + p.rate.toFixed(2) + '×)';
+          if (chosen && chosen.name) showUiNotice(p.label + ' · ' + chosen.name, 'info');
+        },
+        onEnd: function(){ btn.textContent = '▶ Preview selected voice'; },
+        onError: function(){ btn.textContent = '▶ Preview selected voice'; showUiNotice('Could not start voice preview on this device.','warn'); },
+        onUnavailable: function(){ showUiNotice('Voice playback is not supported by this browser.','warn'); }
+      });
+      if (!started) btn.textContent = '▶ Preview selected voice';
+      return;
+    }
+    var u=new SpeechSynthesisUtterance(sampleText);
     try { window.speechSynthesis.cancel();window.speechSynthesis.speak(u); } catch(_) { showUiNotice('Could not start voice preview on this device.','warn'); }
   });
   document.getElementById('rngDumFont').addEventListener('input', function(e){ state.dumFontSize=Number(e.target.value); document.getElementById('dumFontLabel').textContent=({14:'Small · 14 px',16:'Medium · 16 px',18:'Large · 18 px'}[state.dumFontSize]||'Medium · 16 px'); save(); });
@@ -783,102 +797,95 @@
     });
   };
 
-  function renderCloudSyncUI(st) {
-    var pill = document.getElementById('cloudStatusPill');
-    var summary = document.getElementById('cloudAccountSummary');
-    var meta = document.getElementById('cloudSyncMeta');
-    var btnIn = document.getElementById('btnCloudSignIn');
-    var btnSync = document.getElementById('btnCloudSyncNow');
-    var btnOut = document.getElementById('btnCloudSignOut');
-    if (!pill || !summary || !btnIn || !btnSync || !btnOut) return;
-
-    var info = st || (window.DagboCloud ? window.DagboCloud.getState() : { ready: false, signedIn: false });
-    if (info.signedIn && info.user) {
-      pill.textContent = info.syncing ? 'Syncing…' : 'Cloud Synced';
-      pill.className = 'dg-pill ' + (info.syncing ? 'dg-pill--wait' : 'dg-pill--buy');
-      summary.textContent = 'Signed in as ' + (info.user.displayName ? info.user.displayName + ' (' + (info.user.email || '') + ')' : (info.user.email || 'Google Account')) + '. Settings, journal trades, price alerts, drawings & chat history sync automatically.';
-      btnIn.style.display = 'none';
-      btnSync.style.display = 'inline-flex';
-      btnOut.style.display = 'inline-flex';
-      btnSync.disabled = !!info.syncing;
-      btnSync.textContent = info.syncing ? 'Syncing…' : '↻ Sync Now';
-    } else {
-      pill.textContent = 'Local Only';
-      pill.className = 'dg-pill dg-pill--wait';
-      summary.textContent = 'Sign in with Google to sync settings, journal trades, custom price alerts, chart drawings, and DUM chat history across your devices. Local storage remains active offline.';
-      btnIn.style.display = 'inline-flex';
-      btnSync.style.display = 'none';
-      btnOut.style.display = 'none';
-    }
-    if (meta) {
-      var parts = [];
-      if (info.lastSyncAt) parts.push('Last synced: ' + new Date(info.lastSyncAt).toLocaleString());
-      var errTxt = info.lastErrorDisplay || (info.lastError ? (window.DagboResilience ? window.DagboResilience.friendlyError(info.lastError) : info.lastError) : '');
-      if (errTxt) parts.push('Note: ' + errTxt);
-      meta.textContent = parts.join(' · ');
+  function renderLocalBackupUI() {
+    var meta = document.getElementById('localBackupMeta');
+    if (!meta) return;
+    try {
+      var j = JSON.parse(localStorage.getItem('dagbo_journal') || '[]');
+      var a = JSON.parse(localStorage.getItem('dagbo_price_alerts') || '[]');
+      var d = JSON.parse(localStorage.getItem('dagbo_chart_drawings') || '[]');
+      var c = JSON.parse(localStorage.getItem('dagbo_dum_conversations_v2') || '{}');
+      var convCount = Array.isArray(c.list) ? c.list.length : 0;
+      meta.textContent = 'Stored on this browser: ' +
+        (Array.isArray(j) ? j.length : 0) + ' journal trades · ' +
+        (Array.isArray(a) ? a.length : 0) + ' alerts · ' +
+        (Array.isArray(d) ? d.length : 0) + ' drawings · ' +
+        convCount + ' DUM chats.';
+    } catch (_) {
+      meta.textContent = 'Phone browser storage ready.';
     }
   }
 
-  var btnCloudIn = document.getElementById('btnCloudSignIn');
-  if (btnCloudIn) {
-    btnCloudIn.addEventListener('click', function() {
-      if (!window.DagboCloud) return;
-      btnCloudIn.disabled = true;
-      btnCloudIn.textContent = 'Signing in…';
-      window.DagboCloud.signInWithGoogle().then(function(st) {
-        load();
-        updateProfileUI();
-        renderCloudSyncUI(st);
-        showUiNotice('Signed in and cloud synced.', 'ok');
-      }).catch(function(err) {
-        var friendly = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Google sign-in could not be completed.') : (err && err.message ? err.message : 'Try again.');
-        var meta = document.getElementById('cloudSyncMeta');
-        if (meta) meta.textContent = friendly;
-        showUiNotice(friendly, 'warn');
-      }).finally(function() {
-        btnCloudIn.disabled = false;
-        btnCloudIn.textContent = 'Continue with Google';
+  var btnExportBackup = document.getElementById('btnExportBackup');
+  if (btnExportBackup) {
+    btnExportBackup.addEventListener('click', function() {
+      var backupKeys = [
+        'dagbo_settings', 'dagbo_settings_saved', 'dagbo_journal',
+        'dagbo_chart_drawings', 'dagbo_price_alerts', 'dagbo_signal_outcomes',
+        'dagbo_dum_conversations_v2', 'dagbo_journal_currency'
+      ];
+      var payload = { exportedAt: new Date().toISOString(), app: 'DAGBO SIGNAL', data: {} };
+      backupKeys.forEach(function(k) {
+        try {
+          var v = localStorage.getItem(k);
+          if (v !== null) payload.data[k] = v;
+        } catch (_) {}
       });
+      try {
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'dagbo-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+        showUiNotice('Backup exported to your phone.', 'ok');
+      } catch (_) {
+        showUiNotice('Could not export backup on this browser.', 'err');
+      }
     });
   }
 
-  var btnCloudSyncNow = document.getElementById('btnCloudSyncNow');
-  if (btnCloudSyncNow) {
-    btnCloudSyncNow.addEventListener('click', function() {
-      if (!window.DagboCloud) return;
-      window.DagboCloud.syncAll().then(function(st) {
-        load();
-        updateProfileUI();
-        renderCloudSyncUI(st);
-        showUiNotice('Cloud sync complete.', 'ok');
-      }).catch(function(err) {
-        var friendly = window.DagboResilience ? window.DagboResilience.friendlyError(err, 'Cloud sync failed. Local data is safe.') : (err && err.message ? err.message : 'Try again.');
-        var meta = document.getElementById('cloudSyncMeta');
-        if (meta) meta.textContent = friendly;
-        showUiNotice(friendly, 'warn');
-      });
+  var btnImportBackup = document.getElementById('btnImportBackup');
+  var inImportBackup = document.getElementById('inImportBackup');
+  if (btnImportBackup && inImportBackup) {
+    btnImportBackup.addEventListener('click', function() { inImportBackup.click(); });
+    inImportBackup.addEventListener('change', function() {
+      var file = inImportBackup.files && inImportBackup.files[0];
+      inImportBackup.value = '';
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        try {
+          var parsed = JSON.parse(String(reader.result || '{}'));
+          var entries = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : null;
+          if (!entries) throw new Error('Invalid DAGBO backup file.');
+          var allowed = new Set([
+            'dagbo_settings', 'dagbo_settings_saved', 'dagbo_journal',
+            'dagbo_chart_drawings', 'dagbo_price_alerts', 'dagbo_signal_outcomes',
+            'dagbo_dum_conversations_v2', 'dagbo_journal_currency'
+          ]);
+          var restored = 0;
+          Object.keys(entries).forEach(function(k) {
+            if (allowed.has(k) && typeof entries[k] === 'string') {
+              localStorage.setItem(k, entries[k]);
+              restored++;
+            }
+          });
+          if (!restored) throw new Error('No DAGBO data found in that file.');
+          load();
+          updateProfileUI();
+          renderLocalBackupUI();
+          showUiNotice('Backup restored (' + restored + ' items).', 'ok');
+        } catch (err) {
+          showUiNotice((err && err.message) || 'Could not read backup file.', 'err');
+        }
+      };
+      reader.readAsText(file);
     });
   }
-
-  var btnCloudOut = document.getElementById('btnCloudSignOut');
-  if (btnCloudOut) {
-    btnCloudOut.addEventListener('click', function() {
-      if (!window.DagboCloud) return;
-      window.DagboCloud.signOut().then(function() {
-        renderCloudSyncUI();
-        showUiNotice('Signed out. Local device data preserved.', 'info');
-      }).catch(function() {});
-    });
-  }
-
-  window.addEventListener('dagbo:cloud-sync', function(ev) {
-    var detail = ev && ev.detail;
-    if (detail && !detail.syncing && detail.lastSyncAt) {
-      load();
-      updateProfileUI();
-    }
-    renderCloudSyncUI(detail);
-  });
 
   var SHARE_APP_URL = 'https://ais-pre-3z35piol7safmlfpdkma45-1035267885215.europe-west2.run.app';
   var shareShortUrlEl = document.getElementById('shareShortUrl');
@@ -1107,7 +1114,7 @@
 
   load();
   updateProfileUI();
-  renderCloudSyncUI();
+  renderLocalBackupUI();
   refreshFxRate();
   refreshPushUI();
   refreshWhatsAppStatus();
@@ -1117,11 +1124,11 @@
       refreshFxRate();
       refreshPushUI();
       refreshWhatsAppStatus();
-      renderCloudSyncUI();
+      renderLocalBackupUI();
     }, { minIntervalMs: 15000 });
   }
 
 })();
 </script>
-<script src="navigation.js" defer></script></body>
+<script src="navigation.js?v=79" defer></script></body>
     </html>

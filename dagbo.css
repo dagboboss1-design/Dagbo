@@ -774,5 +774,25 @@ button,a,.dg-btn,.dg-chip,.dg-tab,.dg-seg__lb,.dg-switch{touch-action:manipulati
 .dg-seg-inline{display:inline-flex;padding:3px;border-radius:10px;background:var(--dg-inset,#141414);border:1px solid var(--dg-line,#222222);gap:4px}
 .dg-seg-inline button{appearance:none;min-height:36px;padding:0 12px;border-radius:7px;border:0;background:transparent;color:var(--dg-text-2,#AAAAAA);font-size:12px;font-weight:700;cursor:pointer}
 .dg-seg-inline button.is-active{background:var(--dg-card,#0D0D0D);color:var(--dg-text,#FFFFFF);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+/* Top-Down Analysis (1D Bias -> 4H POI -> 15M Entry) */
+.dg-tda-strip{margin-top:10px;padding:10px;border-radius:11px;background:var(--dg-inset,#141414);border:1px solid var(--dg-line,#222222);display:flex;flex-direction:column;gap:8px}
+.dg-tda-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--dg-text-2,#AAAAAA)}
+.dg-tda-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dg-tda-cell{padding:7px 8px;border-radius:8px;background:var(--dg-card,#0D0D0D);border:1px solid var(--dg-line,#222222);min-width:0}
+.dg-tda-tf{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--dg-text-2,#AAAAAA);text-transform:uppercase}
+.dg-tda-val{font-size:11px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dg-text,#FFFFFF)}
+.dg-tda-val.is-buy{color:var(--dg-green-ink,#00FF88)}
+.dg-tda-val.is-sell{color:var(--dg-red-ink,#FF4444)}
+.dg-tda-val.is-wait{color:var(--dg-amber-ink,#F59E0B)}
+.dg-tda-sub{font-size:10px;color:var(--dg-text-2,#AAAAAA);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Daily Win-Rate History rows on Alerts */
+.dg-day-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.dg-day-row{width:100%;appearance:none;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;border:1px solid var(--dg-line,#222222);background:var(--dg-inset,#141414);color:var(--dg-text,#FFFFFF);font:inherit}
+.dg-day-row.is-active{border-color:var(--dg-green,#00FF88);background:rgba(0,255,136,.07)}
+.dg-day-row__left{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dg-day-row__title{font-size:12px;font-weight:800}
+.dg-day-row__meta{font-size:11px;color:var(--dg-text-2,#AAAAAA)}
+.dg-day-row__rate{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:420px){.dg-tda-grid{grid-template-columns:1fr}}
 
 

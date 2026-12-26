@@ -1,158 +1,163 @@
+"use strict";
+
+const crypto = require("crypto");
 const webpush = require("web-push");
-const { Redis } = require("@upstash/redis");
+const { getRedis } = require("../lib/redis");
+const { configureVapid } = require("../lib/vapid");
+const { getLiveCandles } = require("../lib/live-market-feed");
+const { fetchFcsCalendarEvents } = require("../lib/fcs-calendar");
+const { getOfficialFallbackEvents, formatLagosTime } = require("../lib/macro-countdowns");
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN
-});
+async function loadVerifiedHighEvents(now) {
+  let events = [];
+  let sourceType = "live-calendar";
+  try {
+    const live = await fetchFcsCalendarEvents({ now });
+    events = (Array.isArray(live) ? live : []).filter(function (ev) {
+      return ev && ev.date && Number.isFinite(ev.date.getTime()) &&
+        (/^high$/i.test(String(ev.impact || "")) || Number(ev.importance) >= 2);
+    }).map(function (ev) {
+      return {
+        name: String(ev.name || ev.title || "High-Impact Event"),
+        currency: String(ev.currency || "USD").toUpperCase(),
+        date: ev.date instanceof Date ? ev.date : new Date(ev.date),
+        source: ev.source || "Live Calendar"
+      };
+    });
+  } catch (_) {}
 
-webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT,
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
-);
+  if (!events.length) {
+    sourceType = "official-schedule-fallback";
+    events = getOfficialFallbackEvents(now).map(function (ev) {
+      return {
+        name: ev.name,
+        currency: ev.currency || "USD",
+        date: ev.date,
+        source: ev.source || "Official 2026/2027 Fed & BLS Schedule"
+      };
+    });
+  }
 
-// --- HELPERS ---
-function firstFriday(year, mIdx){
-  var d = new Date(year, mIdx, 1);
-  var offset = (5 - d.getDay() + 7) % 7;
-  return new Date(year, mIdx, 1 + offset, 13, 30, 0); // 13:30 WAT
+  return { events, sourceType };
 }
 
-function getHighNewsEvents() {
-  var now = new Date();
-  var year = now.getFullYear();
-  var month = now.getMonth();
-  var events = [];
-
-  // Look ahead 3 months
-  for (var i = 0; i < 3; i++) {
-    // NFP (First Friday)
-    var nfp = firstFriday(year, month);
-    events.push({ name: 'NFP', date: nfp });
-
-    // CPI (12th of month)
-    var cpi = new Date(year, month, 12, 13, 30, 0);
-    events.push({ name: 'CPI', date: cpi });
-
-    // FOMC (18th of Jan, Mar, May, Jul, Sep, Nov)
-    if ([0,2,4,6,8,10].includes(month)) {
-      var fomc = new Date(year, month, 18, 19, 0, 0);
-      events.push({ name: 'FOMC', date: fomc });
-    }
-    
-    month++;
-    if (month > 11) { month = 0; year++; }
-  }
-  return events;
+function authorizedCron(req) {
+  const secret = process.env.SIGNAL_PUSH_SECRET || process.env.DAGBO_CRON_SECRET || process.env.CRON_SECRET || process.env.SIGNAL_PUSH_SECURITY || process.env.Signal_push_security;
+  const supplied = String((req.headers && req.headers.authorization) || "");
+  if (!secret) return false;
+  const expected = "Bearer " + secret;
+  const a = Buffer.from(supplied), b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 async function sendPush(title, body, tag) {
-  const payload = JSON.stringify({ title, body, url: "/boss1.html", tag });
+  const redis = getRedis();
+  await configureVapid();
+  const payload = JSON.stringify({ title, body, url: "/news.html", tag });
   const ids = await redis.smembers("dagbo:push:subscriptions");
+  let sent = 0;
   for (const id of ids) {
-    const stored = await redis.get(`dagbo:push:sub:${id}`);
+    const stored = await redis.get("dagbo:push:sub:" + id);
     if (stored) {
       const sub = typeof stored === "string" ? JSON.parse(stored) : stored;
       try {
         await webpush.sendNotification(sub, payload);
+        sent++;
       } catch (err) {
-        if ([404, 410].includes(err.statusCode)) {
-          await redis.del(`dagbo:push:sub:${id}`);
+        if (err && [404, 410].includes(err.statusCode)) {
+          await redis.del("dagbo:push:sub:" + id);
           await redis.srem("dagbo:push:subscriptions", id);
         }
       }
     }
   }
+  return sent;
 }
 
-// --- MAIN CRON ROBOT ---
 module.exports = async function handler(req, res) {
-  // 1. SECURITY CHECK
-  const supplied = req.headers.authorization || "";
-  const expected = `Bearer ${process.env.SIGNAL_PUSH_SECRET || ""}`;
-  if (!process.env.SIGNAL_PUSH_SECRET || supplied !== expected) {
+  if (!authorizedCron(req)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const API_KEY = process.env.TWELVE_DATA_API_KEY;
   const now = new Date();
-  const events = getHighNewsEvents();
-  
-  // Find the closest UPCOMING event
+  const { events, sourceType } = await loadVerifiedHighEvents(now);
+
   let nextEvent = null;
   let minDiff = Infinity;
-  
-  events.forEach(e => {
-    let diff = e.date - now; // milliseconds
-    if (diff > -300000 && diff < minDiff) { // Allow -5 mins for post-news
+  events.forEach(function (e) {
+    const diff = e.date - now;
+    if (diff > -300000 && diff < minDiff) {
       minDiff = diff;
       nextEvent = e;
     }
   });
 
-  if (!nextEvent) return res.status(200).json({ message: "No upcoming news" });
-
-  const minsToNews = minDiff / 60000; // Convert ms to minutes
-  let actionTaken = "None";
-
-  // --- TRIGGER 1: NEWS ALERT (30 Mins Before) ---
-  if (minsToNews > 29 && minsToNews <= 31) {
-    await sendPush("⚠️ NEWS ALERT", `${nextEvent.name} drops in 30 minutes! Close all trades.`, "dagbo-news-alert");
-    actionTaken = "Sent 30m News Alert";
+  if (!nextEvent) {
+    return res.status(200).json({ success: true, sourceType, message: "No upcoming high-impact news in calendar window" });
   }
 
-  // --- TRIGGER 2: PRE-NEWS BIAS (15 Mins Before) ---
-  else if (minsToNews > 14 && minsToNews <= 16) {
-    if (!API_KEY) return res.status(500).json({ error: "No Twelve Data Key" });
-    
-    // Fetch EUR/USD (DXY proxy) and Gold
-    let resEur = await fetch(`https://api.twelvedata.com/quote?symbol=EUR/USD&apikey=${API_KEY}`).then(r=>r.json());
-    let resGold = await fetch(`https://api.twelvedata.com/quote?symbol=XAU/USD&apikey=${API_KEY}`).then(r=>r.json());
+  const minsToNews = minDiff / 60000;
+  const eventLagosTime = formatLagosTime(nextEvent.date);
+  let actionTaken = "None";
 
-    if (resEur.close && resGold.close) {
-      let dxyChange = ((parseFloat(resEur.close) - parseFloat(resEur.open)) / parseFloat(resEur.open)) * 100;
-      let goldChange = ((parseFloat(resGold.close) - parseFloat(resGold.open)) / parseFloat(resGold.open)) * 100;
-      
-      // Calculate bias score (Base 50, DXY down = Gold Up)
+  if (minsToNews > 29 && minsToNews <= 31) {
+    await sendPush(
+      "⚠️ NEWS ALERT (" + nextEvent.currency + ")",
+      nextEvent.name + " drops in ~30 mins (" + eventLagosTime + "). Protect open trades.",
+      "dagbo-news-alert"
+    );
+    actionTaken = "Sent 30m News Alert";
+  } else if (minsToNews > 14 && minsToNews <= 16) {
+    const eurFeed = await getLiveCandles("EURUSD", "15", 20, { autoScan: true }).catch(function () { return null; });
+    const goldFeed = await getLiveCandles("XAUUSD", "15", 20, { autoScan: true }).catch(function () { return null; });
+    if (eurFeed && !eurFeed.stale && Array.isArray(eurFeed.values) && eurFeed.values.length &&
+        goldFeed && !goldFeed.stale && Array.isArray(goldFeed.values) && goldFeed.values.length) {
+      const eLast = eurFeed.values[eurFeed.values.length - 1];
+      const gLast = goldFeed.values[goldFeed.values.length - 1];
+      const dxyChange = ((parseFloat(eLast.close) - parseFloat(eLast.open)) / parseFloat(eLast.open)) * 100;
+      const goldChange = ((parseFloat(gLast.close) - parseFloat(gLast.open)) / parseFloat(gLast.open)) * 100;
       let score = Math.round(50 + (dxyChange * -10) + (goldChange * 5));
       if (score > 70) score = 70;
       if (score < 30) score = 30;
-
-      let biasText = score >= 58 ? `BUY GOLD (${score}%)` : (score <= 42 ? `SELL GOLD (${score}%)` : `WAIT (${score}%)`);
-      
-      await sendPush("🎯 PRE-NEWS BIAS", `${nextEvent.name} in 15 mins. Bias: ${biasText}`, "dagbo-bias");
+      const biasText = score >= 58 ? "BUY GOLD (" + score + "%)" : (score <= 42 ? "SELL GOLD (" + score + "%)" : "WAIT (" + score + "%)");
+      await sendPush(
+        "🎯 PRE-NEWS BIAS",
+        nextEvent.name + " in ~15 mins (" + eventLagosTime + "). Context: " + biasText,
+        "dagbo-bias"
+      );
       actionTaken = "Sent Pre-News Bias";
+    } else {
+      actionTaken = "Skipped Pre-News Bias (stale/unavailable market data)";
     }
-  }
-
-  // --- TRIGGER 3: SPIKE SIGNAL (1 Min AFTER News) ---
-  else if (minsToNews < -0.5 && minsToNews > -3) { // 30 secs to 3 mins after
-    if (!API_KEY) return res.status(500).json({ error: "No Twelve Data Key" });
-    
-    // Fetch 1-min Gold candle
-    let resGold = await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1min&outputsize=2&apikey=${API_KEY}`).then(r=>r.json());
-    
-    if (resGold.values && resGold.values.length > 0) {
-      let candle = resGold.values[0]; // Latest 1m candle
-      let open = parseFloat(candle.open);
-      let close = parseFloat(candle.close);
-      let changePct = ((close - open) / open) * 100;
-
-      if (changePct >= 0.30) {
-        await sendPush("🚀 SPIKE DETECTED", `GOLD jumped +${changePct.toFixed(2)}%! STRONG BUY SPIKE.`, "dagbo-spike");
-        actionTaken = "Sent BUY Spike";
-      } else if (changePct <= -0.30) {
-        await sendPush("🔻 SPIKE DETECTED", `GOLD dropped ${changePct.toFixed(2)}%! STRONG SELL SPIKE.`, "dagbo-spike");
-        actionTaken = "Sent SELL Spike";
+  } else if (minsToNews < -0.5 && minsToNews > -3) {
+    const gold1m = await getLiveCandles("XAUUSD", "1", 20, { autoScan: true }).catch(function () { return null; });
+    if (gold1m && !gold1m.stale && Array.isArray(gold1m.values) && gold1m.values.length) {
+      const candle = gold1m.values[gold1m.values.length - 1];
+      const open = parseFloat(candle.open);
+      const close = parseFloat(candle.close);
+      if (Number.isFinite(open) && open > 0 && Number.isFinite(close) && close > 0) {
+        const changePct = ((close - open) / open) * 100;
+        if (changePct >= 0.30) {
+          await sendPush("🚀 SPIKE DETECTED", "GOLD jumped +" + changePct.toFixed(2) + "% on " + nextEvent.name + " (" + eventLagosTime + ").", "dagbo-spike");
+          actionTaken = "Sent BUY Spike";
+        } else if (changePct <= -0.30) {
+          await sendPush("🔻 SPIKE DETECTED", "GOLD dropped " + changePct.toFixed(2) + "% on " + nextEvent.name + " (" + eventLagosTime + ").", "dagbo-spike");
+          actionTaken = "Sent SELL Spike";
+        }
       }
+    } else {
+      actionTaken = "Skipped Spike Check (stale/unavailable market data)";
     }
   }
 
-  return res.status(200).json({ 
-    success: true, 
-    nextEvent: nextEvent.name, 
-    timeToNews: minsToNews.toFixed(1) + " mins", 
-    action: actionTaken 
+  return res.status(200).json({
+    success: true,
+    nextEvent: nextEvent.name,
+    currency: nextEvent.currency,
+    lagosTime: eventLagosTime,
+    source: nextEvent.source,
+    sourceType,
+    timeToNews: minsToNews.toFixed(1) + " mins",
+    action: actionTaken
   });
 };

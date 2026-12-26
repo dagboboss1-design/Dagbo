@@ -102,7 +102,7 @@ app.use(express.static(ROOT_DIR, {
   index: "index.html",
   maxAge: "1h",
   setHeaders: function (res, filePath) {
-    if (filePath.endsWith(".html") || filePath.endsWith("service-worker.js") || filePath.endsWith("firebase-applet-config.json")) {
+    if (filePath.endsWith(".html") || filePath.endsWith("service-worker.js")) {
       res.setHeader("Cache-Control", "no-cache");
     }
   }

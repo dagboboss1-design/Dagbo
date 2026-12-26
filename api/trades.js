@@ -1,11 +1,9 @@
-const { Redis } = require("@upstash/redis");
+const { getRedis } = require("../lib/redis");
+const { configureVapid } = require("../lib/vapid");
 const webpush = require("web-push");
 const crypto = require("crypto");
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN
-});
+const redis = getRedis();
 const SUBSCRIPTIONS = "dagbo:push:subscriptions";
 
 function endpointDeviceId(endpoint) {
@@ -98,9 +96,9 @@ module.exports = async function handler(req, res) {
       await redis.sadd(setKey, tradeId);
       await redis.sadd("dagbo:trades:devices", id);
 
-      if (hasSubscription && process.env.VAPID_SUBJECT && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+      if (hasSubscription) {
         try {
-          webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+          await configureVapid();
           await webpush.sendNotification(subscription, JSON.stringify({
             title: "📌 TRADE ADDED TO DAGBO",
             body: pair + " " + direction + " has been added to your trade tracker. This does not place a broker order.",
